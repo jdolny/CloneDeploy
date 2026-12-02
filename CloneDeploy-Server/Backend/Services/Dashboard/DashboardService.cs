@@ -11,7 +11,7 @@ public sealed class DashboardService(DashboardQueries queries, ILogger<Dashboard
 {
     public Task<ServiceResult<DashboardSnapshotDto>> GetAsync(int days) => ExecuteAsync(() => queries.GetAsync(days));
     public Task<ServiceResult<List<DashboardDeviceDto>>> GetDevicesAsync(string bucket, DateTime asOf) => ExecuteAsync(() => queries.GetDevicesAsync(bucket, asOf));
-    public Task<ServiceResult<List<DashboardFleetDeviceDto>>> GetFleetDevicesAsync(string bucket, DateTime asOf, string? version) => ExecuteAsync(() => queries.GetFleetDevicesAsync(bucket, asOf, version));
+    public Task<ServiceResult<List<DashboardFleetDeviceDto>>> GetFleetDevicesAsync(string bucket, DateTime asOf, string? version, string? macVersion) => ExecuteAsync(() => queries.GetFleetDevicesAsync(bucket, asOf, version, macVersion));
     public Task<ServiceResult<List<DashboardTaskDto>>> GetTasksAsync(DeviceTaskStatus status, DateTime from, DateTime to) => ExecuteAsync(() => queries.GetTasksAsync(status, from, to));
 
     private Task<ServiceResult> ExecuteAsync(Func<Task<ServiceResult>> operation,

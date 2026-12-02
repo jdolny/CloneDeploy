@@ -1346,9 +1346,9 @@
   <data name="Dashboard.Fleet.agent-current" xml:space="preserve"><value>On prepared version</value></data>
   <data name="Dashboard.Fleet.agent-older" xml:space="preserve"><value>Older agent version</value></data>
   <data name="Dashboard.Fleet.agent-newer" xml:space="preserve"><value>Newer agent version</value></data>
-  <data name="Dashboard.Fleet.agent-unknown" xml:space="preserve"><value>Agent version unknown</value></data>
+  <data name="Dashboard.Fleet.agent-unknown" xml:space="preserve"><value>Agent version or platform target unknown</value></data>
   <data name="Dashboard.Fleet.UpdateCaveat" xml:space="preserve"><value>Counts can overlap and reflect reported inventory. Stale or missing scans do not establish update compliance.</value></data>
-  <data name="Dashboard.Fleet.AgentCaveat" xml:space="preserve"><value>Based on each device's last reported agent version. Offline devices remain included.</value></data>
+  <data name="Dashboard.Fleet.AgentCaveat" xml:space="preserve"><value>Compared with the prepared version for each device's platform. Missing versions or platform targets are unknown. Offline devices remain included.</value></data>
   <data name="Dashboard.Fleet.DetailHint" xml:space="preserve"><value>First 200 matching enrolled devices, sorted by name. Results use the latest reported data; scan age uses the dashboard refresh time.</value></data>
   <data name="Dashboard.Fleet.LastScan" xml:space="preserve"><value>Last successful online update scan</value></data>
   <data name="Device.TagsUnavailable" xml:space="preserve"><value>One or more selected tags no longer exist. Reload the device and try again.</value></data>

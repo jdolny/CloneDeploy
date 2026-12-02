@@ -28,22 +28,16 @@
             @if (IsAdmin) { <MudLink Href="/administration/agent/general">@Loc[LocKeys.Dashboard.Fleet.AgentSettings]</MudLink> }
         </MudStack>
         <MudText Typo="Typo.caption" Class="d-block mb-2">@Loc[LocKeys.Dashboard.Fleet.Scope, Summary.Devices]</MudText>
-        @if (Summary.PreparedVersion is null)
+        <MudText Typo="Typo.body2" Class="mb-2">Windows: @(Summary.PreparedVersion ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value)</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">macOS: @(Summary.MacPreparedVersion ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value)</MudText>
+        @foreach (var row in Summary.Agents)
         {
-            <MudText Class="my-4">@Loc[LocKeys.Dashboard.Fleet.NoRelease]</MudText>
+            <a class="fleet-row" href="@Link(row.Bucket)" aria-label="@($"{Loc[$"Dashboard.Fleet.{row.Bucket}"]}: {row.Count:N0}")">
+                <span><strong>@Loc[$"Dashboard.Fleet.{row.Bucket}"]</strong></span>
+                <b>@row.Count.ToString("N0")</b><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+            </a>
         }
-        else
-        {
-            <MudText Typo="Typo.body2" Class="mb-2">@Loc[LocKeys.Dashboard.Fleet.Prepared, CloneDeploy_Agent.Contracts.AgentUpdateOffer.DisplayVersion(Summary.PreparedVersion)]</MudText>
-            @foreach (var row in Summary.Agents)
-            {
-                <a class="fleet-row" href="@Link(row.Bucket)" aria-label="@($"{Loc[$"Dashboard.Fleet.{row.Bucket}"]}: {row.Count:N0}")">
-                    <span><strong>@Loc[$"Dashboard.Fleet.{row.Bucket}"]</strong></span>
-                    <b>@row.Count.ToString("N0")</b><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
-                </a>
-            }
-            <MudText Typo="Typo.caption" Class="d-block mt-2">@Loc[LocKeys.Dashboard.Fleet.AgentCaveat]</MudText>
-        }
+        <MudText Typo="Typo.caption" Class="d-block mt-2">@Loc[LocKeys.Dashboard.Fleet.AgentCaveat]</MudText>
     </MudPaper>
 </MudItem>
 }
@@ -54,5 +48,5 @@
     [Parameter, EditorRequired] public DashboardFleetDto Summary { get; set; } = null!;
     [Parameter] public DateTime AsOf { get; set; }
     private string Link(string bucket) => $"/dashboard/fleet/{bucket}?asOf={Uri.EscapeDataString(AsOf.ToString("O", CultureInfo.InvariantCulture))}" +
-        (bucket.StartsWith("agent-", StringComparison.Ordinal) ? $"&version={Uri.EscapeDataString(Summary.PreparedVersion!)}" : "");
+        (bucket.StartsWith("agent-", StringComparison.Ordinal) ? $"&version={Uri.EscapeDataString(Summary.PreparedVersion ?? "")}&macVersion={Uri.EscapeDataString(Summary.MacPreparedVersion ?? "")}" : "");
 }

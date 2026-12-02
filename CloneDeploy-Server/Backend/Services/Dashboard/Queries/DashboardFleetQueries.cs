@@ -19,10 +19,10 @@ internal static class DashboardFleetQueries
         try { return AgentUpdateOffer.ParseVersion(value); }
         catch (InvalidDataException) { return null; }
     }
-    private static string AgentBucket(string? value, Version target)
+    private static string AgentBucket(string? value, Version? target)
     {
         var version = VersionOf(value);
-        return version is null ? "agent-unknown" : version < target ? "agent-older" : version > target ? "agent-newer" : "agent-current";
+        return version is null || target is null ? "agent-unknown" : version < target ? "agent-older" : version > target ? "agent-newer" : "agent-current";
     }
     private static IQueryable<Device> Updates(IQueryable<Device> devices, string bucket, DateTime asOf)
     {
@@ -38,28 +38,33 @@ internal static class DashboardFleetQueries
             _ => throw new ArgumentException("Invalid update bucket.")
         };
     }
-    internal static async Task<DashboardFleetDto> ReadAsync(CloneDeployDbContext db, DateTime asOf, string? preparedVersion)
+    internal static async Task<DashboardFleetDto> ReadAsync(CloneDeployDbContext db, DateTime asOf, string? preparedVersion, string? macVersion)
     {
         var devices = Managed(db);
         var updates = new List<DashboardFleetCount>();
         foreach (var bucket in UpdateBuckets) updates.Add(new(bucket, await Updates(devices, bucket, asOf).CountAsync()));
-        var versions = await devices.GroupBy(d => d.ClientVersion).Select(g => new { Version = g.Key, Count = g.Count() }).ToListAsync();
+        var versions = await devices.GroupBy(d => new { d.AgentPlatform, d.ClientVersion }).Select(g => new { Platform = g.Key.AgentPlatform, Version = g.Key.ClientVersion, Count = g.Count() }).ToListAsync();
         var target = VersionOf(preparedVersion);
-        var agents = target is null ? [] : AgentBuckets.Select(bucket => new DashboardFleetCount(bucket,
-            versions.Where(v => AgentBucket(v.Version, target) == bucket).Sum(v => v.Count))).ToList();
-        return new(versions.Sum(v => v.Count), target?.ToString(), updates, agents);
+        var macTarget = VersionOf(macVersion);
+        var agents = AgentBuckets.Select(bucket => new DashboardFleetCount(bucket,
+            versions.Where(v => AgentBucket(v.Version, v.Platform == AgentPlatform.Windows ? target : v.Platform == AgentPlatform.MacOS ? macTarget : null) == bucket).Sum(v => v.Count))).ToList();
+        return new(versions.Sum(v => v.Count), target?.ToString(), updates, agents) { MacPreparedVersion = macTarget?.ToString() };
     }
-    internal static async Task<List<DashboardFleetDeviceDto>> DevicesAsync(CloneDeployDbContext db, string bucket, DateTime asOf, string? targetVersion)
+    internal static async Task<List<DashboardFleetDeviceDto>> DevicesAsync(CloneDeployDbContext db, string bucket, DateTime asOf, string? targetVersion, string? macVersion)
     {
         var devices = Managed(db);
         if (UpdateBuckets.Contains(bucket)) devices = Updates(devices, bucket, asOf);
         else
         {
-            var target = VersionOf(targetVersion)!;
-            // Compare normalized MSI versions once per distinct reported version, then filter before the result limit.
-            var reported = await devices.Select(d => d.ClientVersion).Distinct().ToListAsync();
-            var matching = reported.Where(v => AgentBucket(v, target) == bucket).ToArray();
-            devices = devices.Where(d => matching.Contains(d.ClientVersion));
+            var target = VersionOf(targetVersion);
+            var macTarget = VersionOf(macVersion);
+            var reported = await devices.Select(d => new { d.AgentPlatform, d.ClientVersion }).Distinct().ToListAsync();
+            var windows = reported.Where(v => v.AgentPlatform == AgentPlatform.Windows && AgentBucket(v.ClientVersion, target) == bucket).Select(v => v.ClientVersion).ToArray();
+            var mac = reported.Where(v => v.AgentPlatform == AgentPlatform.MacOS && AgentBucket(v.ClientVersion, macTarget) == bucket).Select(v => v.ClientVersion).ToArray();
+            devices = devices.Where(d =>
+                (d.AgentPlatform == AgentPlatform.Windows && windows.Contains(d.ClientVersion)) ||
+                (d.AgentPlatform == AgentPlatform.MacOS && mac.Contains(d.ClientVersion)) ||
+                (bucket == "agent-unknown" && d.AgentPlatform != AgentPlatform.Windows && d.AgentPlatform != AgentPlatform.MacOS));
         }
         return await devices.OrderBy(d => d.Name).ThenBy(d => d.Id).Take(200)
             .Select(d => new DashboardFleetDeviceDto(d.Id, d.Name, d.ClientVersion, d.LastCheckinAtUtc,

@@ -8,9 +8,9 @@
     <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Href="/dashboard" aria-label="@Loc[LocKeys.Dashboard.Back]" />
 </AppPageTitle>
 
-@if (Bucket.StartsWith("agent-", StringComparison.Ordinal) && Version is not null)
+@if (Bucket.StartsWith("agent-", StringComparison.Ordinal) )
 {
-    <MudText Typo="Typo.body2" Class="mb-3">@Loc[LocKeys.Dashboard.Fleet.Prepared, Version]</MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">Windows: @(Version ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value) · macOS: @(MacVersion ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value)</MudText>
 }
 <MudDataGrid T="DashboardFleetDeviceDto" Items="_devices" Loading="_loading" Dense="true" Hover="true" RowsPerPage="25" Filterable="true">
     <Columns>
@@ -29,6 +29,7 @@
     [Parameter] public string Bucket { get; set; } = "updates-missing";
     [SupplyParameterFromQuery] public string? AsOf { get; set; }
     [SupplyParameterFromQuery] public string? Version { get; set; }
+    [SupplyParameterFromQuery] public string? MacVersion { get; set; }
     private List<DashboardFleetDeviceDto> _devices = [];
     private bool _loading;
     private int _loadVersion;
@@ -37,7 +38,7 @@
         var request = ++_loadVersion;
         _loading = true;
         var asOf = DateTime.TryParse(AsOf, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed) ? parsed : Clock.GetUtcNow().UtcDateTime;
-        var result = await DashboardService.GetFleetDevicesAsync(Bucket, asOf, Version);
+        var result = await DashboardService.GetFleetDevicesAsync(Bucket, asOf, Version, MacVersion);
         if (request != _loadVersion) return;
         _devices = result.Data ?? [];
         if (!result.Success) Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
