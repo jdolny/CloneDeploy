@@ -29,8 +29,7 @@ sealed class BuilderWorker(BuildStorage storage, ProtectedBuildRunner engine, Wi
         {
             if (File.Exists(Path.Combine(storage.Root, "remote-worker"))) { await Task.Delay(PollInterval, stoppingToken); continue; }
             var health = CurrentHealth();
-            await storage.WriteAsync(Path.Combine(storage.Root, "health.json"), health, stoppingToken);
-            await engine.Heartbeat(stoppingToken);
+            await PublishHeartbeat(stoppingToken);
             // One worker holds builder.lock for both operation types. Setup is never concurrent with DISM builds.
             foreach (var directory in Directory.EnumerateDirectories(storage.Root, SetupDirectoryPrefix + "*"))
             {
@@ -107,8 +106,7 @@ sealed class BuilderWorker(BuildStorage storage, ProtectedBuildRunner engine, Wi
             while (!stop.IsCancellationRequested)
             {
                 if (File.Exists(storage.FilePath(id, "cancel"))) build.Cancel();
-                await storage.WriteAsync(Path.Combine(storage.Root, "health.json"), CurrentHealth(), stop);
-                await engine.Heartbeat(stop);
+                await PublishHeartbeat(stop);
                 await Task.Delay(PollInterval, stop);
             }
         }
@@ -120,12 +118,35 @@ sealed class BuilderWorker(BuildStorage storage, ProtectedBuildRunner engine, Wi
         {
             while (!stop.IsCancellationRequested)
             {
-                await engine.Heartbeat(stop);
-                await storage.WriteAsync(Path.Combine(storage.Root, "health.json"), CurrentHealth(), stop);
+                await PublishHeartbeat(stop);
                 await Task.Delay(PollInterval, stop);
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
     }
+    private async Task PublishHeartbeat(CancellationToken ct)
+    {
+        const int attempts = 3;
+        for (var attempt = 1; attempt <= attempts; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                await engine.Heartbeat(ct);
+                return;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException ||
+                                       ex is IOException && ex is not InvalidDataException)
+            {
+                if (attempt == attempts)
+                {
+                    logger.LogWarning(ex, "WinPE heartbeat publication failed after {Attempts} attempts; retrying on the next poll", attempts);
+                    return;
+                }
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), ct);
+            }
+        }
+    }
+
     private Task SetSetupFailure(Guid id, string message) => storage.WriteAsync(SetupFiles.PathFor(storage, id, "status.json"), new SetupStatusDto("Failed", message, DateTime.UtcNow));
 }
