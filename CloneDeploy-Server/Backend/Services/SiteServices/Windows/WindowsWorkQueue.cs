@@ -119,6 +119,8 @@ public sealed class WindowsWorkQueue(IServiceScopeFactory scopes, IWebHostEnviro
         if (!AllowedOutputs(job).Contains(file.Name)) throw new InvalidDataException("Unexpected work output.");
         var path = Output(id, lease, file.Name); BuildStorage.RejectLinks(path);
         await WindowsWorkFiles.CopyAsync(input, path, file, ct);
+        // Renewals occur in another context while the upload is streaming. Re-read the lease.
+        db.ChangeTracker.Clear();
         // Expired attempts can only write into their own directory, never publish another attempt's result.
         _ = await Owned(db, site, id, lease, ct);
     }
