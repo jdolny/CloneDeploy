@@ -81,9 +81,9 @@ public sealed class DeviceStatsService(ICloneDeployDbFactory factory, Authentica
             new("Disk space", "Worst reported fixed volume per device. Critical: ≤5 GiB or ≤5% free. Low: ≤10 GiB or ≤10% free.", Group(x => x.Volumes.Any(v => v.Critical) ? "Critical space" : x.LowDisk ? "Low space" : x.Volumes.Any(v => v.Valid) ? "Above thresholds" : "No valid volume data")),
             new("Reported disk status", "Windows disk status, not detailed SMART telemetry. Missing or unrecognized status is not assumed healthy.", Group(x => x.DiskWarning ? "Warning reported" : x.DiskStatuses.Count > 0 && x.DiskStatuses.All(s => string.Equals(s?.Trim(), "OK", StringComparison.OrdinalIgnoreCase)) ? "All disks report OK" : "Unknown / other status")),
             new("Inventory freshness", "Age of the last inventory received.", Group(x => x.Inventory is not { } last ? "No inventory timestamp" : last >= now.AddDays(-7) ? "Within 7 days" : last >= now.AddDays(-30) ? "7–30 days ago" : "Over 30 days ago")),
-            new("Operating systems", "Most common OS names. Smaller groups are combined into Other.", Group(x => Label(x.Os), true)),
-            new("Manufacturers", "Most common manufacturers from inventory.", Group(x => Label(x.Manufacturer), true)),
-            new("Models", "Most common hardware models from inventory.", Group(x => Label(x.Model), true)),
+            new("Operating systems", "All operating system names reported by inventory.", Group(x => Label(x.Os))),
+            new("Manufacturers", "All manufacturers reported by inventory.", Group(x => Label(x.Manufacturer))),
+            new("Models", "All hardware models reported by inventory.", Group(x => Label(x.Model))),
             new("Agent versions", "Reported versions; this does not determine whether an agent is current.", Group(x => Label(x.Agent), true)),
             new("Installed memory", "Memory reported by inventory, grouped by capacity in GiB.", Group(x => x.MemoryMb <= 0 ? "Unknown" : x.MemoryMb < 8 * 1024 ? "< 8" : x.MemoryMb < 16 * 1024 ? "8-16" : x.MemoryMb <= 32 * 1024 ? "16-32" : "> 32"))
         ], volumes.Sum(x => (long)x.Size), volumes.Sum(x => (long)x.Free));
