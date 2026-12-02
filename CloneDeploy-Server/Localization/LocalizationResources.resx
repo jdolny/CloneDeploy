@@ -3829,7 +3829,7 @@
   <data name="Ui.WinPeBuilderSetup.UpdateAndRestartTheWindowsBuilderWithAdministratorAccess" xml:space="preserve"><value>Update and restart the Windows builder with administrator access before installing prerequisites.</value></data>
   <data name="Ui.WinPeBuilderSetup.RestartTheWindowsBuilderBeforeInstallingPrerequisites" xml:space="preserve"><value>Restart the Windows builder before installing prerequisites.</value></data>
   <data name="Ui.WinPeBuilderSetup.APrerequisiteInstallationIsAlreadyRunningWaitForIt" xml:space="preserve"><value>A prerequisite installation is already running. Wait for it to finish.</value></data>
-  <data name="Ui.WinPeBuilderSetup.NotDetected" xml:space="preserve"><value>Not detected</value></data>
+  <data name="Ui.WinPeBuilderSetup.NotDetected" xml:space="preserve"><value>Version unknown</value></data>
   <data name="Ui.WinPeBuilderSetup.InstallWinPEPrerequisites" xml:space="preserve"><value>Install WinPE prerequisites</value></data>
   <data name="Ui.WinPeBuilderSetup.PrerequisiteInstallationQueued" xml:space="preserve"><value>Prerequisite installation queued.</value></data>
   <data name="Ui.ManageWinPe.CreateBootEnvironment" xml:space="preserve"><value>Create boot environment</value></data>
@@ -5651,9 +5651,9 @@ Please describe your issue:
   <data name="Ui.PxeTftpTab.TFTP0" xml:space="preserve"><value>TFTP: {0}</value></data>
   <data name="Ui.PxeTftpTab.InstalledIPXE0Wimboot12" xml:space="preserve"><value>Installed: iPXE {0} · wimboot {1} · {2}</value></data>
   <data name="Ui.PxeTftpTab.BootScriptServer0" xml:space="preserve"><value>Boot script server: {0}</value></data>
-  <data name="Ui.WinPeBuilderSetup.RequiredADKAndWinPE0ControlledByThisApplication" xml:space="preserve"><value>Required ADK and WinPE: {0} (controlled by this application release)</value></data>
-  <data name="Ui.WinPeBuilderSetup.InstalledADK0" xml:space="preserve"><value>Installed ADK: {0}</value></data>
-  <data name="Ui.WinPeBuilderSetup.InstalledWinPEAddOn0" xml:space="preserve"><value>Installed WinPE add-on: {0}</value></data>
+  <data name="Ui.WinPeBuilderSetup.RequiredADKAndWinPE0ControlledByThisApplication" xml:space="preserve"><value>Tested ADK and WinPE installer version: {0}</value></data>
+  <data name="Ui.WinPeBuilderSetup.InstalledADK0" xml:space="preserve"><value>ADK DISM version: {0}</value></data>
+  <data name="Ui.WinPeBuilderSetup.InstalledWinPEAddOn0" xml:space="preserve"><value>WinPE boot manager version: {0}</value></data>
   <data name="Ui.WinPeBuilderStatusTab.WindowsBuilderReadyADK0" xml:space="preserve"><value>Windows builder ready · ADK {0}</value></data>
   <data name="Ui.WinPeInstallDialog.DownloadAndInstallMicrosoftADKAndWinPE0On" xml:space="preserve"><value>Download and install Microsoft ADK and WinPE {0} on the Windows builder.</value></data>
   <data name="Ui.ManageWinPe.Text01PackageS2Ready" xml:space="preserve"><value>{0} — {1} package(s), {2} ready</value></data>

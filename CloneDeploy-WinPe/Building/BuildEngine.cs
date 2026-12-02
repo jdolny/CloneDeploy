@@ -14,6 +14,18 @@ public sealed class BuildEngine(BuildStorage storage, WinPeOptions options)
     private const int ScratchSpaceMegabytes = 512;
 
     private string Dism => Path.Combine(options.AdkPath, "Deployment Tools", "amd64", "DISM", "dism.exe");
+    // Read the configured kit's binaries, independent of localized installer registry names.
+    internal (string? Adk, string? WinPe) DetectedToolVersions() =>
+        (ReadVersion(Dism), ReadVersion(Path.Combine(options.AdkPath,
+            "Windows Preinstallation Environment", "amd64", "Media", "bootmgr.efi")));
+
+    private static string? ReadVersion(string path)
+    {
+        try { return FileVersionInfo.GetVersionInfo(path).FileVersion?.Trim(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
+        { return null; }
+    }
+
     public BuilderHealthDto Health()
     {
         if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
@@ -29,8 +41,6 @@ public sealed class BuildEngine(BuildStorage storage, WinPeOptions options)
         if (required.Any(x => !File.Exists(x)))
             return new(DateTime.UtcNow, false, "Install the ADK Deployment Tools and WinPE add-on, then check the builder's ADK path.", null);
         var installed = new BuildSetupEngine(storage, this).Health();
-        if (!WinPeToolchainPolicy.InstalledVersionsMatch(installed))
-            return new(DateTime.UtcNow, false, $"This application requires ADK and WinPE {ToolchainSpecDto.MicrosoftDefault.Version}. Use Builder Setup to install the required prerequisites.", installed.AdkVersion);
         return new(DateTime.UtcNow, true, "Ready to build x64 and ARM64 WinPE.", installed.AdkVersion);
     }
 
@@ -44,6 +54,11 @@ public sealed class BuildEngine(BuildStorage storage, WinPeOptions options)
         await File.AppendAllTextAsync(storage.FilePath(id, "build.log"), $"[{DateTime.UtcNow:O}] Starting WinPE build {id}.\n", ct);
         if (!request.IsBase && request.UseBootEx && !File.ReadAllText(Path.Combine(options.AdkPath, "Windows Preinstallation Environment", "MakeWinPEMedia.cmd")).Contains("/bootex", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("This ADK does not support Windows UEFI 2023 CA media. Install a compatible ADK or turn off that option for this boot environment.");
+        var versions = DetectedToolVersions();
+        await File.AppendAllTextAsync(storage.FilePath(id, "build.log"),
+            $"ADK path: {options.AdkPath}\nADK DISM version: {versions.Adk ?? "unknown"}\nWinPE x64 boot manager version: {versions.WinPe ?? "unknown"}\nTested installer version: {ToolchainSpecDto.MicrosoftDefault.Version}\n", ct);
+        await storage.WriteAsync(storage.FilePath(id, "toolchain-components.json"),
+            new { options.AdkPath, AdkDismVersion = versions.Adk, WinPeBootManagerVersion = versions.WinPe }, ct);
         var job = storage.Job(id);
         BuildStorage.RejectLinks(job);
         if (!request.IsBase) await ImagerBundle.ValidateAsync(storage, id, request.Imager, ct);

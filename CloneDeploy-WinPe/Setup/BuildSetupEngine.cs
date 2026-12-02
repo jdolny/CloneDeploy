@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Security.Principal;
-using Microsoft.Win32;
 
 namespace CloneDeploy_Server.WinPe;
 
@@ -33,18 +32,7 @@ public sealed class BuildSetupEngine(BuildStorage storage, BuildEngine builds)
         {
             using var identity = WindowsIdentity.GetCurrent();
             elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
-            {
-                using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
-                using var uninstall = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
-                foreach (var key in uninstall?.GetSubKeyNames() ?? [])
-                {
-                    using var entry = uninstall!.OpenSubKey(key);
-                    var name = entry?.GetValue("DisplayName") as string;
-                    if (name == "Windows Assessment and Deployment Kit") adk = entry?.GetValue("DisplayVersion") as string;
-                    if (name == "Windows Assessment and Deployment Kit Windows Preinstallation Environment Add-ons") pe = entry?.GetValue("DisplayVersion") as string;
-                }
-            }
+            (adk, pe) = builds.DetectedToolVersions();
         }
         var restart = storage.Read<RestartRecord>(RestartMarker);
         return new(DateTime.UtcNow, WinPeToolchainPolicy.Protocol, adk, pe, elevated,
@@ -103,10 +91,11 @@ public sealed class BuildSetupEngine(BuildStorage storage, BuildEngine builds)
             if (result.ExitCode != 0) throw new InvalidOperationException(item.Name + " installer failed (" + result.ExitCode + "). See its log. Some existing versions require manual removal before installing the pinned version; the builder does not automatically uninstall kits.");
         }
         await SetStatus(id, "Verifying", "Checking installed versions and build tools.");
+        var health = builds.Health();
+        if (!health.Ready) throw new InvalidOperationException(health.Message);
         var actual = Health();
-        if (actual.AdkVersion != spec.Version || actual.WinPeVersion != spec.Version || !builds.Health().Ready)
-            throw new InvalidOperationException("Installed versions or x64/ARM64 WinPE files do not match the application-required toolchain. Check installer logs and the builder's ADK path.");
-        await SetStatus(id, "Succeeded", "ADK and WinPE " + spec.Version + " installed and verified.");
+        await Log(id, $"Detected ADK DISM: {actual.AdkVersion ?? "unknown"}; WinPE boot manager: {actual.WinPeVersion ?? "unknown"}.");
+        await SetStatus(id, "Succeeded", "Prerequisite installers completed and required build files verified.");
         File.Delete(BlockMarker);
     }
     public static Uri ValidateInstallerUrl(string url)
