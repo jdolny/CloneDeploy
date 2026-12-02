@@ -32,6 +32,8 @@ public sealed class DeviceTask
     // Retain identity and names for history, even if the original device/action is deleted.
     public int DeviceId { get; set; }
     public Guid DeviceGuid { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public int? ExistingDeviceId { get; set; }
     public required string DeviceName { get; set; }
     public DeviceTaskStatus Status { get; set; }
     public Guid? LeaseToken { get; set; }

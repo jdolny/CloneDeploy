@@ -19,7 +19,7 @@
     </ToolBarContent>
     <Columns>
         <TemplateColumn Title="@Loc[LocKeys.Ui.WinPeBuilderSetup.Requested]"><CellTemplate>@context.Item.CreatedAtUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
-        <PropertyColumn Property="x => x.DeviceName" Title="@Loc[LocKeys.Dashboard.Device]" />
+        <PropertyColumn Property="x => x.DeviceName" Title="@Loc[LocKeys.Dashboard.Device]"><CellTemplate>@if (context.Item.DeviceId is > 0) { <MudLink Href="@($"/devices/manage/{context.Item.DeviceId}")">@context.Item.DeviceName</MudLink> } else { @context.Item.DeviceName }</CellTemplate></PropertyColumn>
         <PropertyColumn Property="x => x.RequestedBy" Title="@Loc[LocKeys.Dashboard.RequestedBy]" />
         <PropertyColumn Property="x => x.Status" Title="@Loc[LocKeys.Image.VersionStatus]" />
         <TemplateColumn Title="@Loc[LocKeys.Dashboard.FinishedAt]"><CellTemplate>@context.Item.FinishedAtUtc?.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>

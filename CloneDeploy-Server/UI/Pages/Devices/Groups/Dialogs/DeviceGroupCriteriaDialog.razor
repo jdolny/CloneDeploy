@@ -21,7 +21,7 @@
                         <MudText Typo="Typo.h6">@Loc[LocKeys.Ui.DeviceGroupCriteriaDialog.MatchingDevices]</MudText>
                     </ToolBarContent>
                     <Columns>
-                        <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]"/>
+                        <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]"><CellTemplate><MudLink Href="@($"/devices/manage/{context.Item.Id}")" Target="_blank" rel="noopener">@context.Item.Name</MudLink></CellTemplate></PropertyColumn>
                         <PropertyColumn Property="x => x.Id" Title="@Loc[LocKeys.Device.Id]"/>
                     </Columns>
                     <PagerContent><MudDataGridPager T="QueryDeviceDto"/></PagerContent>

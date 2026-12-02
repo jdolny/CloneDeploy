@@ -99,7 +99,7 @@
                 <PropertyColumn Property="x => x.Id" Title="#"><CellTemplate><MudLink Href="@($"/helpdesk/{context.Item.Id}")">#@context.Item.Id</MudLink></CellTemplate></PropertyColumn>
                 <PropertyColumn Property="x => x.Subject" Title="@Loc[LocKeys.Device.Subject]" />
                 <PropertyColumn Property="x => x.Requester" Title="@Loc[LocKeys.Ui.HelpDeskPage.Requester]" />
-                <PropertyColumn Property="x => x.Device" Title="@Loc[LocKeys.Dashboard.Device]" />
+                <PropertyColumn Property="x => x.Device" Title="@Loc[LocKeys.Dashboard.Device]"><CellTemplate>@if (context.Item.DeviceId is > 0) { <MudLink Href="@($"/devices/manage/{context.Item.DeviceId}")">@context.Item.Device</MudLink> } else { @context.Item.Device }</CellTemplate></PropertyColumn>
                 <PropertyColumn Property="x => x.Queue" Title="@Loc[LocKeys.Ui.HelpDeskPage.Queue]" />
                 <PropertyColumn Property="x => x.Assignee" Title="@Loc[LocKeys.Ui.HelpDeskReportPage.Technician]" />
                 <PropertyColumn Property="x => x.Category" Title="@Loc[LocKeys.Device.Category]" />

@@ -138,7 +138,7 @@ public sealed class DashboardQueries(
         await using var db = await factory.CreateContextAsync();
         return ServiceResult<List<DashboardTaskDto>>.Ok(await db.DeviceTasks.AsNoTracking().Where(x => (access.ViewAll || x.Deployment.RequestedByUserId == access.UserId) && x.Status == status && x.FinishedAtUtc >= from && x.FinishedAtUtc <= to)
             .OrderByDescending(x => x.FinishedAtUtc).ThenBy(x => x.Id).Take(200)
-            .Select(x => new DashboardTaskDto(x.DeploymentId, x.Deployment.ActionName, x.DeviceName, x.Status, x.FinishedAtUtc, x.Result)).ToListAsync());
+            .Select(x => new DashboardTaskDto(x.DeploymentId, x.Deployment.ActionName, x.DeviceName, x.Status, x.FinishedAtUtc, x.Result) { DeviceId = db.Devices.Where(d => d.Id == x.DeviceId && d.Guid == x.DeviceGuid).Select(d => (int?)d.Id).FirstOrDefault() }).ToListAsync());
     }
 
     public async Task<ServiceResult<List<DashboardFleetDeviceDto>>> GetFleetDevicesAsync(string bucket, DateTime asOf, string? version, string? macVersion)

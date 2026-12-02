@@ -23,6 +23,8 @@ public sealed class AgentPolicyHistoryService(ICloneDeployDbFactory factory, Aut
         await using var db = await factory.CreateContextAsync();
         var runs = await db.Set<AgentPolicyRun>().AsNoTracking().Where(x => x.DeviceId == deviceId)
             .OrderByDescending(x => x.StartedAtUtc).Take(100).ToListAsync();
+        var policyIds = runs.Select(x => x.PolicyId).Distinct().ToArray();
+        var existing = (await db.Policies.Where(x => policyIds.Contains(x.Id)).Select(x => x.Id).ToListAsync()).ToHashSet();
         var history = new List<AgentPolicyHistoryRowDto>();
         foreach (var run in runs)
         {
@@ -30,7 +32,7 @@ public sealed class AgentPolicyHistoryService(ICloneDeployDbFactory factory, Aut
                 ?? throw new InvalidOperationException("The policy history snapshot is missing.");
             if (snapshot.Policy.Settings.GetProperty("SkipServerResult").GetBoolean()) continue;
             history.Add(new(run.Id, run.PolicyId, snapshot.Policy.Name, run.Hash,
-                run.StartedAtUtc, run.FinishedAtUtc, run.Result, run.Detail));
+                run.StartedAtUtc, run.FinishedAtUtc, run.Result, run.Detail) { ExistingPolicyId = existing.Contains(run.PolicyId) ? run.PolicyId : null });
         }
         return history;
     }

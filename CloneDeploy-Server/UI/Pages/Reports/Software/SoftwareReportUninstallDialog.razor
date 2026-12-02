@@ -19,7 +19,7 @@
                 <RowTemplate>
                     <MudTd DataLabel="@Loc[LocKeys.Ui.EmailNotificationOptions.Include]"><MudCheckBox T="bool" Value="@_selected.Contains(context.Id)" ValueChanged="@(value => Select(context.Id, value))"
                         Disabled="@(_busy || _result is not null || !context.CanUninstall)" aria-label="@(UiText.Get(LocKeys.Ui.SoftwareReportUninstallDialog.Include0, (context.Name)))" /></MudTd>
-                    <MudTd DataLabel="@Loc[LocKeys.Dashboard.Device]">@context.Name</MudTd>
+                    <MudTd DataLabel="@Loc[LocKeys.Dashboard.Device]"><MudLink Href="@($"/devices/manage/{context.Id}")" Target="_blank" rel="noopener">@context.Name</MudLink></MudTd>
                     <MudTd DataLabel="@Loc[LocKeys.Image.VersionStatus]">@(context.Archived ? UiText.Get(LocKeys.Device.ArchivedText) : context.CanUninstall ? UiText.Get(LocKeys.Ui.SoftwareReportUninstallDialog.Eligible) : UiText.Get(LocKeys.Ui.SoftwareReportUninstallDialog.NoUninstallCommand))</MudTd>
                 </RowTemplate>
                 <PagerContent><MudTablePager /></PagerContent>

@@ -20,7 +20,10 @@ public sealed record HelpReportOptions(HelpReportChoice[] Queues, HelpReportChoi
 public sealed record HelpReportSummary(int Created, int Closures, int Open, int Unassigned, DateTime AsOfUtc,
     HelpReportDay[] Trend, HelpReportCount[] Queues, HelpReportCount[] Staff, HelpReportCount[] Categories, HelpReportCount[] Aging);
 public sealed record HelpReportRow(int Id, string Subject, string Requester, string Device, string Queue,
-    string Assignee, string Category, HelpTicketStatus Status, DateTime CreatedAtUtc, DateTime? ClosedAtUtc);
+    string Assignee, string Category, HelpTicketStatus Status, DateTime CreatedAtUtc, DateTime? ClosedAtUtc)
+{
+    public int? DeviceId { get; init; }
+}
 public sealed record HelpReportPage(int Total, HelpReportRow[] Rows);
 
 public sealed partial class HelpDeskReportService(ICloneDeployDbFactory factory, HelpDeskService help, TimeProvider clock)
@@ -53,7 +56,7 @@ public sealed partial class HelpDeskReportService(ICloneDeployDbFactory factory,
             t.Queue == null ? "No queue" : t.Queue.Name, u == null ? "Unassigned" : u.UserName ?? "Unknown technician",
             c == null ? "Uncategorized" : c.Name, t.Status, t.CreatedAtUtc,
             t.Status == HelpTicketStatus.Closed ? db.Set<HelpTicketStatusEvent>()
-                .Where(e => e.TicketId == t.Id && e.Status == HelpTicketStatus.Closed).Max(e => (DateTime?)e.OccurredAtUtc) : null);
+                .Where(e => e.TicketId == t.Id && e.Status == HelpTicketStatus.Closed).Max(e => (DateTime?)e.OccurredAtUtc) : null) { DeviceId = db.Devices.Where(d => d.Id == t.DeviceId).Select(d => (int?)d.Id).FirstOrDefault() };
 
     public async Task<HelpReportOptions> OptionsAsync(ClaimsPrincipal user, CancellationToken ct = default)
     {

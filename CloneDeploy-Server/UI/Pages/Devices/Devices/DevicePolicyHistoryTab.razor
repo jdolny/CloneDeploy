@@ -11,7 +11,7 @@
             <MudButton OnClick="LoadPolicyHistory" Disabled="_loading" StartIcon="@Icons.Material.Filled.Refresh">@Loc[LocKeys.Dashboard.Refresh]</MudButton>
         </ToolBarContent>
         <Columns>
-            <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Device.Policy]"/>
+            <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Device.Policy]"><CellTemplate>@if (context.Item.ExistingPolicyId is > 0) { <MudLink Href="@($"/policies/{context.Item.ExistingPolicyId}")">@context.Item.Name</MudLink> } else { @context.Item.Name }</CellTemplate></PropertyColumn>
             <TemplateColumn Title="@Loc[LocKeys.Device.Started]">
                 <CellTemplate>@context.Item.StartedAtUtc.ToLocalTime().ToString("g")</CellTemplate>
             </TemplateColumn>

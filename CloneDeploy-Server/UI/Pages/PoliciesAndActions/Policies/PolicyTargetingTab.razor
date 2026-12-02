@@ -34,7 +34,11 @@ else if (_state is not null)
             </ToolBarContent>
             <Columns>
                 <TemplateColumn Title="@Loc[LocKeys.Ui.PolicyTargetingTab.Target]" Sortable="false" Filterable="false"><CellTemplate>
-                    <MudText>@Option(context.Item.Key)?.Name</MudText>
+                    @if (Option(context.Item.Key) is { Available: true } option && context.Item.Key.DeviceId is > 0)
+                    { <MudLink Href="@($"/devices/manage/{context.Item.Key.DeviceId}")">@option.Name</MudLink> }
+                    else if (Option(context.Item.Key) is { Available: true } groupOption && context.Item.Key.GroupId is > 0)
+                    { <MudLink Href="@($"/groups/manage/{context.Item.Key.GroupId}")">@groupOption.Name</MudLink> }
+                    else { <MudText>@Option(context.Item.Key)?.Name</MudText> }
                     <MudText Typo="Typo.caption" Style="overflow-wrap:anywhere">@Option(context.Item.Key)?.Description</MudText>
                     @if (Option(context.Item.Key)?.Available != true) { <MudText Color="Color.Warning" Typo="Typo.caption">@Loc[LocKeys.Ui.PolicyTargetingTab.TargetUnavailable]</MudText> }
                 </CellTemplate></TemplateColumn>

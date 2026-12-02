@@ -14,7 +14,7 @@
         <MudButton OnClick="LoadAsync" Disabled="_loading" StartIcon="@Icons.Material.Filled.Refresh">@Loc[LocKeys.Dashboard.Refresh]</MudButton>
     </ToolBarContent>
     <Columns>
-        <PropertyColumn Property="x => x.ActionName" Title="@Loc[LocKeys.Dashboard.Action]"/>
+        <PropertyColumn Property="x => x.ActionName" Title="@Loc[LocKeys.Dashboard.Action]"><CellTemplate><MudLink Href="@($"/tasks/deployments/{context.Item.DeploymentId}")">@context.Item.ActionName</MudLink></CellTemplate></PropertyColumn>
         <PropertyColumn Property="x => x.Status" Title="@Loc[LocKeys.Image.VersionStatus]"/>
         <PropertyColumn Property="x => x.RequestedBy" Title="@Loc[LocKeys.Dashboard.RequestedBy]"/>
         <PropertyColumn Property="x => x.Source" Title="@Loc[LocKeys.Ui.DeviceActionHistoryTab.Source]"/>

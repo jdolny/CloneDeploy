@@ -23,7 +23,7 @@ public sealed partial class ActionDeploymentService
             .Where(x => x.DeviceId == deviceId)
             .OrderByDescending(x => x.Deployment.CreatedAtUtc).ThenByDescending(x => x.Id).Take(100)
             .Select(x => new DeviceActionHistoryRowDto(x.Id, x.Deployment.ActionName, x.Deployment.RequestedBy,
-                x.Deployment.Source, x.Status, x.Deployment.CreatedAtUtc, x.StartedAtUtc, x.FinishedAtUtc, x.Result))
+                x.Deployment.Source, x.Status, x.Deployment.CreatedAtUtc, x.StartedAtUtc, x.FinishedAtUtc, x.Result) { DeploymentId = x.DeploymentId })
             .ToListAsync());
     });
 
@@ -138,8 +138,13 @@ public sealed partial class ActionDeploymentService
                 return ServiceResult<List<DeviceTask>>.Fail(ErrorKeys.Deployment.Forbidden);
 
             await using var db = await factory.CreateContextAsync();
-            return ServiceResult<List<DeviceTask>>.Ok(await db.DeviceTasks.AsNoTracking().Include(x => x.Deployment).Where(x => x.DeploymentId == deploymentId && (access.ViewAll || x.Deployment.RequestedByUserId == access.UserId))
-                .OrderBy(x => x.DeviceName).ToListAsync());
+            var tasks = await db.DeviceTasks.AsNoTracking().Include(x => x.Deployment).Where(x => x.DeploymentId == deploymentId && (access.ViewAll || x.Deployment.RequestedByUserId == access.UserId))
+                .OrderBy(x => x.DeviceName).ToListAsync();
+            var ids = tasks.Select(x => x.DeviceId).Distinct().ToArray();
+            var devices = await db.Devices.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Guid);
+            foreach (var task in tasks)
+                task.ExistingDeviceId = devices.TryGetValue(task.DeviceId, out var guid) && guid == task.DeviceGuid ? task.DeviceId : null;
+            return ServiceResult<List<DeviceTask>>.Ok(tasks);
         });
     }
 }

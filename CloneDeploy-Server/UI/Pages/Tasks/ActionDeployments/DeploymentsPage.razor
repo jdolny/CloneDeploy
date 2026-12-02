@@ -47,7 +47,7 @@ else
             <MudTextField T="string" @bind-Value="_search" DebounceInterval="300" Clearable="true" Placeholder="@Loc[LocKeys.Ui.ManageDevicesPage.SearchDevices]" aria-label="@Loc[LocKeys.Ui.DeploymentsPage.SearchDeviceTasks]" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="device-inventory-search"/>
         </ToolBarContent>
         <Columns>
-            <PropertyColumn Property="x => x.DeviceName" Title="@Loc[LocKeys.Dashboard.Device]" />
+            <PropertyColumn Property="x => x.DeviceName" Title="@Loc[LocKeys.Dashboard.Device]"><CellTemplate>@if (context.Item.ExistingDeviceId is > 0) { <MudLink Href="@($"/devices/manage/{context.Item.ExistingDeviceId}")">@context.Item.DeviceName</MudLink> } else { @context.Item.DeviceName }</CellTemplate></PropertyColumn>
             <PropertyColumn Property="x => x.Status" Title="@Loc[LocKeys.Image.VersionStatus]" />
             <PropertyColumn Property="x => x.StartedAtUtc" Title="@Loc[LocKeys.Ui.DeploymentsPage.StartedUTC]" />
             <PropertyColumn Property="x => x.FinishedAtUtc" Title="@Loc[LocKeys.Ui.DeploymentsPage.FinishedUTC]" />

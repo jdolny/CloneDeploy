@@ -15,7 +15,10 @@ public sealed record PolicyReportDevice(int Id, string Name, bool Targeted, stri
 public sealed record PolicyReportRow(int Id, string Name, string State, string? Hash, bool ReportingDisabled,
     int Agents, int Succeeded, int Failed, int Running, int NoResult, int Skipped, int NotApplicable);
 public sealed record PolicyReportRun(string Device, string? User, string Hash, string Status,
-    DateTime StartedAtUtc, DateTime? FinishedAtUtc, string? Detail);
+    DateTime StartedAtUtc, DateTime? FinishedAtUtc, string? Detail)
+{
+    public int DeviceId { get; init; }
+}
 
 public sealed class PolicyReportService(ICloneDeployDbFactory factory, AuthenticationStateProvider authentication,
     IAuthorizationService authorization, ILogger<PolicyReportService> logger)
@@ -75,7 +78,7 @@ public sealed class PolicyReportService(ICloneDeployDbFactory factory, Authentic
             var disabled = Disabled(Parse(x.Run.SnapshotJson));
             return new PolicyReportRun(x.Name, x.Run.UserName, x.Run.Hash,
                 disabled ? "Reporting disabled" : Status(x.Run.Result, x.Run.FinishedAtUtc),
-                x.Run.StartedAtUtc, x.Run.FinishedAtUtc, disabled ? null : x.Run.Detail);
+                x.Run.StartedAtUtc, x.Run.FinishedAtUtc, disabled ? null : x.Run.Detail) { DeviceId = x.Run.DeviceId };
         }).ToList());
     }, logger);
 

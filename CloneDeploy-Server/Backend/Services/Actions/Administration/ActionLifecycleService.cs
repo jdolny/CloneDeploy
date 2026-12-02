@@ -45,7 +45,7 @@ public sealed class ActionLifecycleService(
             .Where(x => x.Deployment.ActionGuid == actionGuid)
             .OrderByDescending(x => x.Deployment.CreatedAtUtc).ThenByDescending(x => x.Id).Take(200)
             .Select(x => new ActionExecutionHistoryDto(x.DeploymentId, x.DeviceName, x.Deployment.RequestedBy,
-                x.Deployment.CreatedAtUtc, x.FinishedAtUtc, x.Status, x.Result)).ToListAsync());
+                x.Deployment.CreatedAtUtc, x.FinishedAtUtc, x.Status, x.Result) { DeviceId = db.Devices.Where(d => d.Id == x.DeviceId && d.Guid == x.DeviceGuid).Select(d => (int?)d.Id).FirstOrDefault() }).ToListAsync());
     }
 
     public Task<ServiceResult> ArchiveAsync(Guid actionGuid) => SetArchivedAsync(actionGuid, true);

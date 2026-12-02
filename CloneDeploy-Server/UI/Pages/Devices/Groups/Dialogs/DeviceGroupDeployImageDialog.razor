@@ -30,7 +30,7 @@
                 }
                 <MudDataGrid T="DeploymentMember" Items="_members" Dense="true" Outlined="true" Elevation="0" RowsPerPage="10">
                     <Columns>
-                        <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Dashboard.Device]" />
+                        <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Dashboard.Device]"><CellTemplate><MudLink Href="@($"/devices/manage/{context.Item.Id}")" Target="_blank" rel="noopener">@context.Item.Name</MudLink></CellTemplate></PropertyColumn>
                         <PropertyColumn Property="x => x.Status" Title="@Loc[LocKeys.Image.VersionStatus]" />
                     </Columns>
                     <PagerContent><MudDataGridPager T="DeploymentMember" /></PagerContent>

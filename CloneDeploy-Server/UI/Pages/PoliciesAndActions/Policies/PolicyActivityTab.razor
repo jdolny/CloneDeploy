@@ -21,7 +21,7 @@
                         </ToolBarContent>
                         <Columns>
                             <TemplateColumn Title="@Loc[LocKeys.Device.Date]" Sortable="false" Filterable="false"><CellTemplate>@context.Item.LastRanAtUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
-                            <TemplateColumn Title="@Loc[LocKeys.Dashboard.Device]" Sortable="false" Filterable="false"><CellTemplate>@context.Item.Device?.Name</CellTemplate></TemplateColumn>
+                            <TemplateColumn Title="@Loc[LocKeys.Dashboard.Device]" Sortable="false" Filterable="false"><CellTemplate>@if (context.Item.Device is { } device) { <MudLink Href="@($"/devices/manage/{device.Id}")">@device.Name</MudLink> }</CellTemplate></TemplateColumn>
                             <TemplateColumn Title="@Loc[LocKeys.User.UserMembership]" Sortable="false" Filterable="false"><CellTemplate>@context.Item.UserName</CellTemplate></TemplateColumn>
                             <TemplateColumn Title="@Loc[LocKeys.Dashboard.Result]" Sortable="false" Filterable="false"><CellTemplate>@UiText.Label(context.Item.Result)</CellTemplate></TemplateColumn>
                         </Columns>

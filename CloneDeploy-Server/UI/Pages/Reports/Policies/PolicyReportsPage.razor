@@ -16,7 +16,7 @@
             <MudTh>@Loc[LocKeys.Scheduler.StatusRunning]</MudTh><MudTh>@Loc[LocKeys.Ui.PolicyReportsPage.NoResult]</MudTh><MudTh>@Loc[LocKeys.Device.PolicySkipped]</MudTh><MudTh>@Loc[LocKeys.Device.PolicyNotApplicable]</MudTh><MudTh>@Loc[LocKeys.Policy.Activity]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="@Loc[LocKeys.Group.Policy]">@context.Name</MudTd>
+            <MudTd DataLabel="@Loc[LocKeys.Group.Policy]"><MudLink Href="@($"/policies/{context.Id}")">@context.Name</MudLink></MudTd>
             <MudTd DataLabel="@Loc[LocKeys.Ui.PolicyReportsPage.State]">@(context.ReportingDisabled ? UiText.Get(LocKeys.Ui.PolicyReportsPage.ReportingDisabled) : context.State)</MudTd>
             <MudTd DataLabel="@Loc[LocKeys.Ui.PolicyReportsPage.Agents]"><MudButton Size="Size.Small" Disabled="@(context.Hash is null)" OnClick="@(() => Open(context))">@context.Agents</MudButton></MudTd>
             @foreach (var count in Counts(context))
