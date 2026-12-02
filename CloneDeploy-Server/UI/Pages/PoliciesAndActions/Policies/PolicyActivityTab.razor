@@ -23,7 +23,7 @@
                             <TemplateColumn Title="@Loc[LocKeys.Device.Date]" Sortable="false" Filterable="false"><CellTemplate>@context.Item.LastRanAtUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
                             <TemplateColumn Title="@Loc[LocKeys.Dashboard.Device]" Sortable="false" Filterable="false"><CellTemplate>@if (context.Item.Device is { } device) { <MudLink Href="@($"/devices/manage/{device.Id}")">@device.Name</MudLink> }</CellTemplate></TemplateColumn>
                             <TemplateColumn Title="@Loc[LocKeys.User.UserMembership]" Sortable="false" Filterable="false"><CellTemplate>@context.Item.UserName</CellTemplate></TemplateColumn>
-                            <TemplateColumn Title="@Loc[LocKeys.Dashboard.Result]" Sortable="false" Filterable="false"><CellTemplate>@UiText.Label(context.Item.Result)</CellTemplate></TemplateColumn>
+                            <TemplateColumn Title="@Loc[LocKeys.Dashboard.Result]" Sortable="false" Filterable="false"><CellTemplate><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.Item.Result switch { CloneDeploy_Agent.Contracts.PolicyRunResult.Success => Color.Success, CloneDeploy_Agent.Contracts.PolicyRunResult.Failed => Color.Error, _ => Color.Default })">@UiText.Label(context.Item.Result)</MudChip></CellTemplate></TemplateColumn>
                         </Columns>
                         <NoRecordsContent><MudText>@Loc[LocKeys.Ui.PolicyActivityTab.NoClientHistoryRecorded]</MudText></NoRecordsContent>
                         <PagerContent><MudDataGridPager T="PolicyHistory"/></PagerContent>

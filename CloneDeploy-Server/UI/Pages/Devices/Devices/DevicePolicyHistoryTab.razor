@@ -16,7 +16,7 @@
                 <CellTemplate>@context.Item.StartedAtUtc.ToLocalTime().ToString("g")</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="@Loc[LocKeys.Device.Result]">
-                <CellTemplate>@Status(context.Item.Result)</CellTemplate>
+                <CellTemplate><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.Item.Result switch { 0 => Color.Success, 1 => Color.Error, _ => Color.Default })">@Status(context.Item.Result)</MudChip></CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="@Loc[LocKeys.Device.Details]" Sortable="false" Filterable="false">
                 <CellTemplate>
