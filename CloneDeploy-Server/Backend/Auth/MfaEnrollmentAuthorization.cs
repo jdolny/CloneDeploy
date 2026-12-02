@@ -23,11 +23,6 @@ public sealed class MfaEnrollmentHandler(IDbContextFactory<CloneDeployDbContext>
         AuthorizationHandlerContext context, MfaEnrollmentRequirement requirement)
     {
         if (context.User.Identity?.IsAuthenticated != true) return;
-        if (MfaPolicy.IsEntraSession(context.User))
-        {
-            context.Succeed(requirement);
-            return;
-        }
 
         int.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id);
         // A separate context avoids concurrent operations on the circuit's scoped Identity context.
@@ -52,6 +47,16 @@ public sealed class MfaEnrollmentHandler(IDbContextFactory<CloneDeployDbContext>
             return;
         }
 
+        if (MfaPolicy.IsEntraSession(context.User))
+        {
+            if (!await MfaPolicy.RequiresEntraAsync(db, user)) context.Succeed(requirement);
+            else if (user.TwoFactorEnabled)
+            {
+                if (context.User.HasClaim("amr", "mfa")) context.Succeed(requirement);
+                else context.Fail(new AuthorizationFailureReason(this, InvalidSession));
+            }
+            return;
+        }
         if (!await MfaPolicy.RequiresWebAsync(db, user) || user.TwoFactorEnabled)
             context.Succeed(requirement);
     }

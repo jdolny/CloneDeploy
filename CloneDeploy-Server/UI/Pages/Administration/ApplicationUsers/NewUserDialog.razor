@@ -20,6 +20,7 @@
                           Required="true"/>
             <MudCheckBox @bind-Value="AppUser.LockoutEnabled" Label="@Loc[LocKeys.User.LockoutEnabled]" Color="Color.Primary"/>
             <MudCheckBox T="bool" Value="@(MfaPolicy.RequiresWeb(AppUser))" ValueChanged="@(value => AppUser.EnableMfa = value)" Disabled="@(AppUser.Membership == Constants.UserMembership.Admin)" Label="@Loc[LocKeys.Ui.NewUserGroupDialog.RequireWebMFA]" Color="Color.Primary"/>
+            <MudCheckBox T="bool" @bind-Value="AppUser.RequireEntraMfa" Label="@Loc["User.RequireEntraMfa"]" Color="Color.Primary" />
         <MudCheckBox T="bool" @bind-Value="AppUser.EnableImagingMfa" Label="@Loc[LocKeys.Ui.NewUserGroupDialog.RequireImagingMFA]" Color="Color.Primary"/>
         </MudForm>
     </DialogContent>

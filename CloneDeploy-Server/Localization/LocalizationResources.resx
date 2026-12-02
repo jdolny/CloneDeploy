@@ -1565,7 +1565,7 @@
   <data name="Ui.AgentToolsAccessTab.EditingIsAvailableOnAnInstalledServerWithServer" xml:space="preserve"><value>Editing is available on an installed server with server.json. This server's current configuration is shown read-only.</value></data>
   <data name="Ui.AgentToolsAccessTab.ReloadSettings" xml:space="preserve"><value>Reload settings</value></data>
   <data name="Ui.ManageUserGroupPage.DirectoryGroups" xml:space="preserve"><value>Directory groups</value></data>
-  <data name="Ui.NewUserGroupDialog.RequireWebMFA" xml:space="preserve"><value>Require web MFA</value></data>
+  <data name="Ui.NewUserGroupDialog.RequireWebMFA" xml:space="preserve"><value>Require web MFA (AD / Local)</value></data>
   <data name="Ui.NewUserGroupDialog.RequireImagingMFA" xml:space="preserve"><value>Require imaging MFA</value></data>
   <data name="Ui.NewUserGroupDialog.AppliesToManuallyAddedAndDirectoryMappedMembersMFA" xml:space="preserve"><value>Applies to manually added and directory-mapped members. MFA is required when the user or any of their groups requires it. Admin membership always requires web MFA for password sign-ins. Microsoft sign-in uses Entra authentication.</value></data>
   <data name="Ui.UserGroupDirectoryPickerDialog.SearchADOrEntraGroups" xml:space="preserve"><value>Search AD or Entra groups</value></data>
@@ -5808,4 +5808,5 @@ Please describe your issue:
   </data>
   <data name="Ui.DeviceStatsTab.NeverEnrolled" xml:space="preserve"><value>Never enrolled</value></data>
   <data name="Ui.DeviceStatsTab.NoEnrollmentRecorded" xml:space="preserve"><value>No agent enrollment recorded</value></data>
+  <data name="User.RequireEntraMfa" xml:space="preserve"><value>Require web MFA (Entra)</value></data>
 </root>

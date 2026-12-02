@@ -156,6 +156,10 @@ public static class EntraAuthentication
                 if (context.Principal?.Identity is ClaimsIdentity { IsAuthenticated: true } identity &&
                     !context.Principal.HasClaim(ClaimTypes.AuthenticationMethod, "Entra"))
                     identity.AddClaim(new Claim(ClaimTypes.AuthenticationMethod, "Entra"));
+                if (context.Properties.Items.TryGetValue("entra.mfa", out var mfa) && mfa == "true" &&
+                    context.Principal?.Identity is ClaimsIdentity { IsAuthenticated: true } mfaIdentity &&
+                    !context.Principal.HasClaim("amr", "mfa"))
+                    mfaIdentity.AddClaim(new Claim("amr", "mfa"));
             }
         };
         options.Events.OnSigningIn = async context =>
@@ -169,6 +173,8 @@ public static class EntraAuthentication
             if (context.Principal?.HasClaim(ClaimTypes.AuthenticationMethod, "Entra") == true)
             {
                 context.Properties.Items["entra.session"] = "true";
+                // Preserve only CloneDeploy's completed challenge across Identity principal refreshes.
+                context.Properties.Items["entra.mfa"] = context.Principal.HasClaim("amr", "mfa") ? "true" : "false";
                 context.Properties.IsPersistent = false;
                 context.Properties.AllowRefresh = true;
                 context.Properties.ExpiresUtc = DateTimeOffset.UtcNow.AddHours(1);
@@ -200,8 +206,13 @@ public static class EntraAuthentication
                     await signIn.SignOutAsync();
                     return Results.Redirect("/login?error=entra-group");
                 }
-                // Microsoft authenticates this session; CloneDeploy MFA applies to password sign-ins.
-                var result = await signIn.ExternalLoginSignInAsync("Entra", info!.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+                await using var policyDb = await http.RequestServices.GetRequiredService<ICloneDeployDbFactory>().CreateContextAsync();
+                var requireMfa = await MfaPolicy.RequiresEntraAsync(policyDb, user);
+                var result = await signIn.ExternalLoginSignInAsync("Entra", info!.ProviderKey, isPersistent: false, bypassTwoFactor: !requireMfa);
+                if (result.RequiresTwoFactor)
+                    return Results.Redirect("/login/mfa?returnUrl=" + Uri.EscapeDataString(LocalReturn(returnUrl)));
+                if (result.Succeeded && requireMfa && !user.TwoFactorEnabled)
+                    return Results.Redirect("/account/mfa?returnUrl=" + Uri.EscapeDataString(LocalReturn(returnUrl)));
                 if (http.RequestServices.GetService<SecurityActivity>() is { } activity)
                     await activity.SignInAsync(user.UserName ?? "Entra account", "Entra", result.IsLockedOut ? SecurityActivity.Lockout :
                         result.Succeeded ? SecurityActivity.Success : SecurityActivity.Failure);

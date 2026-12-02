@@ -7,6 +7,7 @@ namespace CloneDeploy_Server.Backend.Data.Models
     {
         public bool GrantAdministrator { get; set; }
         public bool RequireWebMfa { get; set; }
+        public bool RequireEntraMfa { get; set; }
         public bool RequireImagingMfa { get; set; }
         public int Id { get; set; }
         

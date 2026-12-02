@@ -3116,7 +3116,7 @@
     <value>Kataloggrupper</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireWebMFA" xml:space="preserve">
-    <value>Kräv MFA för webben</value>
+    <value>Kräv MFA för webben (AD / Local)</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireImagingMFA" xml:space="preserve">
     <value>Kräv MFA för avbildning</value>
@@ -15514,4 +15514,5 @@ Beskriv ditt problem:
   <data name="HelpDesk.NotifyApplicationUsers" xml:space="preserve"><value>Avisera dessa applikationsanvändare</value></data>
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>E-postmottagare ger inte åtkomst till kön. Välj användare som får hantera kön Ej tilldelade.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Konfigurera aviseringar och mottagare för kön Ej tilldelade så att ärenden utan matchande regel hanteras.</value></data>
+  <data name="User.RequireEntraMfa" xml:space="preserve"><value>Kräv webb-MFA (Entra)</value></data>
 </root>

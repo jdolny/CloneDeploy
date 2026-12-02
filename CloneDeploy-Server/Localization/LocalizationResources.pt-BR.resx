@@ -3116,7 +3116,7 @@
     <value>Grupos de diretórios</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireWebMFA" xml:space="preserve">
-    <value>Exigir MFA na web</value>
+    <value>Exigir MFA na web (AD / Local)</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireImagingMFA" xml:space="preserve">
     <value>Exigir MFA para imagens</value>
@@ -15514,4 +15514,5 @@ Por favor, descreva seu problema:
   <data name="HelpDesk.NotifyApplicationUsers" xml:space="preserve"><value>Notificar estes usuários do aplicativo</value></data>
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>Os destinatários de e-mail não concedem acesso à fila. Selecione usuários que possam gerenciar a fila Não atribuídos.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Configure notificações e destinatários da fila Não atribuídos para atender chamados sem correspondência.</value></data>
+  <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exigir MFA na Web (Entra)</value></data>
 </root>

@@ -40,6 +40,7 @@ else
         </MudGrid>
         <MudCheckBox @bind-Value="_model.LockoutEnabled" Label="@Loc[LocKeys.User.LockoutEnabled]" Color="Color.Primary"/>
         <MudCheckBox T="bool" Value="@(MfaPolicy.RequiresWeb(_model))" ValueChanged="@(value => _model.EnableMfa = value)" Disabled="@(_model.Membership == Constants.UserMembership.Admin)" Label="@Loc[LocKeys.Ui.NewUserGroupDialog.RequireWebMFA]" Color="Color.Primary"/>
+        <MudCheckBox T="bool" @bind-Value="_model.RequireEntraMfa" Label="@Loc["User.RequireEntraMfa"]" Color="Color.Primary" />
         <MudCheckBox T="bool" @bind-Value="_model.EnableImagingMfa" Label="@Loc[LocKeys.Ui.NewUserGroupDialog.RequireImagingMFA]" Color="Color.Primary"/>
         <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.AppUserGeneralTab.GroupMFARequirementsAlsoApplyUncheckingAUserSetting]</MudText>
     </MudForm>

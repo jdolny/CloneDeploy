@@ -624,6 +624,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("RequireEntraMfa")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
@@ -695,6 +698,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("RequireEntraMfa")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("RequireImagingMfa")
                         .HasColumnType("boolean");

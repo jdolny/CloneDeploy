@@ -26,7 +26,14 @@ public sealed class AccountPasswordService(
         var principal = (await authentication.GetAuthenticationStateAsync()).User;
         if (principal.Identity?.IsAuthenticated != true) return null;
         var user = await users.GetUserAsync(principal);
-        if (user is null || await users.IsLockedOutAsync(user) || (!MfaPolicy.IsEntraSession(principal) && await RequiresWebAsync(user) && !user.TwoFactorEnabled)) return null;
+        if (user is null || await users.IsLockedOutAsync(user)) return null;
+        await using var db = await factory.CreateContextAsync();
+        if (MfaPolicy.IsEntraSession(principal))
+        {
+            if (await MfaPolicy.RequiresEntraAsync(db, user) &&
+                (!user.TwoFactorEnabled || !principal.HasClaim("amr", "mfa"))) return null;
+        }
+        else if (await RequiresWebAsync(user) && !user.TwoFactorEnabled) return null;
         if ((await users.GetLoginsAsync(user)).Any(x => x.LoginProvider == "ActiveDirectory")) return null;
         return user;
     }

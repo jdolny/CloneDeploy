@@ -90,7 +90,9 @@ public sealed class AccountMfaSetup(IServiceScopeFactory scopes, AuthenticationS
                 if (fresh is not null) await users.AccessFailedAsync(fresh);
                 return false;
             }
-            user.EnableMfa = true;
+            if (MfaPolicy.IsEntraSession((await authentication.GetAuthenticationStateAsync()).User))
+                user.RequireEntraMfa = true;
+            else user.EnableMfa = true;
             Require(await users.SetTwoFactorEnabledAsync(user, true));
             Require(await users.UpdateSecurityStampAsync(user));
             Require(await users.ResetAccessFailedCountAsync(user));

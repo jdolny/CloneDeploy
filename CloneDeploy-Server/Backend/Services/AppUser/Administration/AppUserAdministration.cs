@@ -180,12 +180,14 @@ public class AppUserAdministration(UserManager<AppUser> userManager, ICloneDeplo
         var securityChanged = existing.UserName != user.UserName?.Trim() ||
             existing.Membership != membership ||
             existing.EnableMfa != (user.EnableMfa || administratorMfa) ||
+            existing.RequireEntraMfa != user.RequireEntraMfa ||
             existing.EnableImagingMfa != user.EnableImagingMfa ||
             existing.LockoutEnabled != user.LockoutEnabled;
         existing.UserName = user.UserName?.Trim();
         existing.Email = user.Email?.Trim();
         existing.Membership = membership;
         existing.EnableMfa = user.EnableMfa || administratorMfa;
+        existing.RequireEntraMfa = user.RequireEntraMfa;
         existing.EnableImagingMfa = user.EnableImagingMfa;
         existing.LockoutEnabled = user.LockoutEnabled;
 
@@ -205,10 +207,10 @@ public class AppUserAdministration(UserManager<AppUser> userManager, ICloneDeplo
                 return ServiceResult<AppUser>.Fail(ErrorKeys.User.UpdateIncomplete, FormatErrors(stampResult));
         }
 
-        if (existing.TwoFactorEnabled && !existing.EnableMfa && !existing.EnableImagingMfa)
+        if (existing.TwoFactorEnabled && !existing.EnableMfa && !existing.EnableImagingMfa && !existing.RequireEntraMfa)
         {
             await using var policyDb = await dbFactory.CreateContextAsync();
-            var required = await MfaPolicy.RequiresWebAsync(policyDb, existing) || await MfaPolicy.RequiresImagingAsync(policyDb, existing);
+            var required = await MfaPolicy.RequiresWebAsync(policyDb, existing) || await MfaPolicy.RequiresImagingAsync(policyDb, existing) || await MfaPolicy.RequiresEntraAsync(policyDb, existing);
             var mfaResult = required ? IdentityResult.Success : await userManager.SetTwoFactorEnabledAsync(existing, false);
             if (!mfaResult.Succeeded)
                 return ServiceResult<AppUser>.Fail(ErrorKeys.User.UpdateIncomplete, FormatErrors(mfaResult));

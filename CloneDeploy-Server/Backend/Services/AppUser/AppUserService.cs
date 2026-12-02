@@ -24,7 +24,7 @@ public sealed class AppUserService(
     public Task<ServiceResult<bool>> AnyUsersAsync() => ExecuteAsync(async () => ServiceResult<bool>.Ok(await users.AnyUsersAsync()));
     public Task<ServiceResult<AppUser>> GetByIdAsync(int id) => ExecuteAsync(() => users.GetByIdAsync(id));
     public Task<ServiceResult<AppUser>> CreateAsync(AppUser user, string password) => ExecuteAsync(() => users.CreateAsync(user, password));
-    public Task<ServiceResult<AppUser>> UpdateAsync(AppUser user, string? password) => ExecuteAsync(() => users.UpdateAsync(user, password), $"User #{user.Id}: membership {user.Membership}; web MFA {user.EnableMfa}; imaging MFA {user.EnableImagingMfa}");
+    public Task<ServiceResult<AppUser>> UpdateAsync(AppUser user, string? password) => ExecuteAsync(() => users.UpdateAsync(user, password), $"User #{user.Id}: membership {user.Membership}; web MFA {user.EnableMfa}; Entra MFA {user.RequireEntraMfa}; imaging MFA {user.EnableImagingMfa}");
     public Task<ServiceResult> DeleteAsync(int id) => ExecuteAsync(() => users.DeleteAsync(id), $"User #{id}");
     public Task<ServiceResult> DeleteManyAsync(IEnumerable<int> ids) => ExecuteAsync(async () =>
     {
@@ -70,7 +70,7 @@ public sealed class AppUserService(
         var result = await ServiceOperations.RunAsync(operation, logger, "User.OperationFailed", null, operationName);
         if (result.Data is AppUser account && operationName == nameof(CreateAsync)) target = $"User #{account.Id}: {account.UserName}; membership {account.Membership}";
         if (result.Data is AppUser updated && operationName == nameof(UpdateAsync))
-            target = $"User #{updated.Id}: membership {updated.Membership}; web MFA {updated.EnableMfa}; imaging MFA {updated.EnableImagingMfa}";
+            target = $"User #{updated.Id}: membership {updated.Membership}; web MFA {updated.EnableMfa}; Entra MFA {updated.RequireEntraMfa}; imaging MFA {updated.EnableImagingMfa}";
         if (result.Data is AppUserGroup group) target = $"Group #{group.Id}: {group.Name}";
         await RecordChangeAsync(result, operationName, target);
         return result;

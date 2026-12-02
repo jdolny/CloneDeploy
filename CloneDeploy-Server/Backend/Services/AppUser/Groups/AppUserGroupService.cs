@@ -52,7 +52,7 @@ public class AppUserGroupService(ICloneDeployDbFactory factory, AuthenticationSt
             return ServiceResult<AppUserGroup>.Fail(ErrorKeys.Common.AlreadyExists, name);
 
         var group = new AppUserGroup { Name = name, GrantAdministrator = input.GrantAdministrator,
-            RequireWebMfa = input.RequireWebMfa || input.GrantAdministrator, RequireImagingMfa = input.RequireImagingMfa };
+            RequireWebMfa = input.RequireWebMfa || input.GrantAdministrator, RequireEntraMfa = input.RequireEntraMfa, RequireImagingMfa = input.RequireImagingMfa };
         db.AppUserGroups.Add(group);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -81,6 +81,7 @@ public class AppUserGroupService(ICloneDeployDbFactory factory, AuthenticationSt
         group.Name = name;
         group.GrantAdministrator = input.GrantAdministrator;
         group.RequireWebMfa = input.RequireWebMfa || input.GrantAdministrator;
+        group.RequireEntraMfa = input.RequireEntraMfa;
         group.RequireImagingMfa = input.RequireImagingMfa;
         await db.SaveChangesAsync();
         await transaction.CommitAsync();

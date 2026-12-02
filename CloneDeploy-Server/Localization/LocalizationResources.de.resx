@@ -3116,7 +3116,7 @@
     <value>Verzeichnisgruppen</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireWebMFA" xml:space="preserve">
-    <value>MFA für Webanmeldung erforderlich</value>
+    <value>MFA für Webanmeldung erforderlich (AD / Local)</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireImagingMFA" xml:space="preserve">
     <value>MFA für Imaging erforderlich</value>
@@ -15514,4 +15514,5 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="HelpDesk.NotifyApplicationUsers" xml:space="preserve"><value>Diese Anwendungsbenutzer benachrichtigen</value></data>
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>E-Mail-Empfänger gewähren keinen Warteschlangenzugriff. Wählen Sie Benutzer, die Nicht zugewiesen verwalten dürfen.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Konfigurieren Sie Benachrichtigungen und Empfänger für Nicht zugewiesen, damit Tickets ohne passende Regel bearbeitet werden.</value></data>
+  <data name="User.RequireEntraMfa" xml:space="preserve"><value>Web-MFA erforderlich (Entra)</value></data>
 </root>

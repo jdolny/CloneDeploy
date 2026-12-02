@@ -3116,7 +3116,7 @@
     <value>Grupos de directorio</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireWebMFA" xml:space="preserve">
-    <value>Exigir MFA para la web</value>
+    <value>Exigir MFA para la web (AD / Local)</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireImagingMFA" xml:space="preserve">
     <value>Exigir MFA para imágenes</value>
@@ -15514,4 +15514,5 @@ Por favor, describa su problema:
   <data name="HelpDesk.NotifyApplicationUsers" xml:space="preserve"><value>Notificar a estos usuarios de la aplicación</value></data>
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>Los destinatarios de correo no otorgan acceso a la cola. Seleccione usuarios que puedan gestionar la cola Sin asignar.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Configure las notificaciones y los destinatarios de la cola Sin asignar para atender los tickets sin coincidencias.</value></data>
+  <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exigir MFA web (Entra)</value></data>
 </root>

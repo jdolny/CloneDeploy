@@ -22,6 +22,7 @@ namespace CloneDeploy_Server.Backend.Data.Models
 
         // Web MFA policy; administrator password sign-ins always require it.
         public bool EnableMfa { get; set; }
+        public bool RequireEntraMfa { get; set; }
         public bool EnableImagingMfa { get; set; }
 
         //navigation properties

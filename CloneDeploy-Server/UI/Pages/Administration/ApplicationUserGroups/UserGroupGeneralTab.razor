@@ -17,6 +17,7 @@ else
                 <MudSelectItem T="bool" Value="true">@Loc[LocKeys.User.AdminMembership]</MudSelectItem>
             </MudSelect>
             <MudCheckBox T="bool" Value="@(_model.RequireWebMfa || _model.GrantAdministrator)" ValueChanged="@(value => _model.RequireWebMfa = value)" Disabled="_model.GrantAdministrator" Label="@Loc[LocKeys.Ui.NewUserGroupDialog.RequireWebMFA]" />
+            <MudCheckBox T="bool" @bind-Value="_model.RequireEntraMfa" Label="@Loc["User.RequireEntraMfa"]" Color="Color.Primary" />
             <MudCheckBox T="bool" @bind-Value="_model.RequireImagingMfa" Label="@Loc[LocKeys.Ui.NewUserGroupDialog.RequireImagingMFA]" />
             </MudItem>
         </MudGrid>

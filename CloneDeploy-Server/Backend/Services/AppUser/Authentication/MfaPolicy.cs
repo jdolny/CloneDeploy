@@ -21,6 +21,13 @@ public static class MfaPolicy
         return access.Allowed && (access.Administrator || await db.AppUserGroups.AnyAsync(x => access.GroupIds.Contains(x.Id) && x.RequireWebMfa));
     }
 
+    public static async Task<bool> RequiresEntraAsync(CloneDeployDbContext db, AppUser user)
+    {
+        if (user.RequireEntraMfa) return true;
+        var access = await DirectoryApplicationAccess.ForUserAsync(db, user.Id);
+        return access.Allowed && await db.AppUserGroups.AnyAsync(x => access.GroupIds.Contains(x.Id) && x.RequireEntraMfa);
+    }
+
     public static async Task<bool> RequiresImagingAsync(CloneDeployDbContext db, AppUser user)
     {
         if (RequiresImaging(user)) return true;

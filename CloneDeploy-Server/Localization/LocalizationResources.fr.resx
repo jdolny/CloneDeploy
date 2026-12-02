@@ -3116,7 +3116,7 @@
     <value>Groupes de répertoire</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireWebMFA" xml:space="preserve">
-    <value>Exiger la MFA pour le Web</value>
+    <value>Exiger la MFA pour le Web (AD / Local)</value>
   </data>
   <data name="Ui.NewUserGroupDialog.RequireImagingMFA" xml:space="preserve">
     <value>Exiger la MFA pour le déploiement d'images</value>
@@ -15514,4 +15514,5 @@ Veuillez décrire votre problème:
   <data name="HelpDesk.NotifyApplicationUsers" xml:space="preserve"><value>Notifier ces utilisateurs de l’application</value></data>
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>Les destinataires des e-mails ne donnent pas accès à la file. Sélectionnez des utilisateurs autorisés à gérer la file Non attribués.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Configurez les notifications et les destinataires de la file Non attribués pour traiter les tickets sans correspondance.</value></data>
+  <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exiger la MFA web (Entra)</value></data>
 </root>
