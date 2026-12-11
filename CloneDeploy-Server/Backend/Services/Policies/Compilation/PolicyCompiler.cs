@@ -94,6 +94,8 @@ internal static class PolicyCompiler
             return (null, "Condition jumps cannot use custom inventory scripts.");
 
         if (!(actions.Count > 0 || policy.RunInventory || policy.RunLoginTracker ||
+              (policy.ExecutionType == PolicyExecutionType.Install && policy.CompletedAction is
+                  PolicyCompletedAction.RebootIfRequired or PolicyCompletedAction.RebootIfRequiredAndNoLogins) ||
               policy.RemoteAccess != PolicyRemoteAccess.NotConfigured))
             return (null, "Assign an action or enable a policy behavior before activation.");
         var settings = JsonSerializer.SerializeToElement(new

@@ -5817,4 +5817,6 @@ Please describe your issue:
   <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Servers missing approved updates</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Windows Server devices reporting an uninstalled, visible update at its approved current revision.</value></data>
   <data name="Ui.WindowsUpdateAutoApprovalRuleDialog.UnspecifiedSeverityHelp" xml:space="preserve"><value>Unspecified includes missing or unrecognized severity; selected classifications still apply. Leave severity empty to allow any severity.</value></data>
+  <data name="Ui.PolicyExecution.RebootIfRequired" xml:space="preserve"><value>Reboot if required</value></data>
+  <data name="Ui.PolicyExecution.RebootIfRequiredAndNoLogins" xml:space="preserve"><value>Reboot if required and no users logged in</value></data>
 </root>

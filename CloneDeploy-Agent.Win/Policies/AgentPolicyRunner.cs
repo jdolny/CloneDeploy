@@ -34,6 +34,7 @@ public sealed class AgentPolicyRunner(
 
     private bool recovered;
     private bool rebootScheduled;
+    private readonly ConditionalPolicyReboot conditionalReboot = new(options.StateDirectory);
     private readonly SemaphoreSlim gate = new(1, 1);
     private volatile bool loginAllowed;
 
@@ -159,6 +160,8 @@ public sealed class AgentPolicyRunner(
                 var started = 0;
                 var reboot = false;
                 var rebootIfNoLogins = false;
+                var conditionalReboots = new List<AgentPolicyContent>();
+                var batchFailed = false;
                 foreach (var (snapshot, policy) in policies)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -288,6 +291,7 @@ public sealed class AgentPolicyRunner(
                         logger.LogWarning($"Policy {policy.Guid} failed ({ex.GetType().Name})");
                     }
 
+                    batchFailed |= interrupted || result == (int)PolicyRunResult.Failed;
                     var summary = detail.ToString();
                     run = run with
                     {
@@ -321,6 +325,9 @@ public sealed class AgentPolicyRunner(
 
                         reboot |= policy.Settings.Number("CompletedAction") == (int)PolicyCompletedAction.Reboot;
                         rebootIfNoLogins |= policy.Settings.Number("CompletedAction") == (int)PolicyCompletedAction.RebootIfNoLogins;
+                        if (policy.Settings.Number("CompletedAction") is (int)PolicyCompletedAction.RebootIfRequired
+                            or (int)PolicyCompletedAction.RebootIfRequiredAndNoLogins)
+                            conditionalReboots.Add(policy);
                     }
 
                     if (interrupted
@@ -334,7 +341,19 @@ public sealed class AgentPolicyRunner(
                 else
                     logger.LogInformation($"Policy evaluation finished; attempted {started} policies");
 
-                if (reboot || (rebootIfNoLogins && !WindowsLoggedInUsers.HasLoggedOnUsers()))
+                var restart = reboot || (rebootIfNoLogins && !WindowsLoggedInUsers.HasLoggedOnUsers());
+                if (!restart && conditionalReboots.Count > 0)
+                {
+                    // A timed-out/failed action may have left external installation work running.
+                    if (batchFailed) logger.LogInformation("Conditional restart deferred: a policy in this batch failed or was interrupted.");
+                    else foreach (var candidate in conditionalReboots)
+                    {
+                        var decision = conditionalReboot.Evaluate(candidate);
+                        logger.LogInformation("Policy {Policy}: {Reason}", candidate.Guid, decision.Reason);
+                        if (decision.Reboot) { restart = true; break; }
+                    }
+                }
+                if (restart)
                 {
                     var result = await process.RunAsync(
                         new ProcessStartInfo(
@@ -432,6 +451,11 @@ public sealed class AgentPolicyRunner(
                     ct,
                     null)
                 : await login.Execute(action, cache.DirectoryFor(run.Snapshot, action), ct));
+            if (login is null && result.ExitCode == ProcessExitCodes.RebootRequired && policy.Actions.Contains(action))
+            {
+                try { conditionalReboot.RecordRequired(); }
+                catch (Exception ex) { logger.LogWarning("Could not persist restart requirement ({ErrorType}).", ex.GetType().Name); }
+            }
             var actionDetail = ActionExecutionLog.Format(
                 action,
                 result,

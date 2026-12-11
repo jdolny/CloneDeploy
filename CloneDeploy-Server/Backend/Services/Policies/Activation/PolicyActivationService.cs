@@ -124,7 +124,7 @@ public sealed class PolicyActivationService(
         if (active is not null)
         {
             var snapshot = JsonSerializer.Deserialize<CompiledPolicySnapshotDto>(active.Json);
-            if (snapshot is null || snapshot.SchemaVersion is not (1 or 2 or 3))
+            if (snapshot is null || snapshot.SchemaVersion is not (1 or 2 or 3 or 4))
                 return ServiceResult.Fail("Policy.Validation", UiText.Get(LocKeys.Ui.PolicyActivationService.TheActivePolicySnapshotIsInvalidOrUnsupported));
             content = snapshot.Policy;
         }

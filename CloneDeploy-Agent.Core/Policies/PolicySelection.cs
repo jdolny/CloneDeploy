@@ -33,7 +33,7 @@ public static class PolicySelection
     {
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot.Policy.GetRawText())));
 
-        if (snapshot.SchemaVersion is not (1 or 2 or 3)
+        if (snapshot.SchemaVersion is not (1 or 2 or 3 or 4)
             || !hash.Equals(snapshot.Hash, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Policy snapshot version or SHA-256 is invalid.");
 

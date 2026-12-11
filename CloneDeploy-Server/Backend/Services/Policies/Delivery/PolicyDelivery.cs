@@ -79,7 +79,7 @@ internal static class PolicyDelivery
                                                                                   !x.Policy!.Archived && x.Policy.ArchivedAtUtc == null).Select(x => x.Json).ToListAsync(ct);
         var policies = snapshots.Select(x => JsonSerializer.Deserialize<CompiledPolicySnapshotDto>(x)
                                              ?? throw new PolicyCompilationException("An active policy snapshot is invalid. Deactivate and activate that policy again.")).ToList();
-        if (policies.Any(x => x.SchemaVersion is not (1 or 2 or 3))) throw new PolicyCompilationException("An active policy uses an unsupported snapshot format.");
+        if (policies.Any(x => x.SchemaVersion is not (1 or 2 or 3 or 4))) throw new PolicyCompilationException("An active policy uses an unsupported snapshot format.");
         // These are applicable policies, not a run queue: triggers, schedules and client run history still govern execution.
         return policies.DistinctBy(x => x.Policy.Id)
             .OrderBy(x => x.Policy.ExecutionPriority).ThenBy(x => x.Policy.Id)

@@ -17,7 +17,9 @@ public static class PolicyUserContext
         return trigger == (int)PolicyTrigger.Login || requestingUser;
     }
 
-    public static int SchemaVersion(JsonElement settings) => PolicyStartWindow.Read(settings) is not null
+    public static int SchemaVersion(JsonElement settings) => Number(settings, "CompletedAction") is
+        (int)PolicyCompletedAction.RebootIfRequired or (int)PolicyCompletedAction.RebootIfRequiredAndNoLogins
+        ? 4 : PolicyStartWindow.Read(settings) is not null
         ? 3 : Flag(settings, "SelfServiceRunAsUser") ? 2 : 1;
 
     public static void Validate(AgentPolicyContent policy)

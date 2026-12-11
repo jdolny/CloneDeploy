@@ -38,7 +38,7 @@ Defines window opening days and hours. Until earlier than From means overnight. 
 
 **Save Triggers & Timing**
 
-Saves timing. Manual self-service runs bypass automatic frequency/schedule and start windows.
+Saves timing. Manual self-service runs bypass automatic frequency/schedule and start windows for starting work. Conditional completion reboots still recheck the allowed window before scheduling a restart. A deferred reboot is reconsidered on a later eligible run; use a recurring frequency for automatic retries.
 
 ## Permissions
 

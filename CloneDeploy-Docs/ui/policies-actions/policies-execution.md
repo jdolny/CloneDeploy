@@ -6,7 +6,31 @@ Configure run behavior and whole-policy conditions. Use action order for depende
 
 **On completion**
 
-Do Nothing leaves the device running. Reboot requests restart after successful installation; Reboot If No Logins requests it only when no users are logged in. Cache-only runs do not trigger completion restarts.
+| Reboot behavior | When CloneDeploy requests a restart |
+| --- | --- |
+| Don't reboot | Never requests a completion restart. |
+| Reboot | After successful installation, whether or not a restart is needed. |
+| Reboot if no logins | After successful installation, only if nobody is logged in. |
+| Reboot if required | After successful installation, only when an action reported a restart requirement or Windows reports a pending restart. |
+| Reboot if required and no users logged in | The same conditional checks, plus no logged-in users, including disconnected sessions. |
+
+Completion restarts are scheduled after the current policy batch finishes, with a 60-second countdown. Cache-only runs do not trigger completion restarts. The two new conditional options require an updated **Windows agent**; publish these policies only after updating their target agents. Older agents reject the new snapshot format, and macOS does not support these options. Existing reboot options retain their behavior.
+
+**Conditional reboot checks**
+
+The conditional options recheck the policy's allowed window using the device's local time, including after a manual run. They defer if Windows Update reports installation or uninstallation in progress, if the machine/session state cannot be read, or if a policy in the batch failed or was interrupted. The no-users option also defers while any user is logged in. These checks apply even when the policy has no Windows Update action.
+
+Restart requirements include action exit code `3010`, Windows Update's restart state, component servicing, and pending file-renaming operations. Action-reported requirements survive an agent restart and are discarded after a Windows reboot. For custom actions, include `3010` in their success codes if it means successful execution requiring a restart. Windows Update actions already accept `0` and `3010`.
+
+When a restart is deferred, the agent logs the reason and leaves the requirement pending. It rechecks on a later **eligible policy run**; deferral does not override the trigger, frequency, conditions, or assignments, and does not create an independent reboot timer. Use a recurring schedule, not Once Per Computer, when you want automatic retries. A restart requirement never authorizes a reboot by itself.
+
+[Windows Update's busy check](https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdateinstaller-get_isbusy) is a point-in-time observation, not a lock against another management tool or Windows starting work afterward. The check occurs before scheduling the countdown. These options do not control Windows' independent restart policies. If an existing unconditional reboot policy also requests a restart in the batch, its existing behavior takes precedence.
+
+**Nightly updates and reboot-only policies**
+
+For a combined workflow, configure a recurring machine policy to install approved updates during a nighttime allowed start window, then select one of the conditional reboot options. Installation may finish after the window closes; the conditional restart will then be deferred. A restart already required before update installation can also trigger the conditional restart.
+
+For separate maintenance windows, leave the installation policy set to Don't reboot. Create a machine policy with **Execution type: Install**, no actions, a recurring trigger/frequency, a restart window, and a conditional reboot option. It checks pending restart state without installing updates. Order it after installation policies when they share a run. An empty policy still needs a conditional reboot behavior (or another supported policy behavior) to be activated.
 
 **Execution type**
 

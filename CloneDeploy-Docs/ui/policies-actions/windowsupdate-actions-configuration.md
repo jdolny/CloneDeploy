@@ -14,7 +14,7 @@ Maximum time allowed for the update action.
 
 **Save changes**
 
-Saves update behavior. Available, non-hidden updates are considered. Restart requirements are reported, not silently resolved; configure policy completion or restart separately.
+Saves update behavior. Available, non-hidden updates are considered. Restart requirements are reported with exit code `3010`, which this action treats as success. The update action itself does not schedule a restart. Configure the policy's **Reboot if required** or **Reboot if required and no users logged in** completion behavior to restart conditionally after the batch finishes, subject to its allowed window and Windows Update activity checks. Alternatively, use Don't reboot and a separate recurring reboot-only policy. See [Execution](policies-execution.md) for deferral and retry behavior.
 
 ## Permissions
 

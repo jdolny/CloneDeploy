@@ -5,6 +5,8 @@
     <MudSelectItem Value="PolicyCompletedAction.DoNothing">@Loc[LocKeys.Ui.PolicyExecution.DonTReboot]</MudSelectItem>
     <MudSelectItem Value="PolicyCompletedAction.Reboot">@Loc[LocKeys.Device.Reboot]</MudSelectItem>
     <MudSelectItem Value="PolicyCompletedAction.RebootIfNoLogins">@Loc[LocKeys.Ui.PolicyExecution.RebootIfNoLogins]</MudSelectItem>
+    <MudSelectItem Value="PolicyCompletedAction.RebootIfRequired">@Loc[LocKeys.Ui.PolicyExecution.RebootIfRequired]</MudSelectItem>
+    <MudSelectItem Value="PolicyCompletedAction.RebootIfRequiredAndNoLogins">@Loc[LocKeys.Ui.PolicyExecution.RebootIfRequiredAndNoLogins]</MudSelectItem>
 </MudSelect>
 <PolicyEnumSelect T="PolicyExecutionType" @bind-Value="Model.ExecutionType" Label="@Loc[LocKeys.Ui.PolicyExecution.ExecutionType]"  />
 <PolicyEnumSelect T="PolicyErrorAction" @bind-Value="Model.ErrorAction" Label="@Loc[LocKeys.Ui.PolicyExecution.OnError]"  />
