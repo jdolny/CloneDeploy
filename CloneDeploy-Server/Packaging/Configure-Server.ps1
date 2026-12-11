@@ -278,10 +278,12 @@ try {
         # retries reuse the same login password even after a partial setup failure.
         if (!$retained) {
             $connection = New-Object System.Data.Common.DbConnectionStringBuilder
-            $connection['Host'] = $script:dbHost; $connection['Port'] = [string]$script:dbPort
-            $connection['Database'] = $request.DatabaseName; $connection['Username'] = $request.DatabaseUser
-            $connection['SSL Mode'] = if ($request.DatabaseMode -eq 'Local') { 'Disable' } else { 'VerifyFull' }
-            if ($script:dbRootCert -and $script:dbRootCert -ne 'system') { $connection['Root Certificate'] = $script:dbRootCert }
+            # The object-valued indexer can retain PSObject wrappers; .NET expects
+            # plain strings when it subsequently serializes ConnectionString.
+            $connection['Host'] = [string]$script:dbHost; $connection['Port'] = [string]$script:dbPort
+            $connection['Database'] = [string]$request.DatabaseName; $connection['Username'] = [string]$request.DatabaseUser
+            $connection['SSL Mode'] = [string]$(if ($request.DatabaseMode -eq 'Local') { 'Disable' } else { 'VerifyFull' })
+            if ($script:dbRootCert -and $script:dbRootCert -ne 'system') { $connection['Root Certificate'] = [string]$script:dbRootCert }
             Write-Json $configFile (New-ServerConfiguration $connection.ConnectionString $certificate.Thumbprint (Protect-SetupDatabasePassword $request.DatabasePassword $certificate) $webPort)
         } elseif ($retained.ServerSecrets.CertificateThumbprint -ne $certificate.Thumbprint) {
             throw 'The retained configuration and installer encryption certificates do not match.'
