@@ -15557,4 +15557,29 @@ Por favor, describa su problema:
   <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB libres ({2} %)</value></data>
   <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} actualizaciones aprobadas pendientes</value></data>
   <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certificados caducan en 30 días</value></data>
+  <data name="RebootCoordination.Title" xml:space="preserve"><value>Grupos de coordinación de reinicios</value></data>
+  <data name="RebootCoordination.New" xml:space="preserve"><value>Nuevo grupo de coordinación de reinicios</value></data>
+  <data name="RebootCoordination.Edit" xml:space="preserve"><value>Editar grupo de coordinación de reinicios</value></data>
+  <data name="RebootCoordination.Search" xml:space="preserve"><value>Buscar grupos de coordinación de reinicios</value></data>
+  <data name="RebootCoordination.Empty" xml:space="preserve"><value>No se encontraron grupos de coordinación de reinicios.</value></data>
+  <data name="RebootCoordination.Delete" xml:space="preserve"><value>¿Eliminar el grupo de coordinación de reinicios «{0}»?</value></data>
+  <data name="RebootCoordination.DeleteMany" xml:space="preserve"><value>¿Eliminar los grupos de coordinación de reinicios seleccionados?</value></data>
+  <data name="RebootCoordination.Members" xml:space="preserve"><value>Miembros</value></data>
+  <data name="RebootCoordination.Minimum" xml:space="preserve"><value>Mínimo de otros servidores disponibles</value></data>
+  <data name="RebootCoordination.All" xml:space="preserve"><value>Exigir que todos los demás miembros estén disponibles</value></data>
+  <data name="RebootCoordination.Freshness" xml:space="preserve"><value>Antigüedad del contacto (minutos)</value></data>
+  <data name="RebootCoordination.Stabilization" xml:space="preserve"><value>Estabilización (minutos)</value></data>
+  <data name="RebootCoordination.Timeout" xml:space="preserve"><value>Tiempo de recuperación (minutos)</value></data>
+  <data name="RebootCoordination.SelectedMembers" xml:space="preserve"><value>Miembros seleccionados: {0}</value></data>
+  <data name="RebootCoordination.MemberHelp" xml:space="preserve"><value>Seleccione al menos dos servidores Windows inscritos. Un dispositivo solo puede pertenecer a un grupo.</value></data>
+  <data name="RebootCoordination.SearchDevices" xml:space="preserve"><value>Buscar servidores</value></data>
+  <data name="RebootCoordination.Unavailable" xml:space="preserve"><value>No disponible — elimine este miembro antes de guardar</value></data>
+  <data name="RebootCoordination.Assigned" xml:space="preserve"><value>Asignado a otro grupo</value></data>
+  <data name="RebootCoordination.NoDevices" xml:space="preserve"><value>No hay servidores coincidentes.</value></data>
+  <data name="RebootCoordination.Validation" xml:space="preserve"><value>Introduzca nombre (hasta 200 caracteres), descripción (hasta 2000) y al menos dos servidores. Mínimo de otros servidores: entre 1 y el número de miembros menos 1. Contacto y estabilización: 1–60 minutos; recuperación: 5–1440 minutos y mayor que la estabilización.</value></data>
+  <data name="RebootCoordination.Conflict" xml:space="preserve"><value>Conflicto de nombre o miembros, o el registro cambió. Recargue e inténtelo de nuevo.</value></data>
+  <data name="RebootCoordination.InvalidMembers" xml:space="preserve"><value>Uno o más miembros ya no son válidos. Elimínelos o recargue el diálogo.</value></data>
+  <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Un dispositivo seleccionado ya pertenece a otro grupo de coordinación de reinicios.</value></data>
+  <data name="RebootCoordination.Failed" xml:space="preserve"><value>No se pueden administrar los grupos de coordinación de reinicios.</value></data>
+  <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Recursos compartidos - Grupos de coordinación de reinicios</value></data>
 </root>

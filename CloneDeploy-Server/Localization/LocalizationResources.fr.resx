@@ -15557,4 +15557,29 @@ Veuillez décrire votre problème:
   <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0} : {1} Go libres ({2} %)</value></data>
   <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} mises à jour approuvées manquantes</value></data>
   <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certificats expirant sous 30 jours</value></data>
+  <data name="RebootCoordination.Title" xml:space="preserve"><value>Groupes de coordination des redémarrages</value></data>
+  <data name="RebootCoordination.New" xml:space="preserve"><value>Nouveau groupe de coordination des redémarrages</value></data>
+  <data name="RebootCoordination.Edit" xml:space="preserve"><value>Modifier le groupe de coordination des redémarrages</value></data>
+  <data name="RebootCoordination.Search" xml:space="preserve"><value>Rechercher des groupes de coordination des redémarrages</value></data>
+  <data name="RebootCoordination.Empty" xml:space="preserve"><value>Aucun groupe de coordination des redémarrages trouvé.</value></data>
+  <data name="RebootCoordination.Delete" xml:space="preserve"><value>Supprimer le groupe de coordination des redémarrages « {0} » ?</value></data>
+  <data name="RebootCoordination.DeleteMany" xml:space="preserve"><value>Supprimer les groupes de coordination des redémarrages sélectionnés ?</value></data>
+  <data name="RebootCoordination.Members" xml:space="preserve"><value>Membres</value></data>
+  <data name="RebootCoordination.Minimum" xml:space="preserve"><value>Nombre minimal d’autres serveurs disponibles</value></data>
+  <data name="RebootCoordination.All" xml:space="preserve"><value>Exiger la disponibilité de tous les autres membres</value></data>
+  <data name="RebootCoordination.Freshness" xml:space="preserve"><value>Ancienneté du contact (minutes)</value></data>
+  <data name="RebootCoordination.Stabilization" xml:space="preserve"><value>Stabilisation (minutes)</value></data>
+  <data name="RebootCoordination.Timeout" xml:space="preserve"><value>Délai de récupération (minutes)</value></data>
+  <data name="RebootCoordination.SelectedMembers" xml:space="preserve"><value>Membres sélectionnés : {0}</value></data>
+  <data name="RebootCoordination.MemberHelp" xml:space="preserve"><value>Sélectionnez au moins deux serveurs Windows inscrits. Un appareil ne peut appartenir qu’à un groupe.</value></data>
+  <data name="RebootCoordination.SearchDevices" xml:space="preserve"><value>Rechercher des serveurs</value></data>
+  <data name="RebootCoordination.Unavailable" xml:space="preserve"><value>Indisponible — retirer ce membre avant d’enregistrer</value></data>
+  <data name="RebootCoordination.Assigned" xml:space="preserve"><value>Affecté à un autre groupe</value></data>
+  <data name="RebootCoordination.NoDevices" xml:space="preserve"><value>Aucun serveur correspondant.</value></data>
+  <data name="RebootCoordination.Validation" xml:space="preserve"><value>Saisissez un nom (200 caractères maximum), une description (2000 maximum) et au moins deux serveurs. Minimum d’autres serveurs : de 1 au nombre de membres moins 1. Contact et stabilisation : 1–60 minutes ; récupération : 5–1440 minutes et supérieure à la stabilisation.</value></data>
+  <data name="RebootCoordination.Conflict" xml:space="preserve"><value>Conflit de nom ou d’appartenance, ou enregistrement modifié. Rechargez puis réessayez.</value></data>
+  <data name="RebootCoordination.InvalidMembers" xml:space="preserve"><value>Un ou plusieurs membres ne sont plus admissibles. Retirez-les ou rechargez la boîte de dialogue.</value></data>
+  <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Un appareil sélectionné appartient déjà à un autre groupe de coordination des redémarrages.</value></data>
+  <data name="RebootCoordination.Failed" xml:space="preserve"><value>Impossible de gérer les groupes de coordination des redémarrages.</value></data>
+  <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Ressources partagées - Groupes de coordination des redémarrages</value></data>
 </root>

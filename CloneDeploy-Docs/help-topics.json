@@ -1,4 +1,9 @@
 [
+{
+  "route": "/shared/reboot-coordination-groups",
+  "title": "Reboot Coordination Groups",
+  "href": "ui/shared-resources/reboot-coordination-groups.html"
+},
   {
     "route": "/images/ounamingrules",
     "title": "OU Naming Rules",

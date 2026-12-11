@@ -19,7 +19,7 @@ namespace CloneDeploy_Server.Migrations
             modelBuilder
                 .HasAnnotation("CloneDeploy:CreateSchemaSql", "CREATE INDEX \"IX_DeviceNics_NormalizedMac\" ON \"DeviceNics\"\n(upper(btrim(replace(replace(replace(\"Mac\", ':', ''), '-', ''), '.', ''))))\nWHERE \"Mac\" IS NOT NULL;\nCREATE FUNCTION notify_device_activity() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE\n    before_row jsonb;\n    after_row jsonb;\n    fields text[];\n    field text;\n    changed boolean := false;\n    device_id text;\nBEGIN\n    before_row := CASE WHEN TG_OP = 'INSERT' THEN '{}'::jsonb ELSE to_jsonb(OLD) END;\n    after_row := CASE WHEN TG_OP = 'DELETE' THEN '{}'::jsonb ELSE to_jsonb(NEW) END;\n    fields := CASE TG_TABLE_NAME\n        WHEN 'DeviceActivityReports' THEN ARRAY['ConnectionId', 'Kind', 'RunId', 'Name']\n        WHEN 'DeviceTasks' THEN ARRAY['Status', 'DeploymentId']\n        WHEN 'ActiveImagingTasks' THEN ARRAY['Status', 'ImageName', 'Type', 'DeploymentId', 'UploadId', 'FinishedAtUtc']\n        WHEN 'SocketConnections' THEN ARRAY['ConnectionId', 'AgentCertificateId']\n        ELSE ARRAY['ArchivedAtUtc', 'ProvisionStatus'] END;\n    IF TG_OP <> 'UPDATE' THEN changed := true;\n    ELSE\n        FOREACH field IN ARRAY fields LOOP\n            IF before_row -> field IS DISTINCT FROM after_row -> field THEN changed := true; EXIT; END IF;\n        END LOOP;\n        IF TG_TABLE_NAME = 'SocketConnections' AND\n            (before_row ->> 'LastSeenAtUtc')::timestamptz <= now() - interval '90 seconds' THEN\n            changed := true;\n        END IF;\n    END IF;\n    IF changed THEN\n        field := CASE WHEN TG_TABLE_NAME = 'Devices' THEN 'Id' ELSE 'DeviceId' END;\n        device_id := coalesce(after_row ->> field, before_row ->> field);\n        PERFORM pg_notify('device_activity_changed', TG_TABLE_SCHEMA || ':' || device_id);\n    END IF;\n    RETURN NULL;\nEND $$;\nCREATE TRIGGER device_activity_report_changed AFTER INSERT OR UPDATE OR DELETE ON \"DeviceActivityReports\"\n    FOR EACH ROW EXECUTE FUNCTION notify_device_activity();\nCREATE TRIGGER device_task_activity_changed AFTER INSERT OR UPDATE OR DELETE ON \"DeviceTasks\"\n    FOR EACH ROW EXECUTE FUNCTION notify_device_activity();\nCREATE TRIGGER device_imaging_activity_changed AFTER INSERT OR UPDATE OR DELETE ON \"ActiveImagingTasks\"\n    FOR EACH ROW EXECUTE FUNCTION notify_device_activity();\nCREATE TRIGGER device_connection_activity_changed AFTER INSERT OR UPDATE OR DELETE ON \"SocketConnections\"\n    FOR EACH ROW EXECUTE FUNCTION notify_device_activity();\nCREATE TRIGGER device_record_activity_changed AFTER INSERT OR UPDATE OR DELETE ON \"Devices\"\n    FOR EACH ROW EXECUTE FUNCTION notify_device_activity();")
                 .HasAnnotation("CloneDeploy:DropSchemaSql", "DROP TRIGGER device_record_activity_changed ON \"Devices\";\nDROP TRIGGER device_connection_activity_changed ON \"SocketConnections\";\nDROP TRIGGER device_imaging_activity_changed ON \"ActiveImagingTasks\";\nDROP TRIGGER device_task_activity_changed ON \"DeviceTasks\";\nDROP TRIGGER device_activity_report_changed ON \"DeviceActivityReports\";\nDROP FUNCTION notify_device_activity();\nDROP INDEX \"IX_DeviceNics_NormalizedMac\";")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
@@ -4382,6 +4382,69 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("PrinterActions");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CheckinFreshnessMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("MinimumAvailablePeers")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("citext");
+
+                    b.Property<int>("RecoveryTimeoutMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RequireAllOtherMembers")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("StabilizationMinutes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("RebootCoordinationGroups", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RebootCoordinationGroups_Peers", "\"MinimumAvailablePeers\" >= 1");
+
+                            t.HasCheckConstraint("CK_RebootCoordinationGroups_Timing", "\"CheckinFreshnessMinutes\" BETWEEN 1 AND 60 AND \"StabilizationMinutes\" BETWEEN 1 AND 60 AND \"RecoveryTimeoutMinutes\" BETWEEN 5 AND 1440 AND \"RecoveryTimeoutMinutes\" > \"StabilizationMinutes\"");
+                        });
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationMember", b =>
+                {
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("GroupId", "DeviceId");
+
+                    b.HasIndex("DeviceId")
+                        .IsUnique();
+
+                    b.ToTable("RebootCoordinationMembers", (string)null);
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.SavedDeviceReport", b =>
                 {
                     b.Property<int>("Id")
@@ -7572,6 +7635,25 @@ namespace CloneDeploy_Server.Migrations
                     b.Navigation("ActionReference");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationMember", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationGroup", "Group")
+                        .WithMany("Members")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
+
+                    b.Navigation("Group");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.SavedDeviceReport", b =>
                 {
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.AppUser", null)
@@ -7996,6 +8078,11 @@ namespace CloneDeploy_Server.Migrations
                     b.Navigation("PolicyActions");
 
                     b.Navigation("PolicyTags");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ScheduledTask", b =>

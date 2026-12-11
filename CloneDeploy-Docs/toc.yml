@@ -450,6 +450,8 @@
         href: ui/administration/user-audiences-resolved-users.md
     - name: "Self-service Categories"
       href: ui/shared-resources/self-service-categories.md
+    - name: "Reboot Coordination Groups"
+      href: ui/shared-resources/reboot-coordination-groups.md
     - name: "Tags"
       href: ui/shared-resources/tags.md
   - name: "Reports"

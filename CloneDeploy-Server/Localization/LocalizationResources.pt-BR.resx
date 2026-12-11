@@ -15557,4 +15557,29 @@ Por favor, descreva seu problema:
   <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB livres ({2}%)</value></data>
   <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} atualizações aprovadas ausentes</value></data>
   <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certificados expiram em até 30 dias</value></data>
+  <data name="RebootCoordination.Title" xml:space="preserve"><value>Grupos de coordenação de reinicializações</value></data>
+  <data name="RebootCoordination.New" xml:space="preserve"><value>Novo grupo de coordenação de reinicializações</value></data>
+  <data name="RebootCoordination.Edit" xml:space="preserve"><value>Editar grupo de coordenação de reinicializações</value></data>
+  <data name="RebootCoordination.Search" xml:space="preserve"><value>Pesquisar grupos de coordenação de reinicializações</value></data>
+  <data name="RebootCoordination.Empty" xml:space="preserve"><value>Nenhum grupo de coordenação de reinicializações encontrado.</value></data>
+  <data name="RebootCoordination.Delete" xml:space="preserve"><value>Excluir o grupo de coordenação de reinicializações "{0}"?</value></data>
+  <data name="RebootCoordination.DeleteMany" xml:space="preserve"><value>Excluir os grupos de coordenação de reinicializações selecionados?</value></data>
+  <data name="RebootCoordination.Members" xml:space="preserve"><value>Membros</value></data>
+  <data name="RebootCoordination.Minimum" xml:space="preserve"><value>Mínimo de outros servidores disponíveis</value></data>
+  <data name="RebootCoordination.All" xml:space="preserve"><value>Exigir que todos os outros membros estejam disponíveis</value></data>
+  <data name="RebootCoordination.Freshness" xml:space="preserve"><value>Atualidade do contato (minutos)</value></data>
+  <data name="RebootCoordination.Stabilization" xml:space="preserve"><value>Estabilização (minutos)</value></data>
+  <data name="RebootCoordination.Timeout" xml:space="preserve"><value>Tempo de recuperação (minutos)</value></data>
+  <data name="RebootCoordination.SelectedMembers" xml:space="preserve"><value>Membros selecionados: {0}</value></data>
+  <data name="RebootCoordination.MemberHelp" xml:space="preserve"><value>Selecione pelo menos dois servidores Windows registrados. Um dispositivo pode pertencer a apenas um grupo.</value></data>
+  <data name="RebootCoordination.SearchDevices" xml:space="preserve"><value>Pesquisar servidores</value></data>
+  <data name="RebootCoordination.Unavailable" xml:space="preserve"><value>Indisponível — remova este membro antes de salvar</value></data>
+  <data name="RebootCoordination.Assigned" xml:space="preserve"><value>Atribuído a outro grupo</value></data>
+  <data name="RebootCoordination.NoDevices" xml:space="preserve"><value>Nenhum servidor correspondente.</value></data>
+  <data name="RebootCoordination.Validation" xml:space="preserve"><value>Informe nome (até 200 caracteres), descrição (até 2000) e pelo menos dois servidores. Mínimo de outros servidores: de 1 ao número de membros menos 1. Contato e estabilização: 1–60 minutos; recuperação: 5–1440 minutos e maior que a estabilização.</value></data>
+  <data name="RebootCoordination.Conflict" xml:space="preserve"><value>Conflito de nome ou associação, ou o registro mudou. Recarregue e tente novamente.</value></data>
+  <data name="RebootCoordination.InvalidMembers" xml:space="preserve"><value>Um ou mais membros não são mais elegíveis. Remova-os ou recarregue o diálogo.</value></data>
+  <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Um dispositivo selecionado já pertence a outro grupo de coordenação de reinicializações.</value></data>
+  <data name="RebootCoordination.Failed" xml:space="preserve"><value>Não foi possível gerenciar os grupos de coordenação de reinicializações.</value></data>
+  <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Recursos compartilhados - Grupos de coordenação de reinicializações</value></data>
 </root>

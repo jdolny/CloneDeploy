@@ -5859,4 +5859,29 @@ Please describe your issue:
   <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB free ({2}%)</value></data>
   <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} missing approved updates</value></data>
   <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certificates expiring within 30 days</value></data>
+  <data name="RebootCoordination.Title" xml:space="preserve"><value>Reboot Coordination Groups</value></data>
+  <data name="RebootCoordination.New" xml:space="preserve"><value>New reboot coordination group</value></data>
+  <data name="RebootCoordination.Edit" xml:space="preserve"><value>Edit reboot coordination group</value></data>
+  <data name="RebootCoordination.Search" xml:space="preserve"><value>Search reboot coordination groups</value></data>
+  <data name="RebootCoordination.Empty" xml:space="preserve"><value>No reboot coordination groups found.</value></data>
+  <data name="RebootCoordination.Delete" xml:space="preserve"><value>Delete reboot coordination group "{0}"?</value></data>
+  <data name="RebootCoordination.DeleteMany" xml:space="preserve"><value>Delete the selected reboot coordination groups?</value></data>
+  <data name="RebootCoordination.Members" xml:space="preserve"><value>Members</value></data>
+  <data name="RebootCoordination.Minimum" xml:space="preserve"><value>Minimum other servers available</value></data>
+  <data name="RebootCoordination.All" xml:space="preserve"><value>Require all other members available</value></data>
+  <data name="RebootCoordination.Freshness" xml:space="preserve"><value>Check-in freshness (minutes)</value></data>
+  <data name="RebootCoordination.Stabilization" xml:space="preserve"><value>Stabilization (minutes)</value></data>
+  <data name="RebootCoordination.Timeout" xml:space="preserve"><value>Recovery timeout (minutes)</value></data>
+  <data name="RebootCoordination.SelectedMembers" xml:space="preserve"><value>Members selected: {0}</value></data>
+  <data name="RebootCoordination.MemberHelp" xml:space="preserve"><value>Select at least two enrolled Windows servers. A device can belong to only one group.</value></data>
+  <data name="RebootCoordination.SearchDevices" xml:space="preserve"><value>Search servers</value></data>
+  <data name="RebootCoordination.Unavailable" xml:space="preserve"><value>Unavailable — remove this member before saving</value></data>
+  <data name="RebootCoordination.Assigned" xml:space="preserve"><value>Assigned to another group</value></data>
+  <data name="RebootCoordination.NoDevices" xml:space="preserve"><value>No matching servers.</value></data>
+  <data name="RebootCoordination.Validation" xml:space="preserve"><value>Enter a name (up to 200 characters), description (up to 2000), and at least two servers. Minimum peers must be between 1 and member count minus 1. Freshness and stabilization must be 1–60 minutes; recovery timeout must be 5–1440 minutes and greater than stabilization.</value></data>
+  <data name="RebootCoordination.Conflict" xml:space="preserve"><value>The group name or membership conflicts, or the record changed. Reload and try again.</value></data>
+  <data name="RebootCoordination.InvalidMembers" xml:space="preserve"><value>One or more members are no longer eligible. Remove them or reload the dialog.</value></data>
+  <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>A selected device already belongs to another reboot coordination group.</value></data>
+  <data name="RebootCoordination.Failed" xml:space="preserve"><value>Unable to manage reboot coordination groups.</value></data>
+  <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Shared Resources - Reboot Coordination Groups</value></data>
 </root>

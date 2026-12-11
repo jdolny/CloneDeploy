@@ -15557,4 +15557,29 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB frei ({2} %)</value></data>
   <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} fehlende genehmigte Updates</value></data>
   <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} Zertifikate laufen innerhalb von 30 Tagen ab</value></data>
+  <data name="RebootCoordination.Title" xml:space="preserve"><value>Neustart-Koordinierungsgruppen</value></data>
+  <data name="RebootCoordination.New" xml:space="preserve"><value>Neue Neustart-Koordinierungsgruppe</value></data>
+  <data name="RebootCoordination.Edit" xml:space="preserve"><value>Neustart-Koordinierungsgruppe bearbeiten</value></data>
+  <data name="RebootCoordination.Search" xml:space="preserve"><value>Neustart-Koordinierungsgruppen suchen</value></data>
+  <data name="RebootCoordination.Empty" xml:space="preserve"><value>Keine Neustart-Koordinierungsgruppen gefunden.</value></data>
+  <data name="RebootCoordination.Delete" xml:space="preserve"><value>Neustart-Koordinierungsgruppe „{0}“ löschen?</value></data>
+  <data name="RebootCoordination.DeleteMany" xml:space="preserve"><value>Ausgewählte Neustart-Koordinierungsgruppen löschen?</value></data>
+  <data name="RebootCoordination.Members" xml:space="preserve"><value>Mitglieder</value></data>
+  <data name="RebootCoordination.Minimum" xml:space="preserve"><value>Mindestens verfügbare andere Server</value></data>
+  <data name="RebootCoordination.All" xml:space="preserve"><value>Alle anderen Mitglieder müssen verfügbar sein</value></data>
+  <data name="RebootCoordination.Freshness" xml:space="preserve"><value>Aktualität der Meldung (Minuten)</value></data>
+  <data name="RebootCoordination.Stabilization" xml:space="preserve"><value>Stabilisierung (Minuten)</value></data>
+  <data name="RebootCoordination.Timeout" xml:space="preserve"><value>Wiederherstellungszeitlimit (Minuten)</value></data>
+  <data name="RebootCoordination.SelectedMembers" xml:space="preserve"><value>Ausgewählte Mitglieder: {0}</value></data>
+  <data name="RebootCoordination.MemberHelp" xml:space="preserve"><value>Mindestens zwei registrierte Windows-Server auswählen. Ein Gerät kann nur einer Gruppe angehören.</value></data>
+  <data name="RebootCoordination.SearchDevices" xml:space="preserve"><value>Server suchen</value></data>
+  <data name="RebootCoordination.Unavailable" xml:space="preserve"><value>Nicht verfügbar — vor dem Speichern entfernen</value></data>
+  <data name="RebootCoordination.Assigned" xml:space="preserve"><value>Einer anderen Gruppe zugewiesen</value></data>
+  <data name="RebootCoordination.NoDevices" xml:space="preserve"><value>Keine passenden Server.</value></data>
+  <data name="RebootCoordination.Validation" xml:space="preserve"><value>Name (max. 200 Zeichen), Beschreibung (max. 2000) und mindestens zwei Server angeben. Mindestzahl anderer Server: 1 bis Mitgliederzahl minus 1. Aktualität und Stabilisierung: 1–60 Minuten; Zeitlimit: 5–1440 Minuten und länger als die Stabilisierung.</value></data>
+  <data name="RebootCoordination.Conflict" xml:space="preserve"><value>Gruppenname oder Mitgliedschaft steht im Konflikt oder der Datensatz wurde geändert. Neu laden und erneut versuchen.</value></data>
+  <data name="RebootCoordination.InvalidMembers" xml:space="preserve"><value>Ein oder mehrere Mitglieder sind nicht mehr geeignet. Entfernen oder Dialog neu laden.</value></data>
+  <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Ein ausgewähltes Gerät gehört bereits zu einer anderen Neustart-Koordinierungsgruppe.</value></data>
+  <data name="RebootCoordination.Failed" xml:space="preserve"><value>Neustart-Koordinierungsgruppen können nicht verwaltet werden.</value></data>
+  <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Gemeinsame Ressourcen - Neustart-Koordinierungsgruppen</value></data>
 </root>

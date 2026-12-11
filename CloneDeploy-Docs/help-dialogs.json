@@ -1,5 +1,18 @@
 [
 {
+  "source": "CloneDeploy-Server/UI/Pages/SharedResources/RebootCoordination/RebootCoordinationDialog.razor",
+  "href": "ui/shared-resources/reboot-coordination-groups.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": [
+    "Cancel",
+    "Create",
+    "Save",
+    "Members",
+    "Recovery timeout"
+  ]
+},
+{
   "source": "CloneDeploy-Server/UI/Pages/Dashboard/DashboardCertificateServersDialog.razor",
   "href": "ui/dashboard/dashboard.html",
   "kind": "viewer",

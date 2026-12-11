@@ -1,0 +1,113 @@
+@inject AuthenticationStateProvider SharedAuthentication
+@inject IAuthorizationService SharedAuthorization
+@inject RebootCoordinationService Service
+
+<MudDialog>
+    <TitleContent>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudIcon Icon="@Icons.Material.Outlined.RestartAlt" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@Loc[_isNew ? "RebootCoordination.New" : "RebootCoordination.Edit"]</MudText>
+        </MudStack>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading) { <MudProgressLinear Indeterminate="true" /> }
+        @if (_error is not null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+        <MudForm @ref="_form" Disabled="@(!_canEdit || _busy || _loading || !_loaded)">
+            <MudStack Spacing="3" Class="pt-2">
+                <MudTextField @bind-Value="_group.Name" Label="@Loc[LocKeys.Common.Name]" Required="true" MaxLength="200" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_group.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
+                <MudSwitch T="bool" @bind-Value="_group.RequireAllOtherMembers" Color="Color.Primary">@Loc["RebootCoordination.All"]</MudSwitch>
+                @if (!_group.RequireAllOtherMembers)
+                {
+                    <MudNumericField T="int" @bind-Value="_group.MinimumAvailablePeers" Min="1" Max="@Math.Max(1, _memberIds.Count - 1)"
+                                     Label="@Loc["RebootCoordination.Minimum"]" Variant="Variant.Outlined" />
+                }
+                <MudGrid>
+                    <MudItem xs="12" md="4"><MudNumericField T="int" @bind-Value="_group.CheckinFreshnessMinutes" Min="1" Max="60" Label="@Loc["RebootCoordination.Freshness"]" Variant="Variant.Outlined" /></MudItem>
+                    <MudItem xs="12" md="4"><MudNumericField T="int" @bind-Value="_group.StabilizationMinutes" Min="1" Max="60" Label="@Loc["RebootCoordination.Stabilization"]" Variant="Variant.Outlined" /></MudItem>
+                    <MudItem xs="12" md="4"><MudNumericField T="int" @bind-Value="_group.RecoveryTimeoutMinutes" Min="5" Max="1440" Label="@Loc["RebootCoordination.Timeout"]" Variant="Variant.Outlined" /></MudItem>
+                </MudGrid>
+                <MudText Typo="Typo.subtitle1">@Loc["RebootCoordination.SelectedMembers", _memberIds.Count]</MudText>
+                <MudText Typo="Typo.caption">@Loc["RebootCoordination.MemberHelp"]</MudText>
+                <MudTextField T="string" @bind-Value="_search" Immediate="true" Clearable="true" Label="@Loc["RebootCoordination.SearchDevices"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudDataGrid T="RebootCoordinationDeviceDto" Items="_devices" QuickFilter="MatchesSearch" Dense="true" Hover="true" RowsPerPage="10" Elevation="0">
+                    <Columns>
+                        <TemplateColumn T="RebootCoordinationDeviceDto" Title="@Loc["RebootCoordination.Members"]" Sortable="false" Filterable="false">
+                            <CellTemplate>
+                                <MudCheckBox T="bool" Value="@_memberIds.Contains(context.Item.Id)" ValueChanged="@((bool value) => SetMember(context.Item.Id, value))"
+                                             Disabled="@(!_canEdit || _busy || !_loaded || (!_memberIds.Contains(context.Item.Id) && !CanSelect(context.Item)))"
+                                             aria-label="@context.Item.Name" />
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]" />
+                        <TemplateColumn T="RebootCoordinationDeviceDto">
+                            <CellTemplate>
+                                @if (!context.Item.Eligible) { @Loc["RebootCoordination.Unavailable"] }
+                                else if (context.Item.GroupId is { } id && id != _group.Id) { @Loc["RebootCoordination.Assigned"] }
+                            </CellTemplate>
+                        </TemplateColumn>
+                    </Columns>
+                    <PagerContent><MudDataGridPager T="RebootCoordinationDeviceDto" /></PagerContent>
+                    <NoRecordsContent><MudText>@Loc["RebootCoordination.NoDevices"]</MudText></NoRecordsContent>
+                </MudDataGrid>
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!_canEdit || _busy || _loading || !_loaded)" OnClick="SaveAsync">
+            @Loc[_isNew ? LocKeys.Common.Create : LocKeys.Common.Save]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public RebootCoordinationGroup? Group { get; set; }
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    private bool _isNew => Group is null;
+    private RebootCoordinationGroup _group = new();
+    private MudForm _form = null!;
+    private List<RebootCoordinationDeviceDto> _devices = [];
+    private HashSet<int> _memberIds = [];
+    private string? _search;
+    private string? _error;
+    private bool _loading = true, _loaded, _busy, _canEdit;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = (await SharedAuthorization.AuthorizeAsync((await SharedAuthentication.GetAuthenticationStateAsync()).User,
+            Constants.Permissions.RebootCoordinationEdit)).Succeeded;
+        if (Group is { } g)
+        {
+            _group = new() { Id = g.Id, Name = g.Name, Description = g.Description, Revision = g.Revision,
+                RequireAllOtherMembers = g.RequireAllOtherMembers, MinimumAvailablePeers = g.MinimumAvailablePeers,
+                CheckinFreshnessMinutes = g.CheckinFreshnessMinutes, StabilizationMinutes = g.StabilizationMinutes,
+                RecoveryTimeoutMinutes = g.RecoveryTimeoutMinutes };
+            _memberIds = g.Members.Select(x => x.DeviceId).ToHashSet();
+        }
+        var result = await Service.DevicesAsync(_group.Id);
+        _loaded = result.Success;
+        if (result.Success) _devices = result.Data ?? [];
+        else _error = Loc[result.Error.Code, result.Error.Args];
+        _loading = false;
+    }
+    private bool CanSelect(RebootCoordinationDeviceDto device) => device.Eligible && (device.GroupId is null || device.GroupId == _group.Id);
+    private bool MatchesSearch(RebootCoordinationDeviceDto device) => string.IsNullOrWhiteSpace(_search) || device.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    private void SetMember(int id, bool value) { if (value) _memberIds.Add(id); else _memberIds.Remove(id); }
+    private async Task SaveAsync()
+    {
+        if (_busy || !_loaded || !_canEdit) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _busy = true;
+        try
+        {
+            _group.Members = _memberIds.Select(id => new RebootCoordinationMember { DeviceId = id }).ToList();
+            var result = await Service.SaveAsync(_group);
+            if (!result.Success) { _error = Loc[result.Error.Code, result.Error.Args]; return; }
+            Snackbar.Add(Loc[_isNew ? LocKeys.Common.Created : LocKeys.Common.Updated, _group.Name], Severity.Success);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally { _busy = false; }
+    }
+}

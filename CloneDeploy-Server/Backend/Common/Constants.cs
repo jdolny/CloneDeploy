@@ -72,6 +72,8 @@ public static class Constants
         public const string UserAudienceEdit = "UserAudience.Edit";
         public const string SelfServiceCategoryView = "SelfServiceCategory.View";
         public const string SelfServiceCategoryEdit = "SelfServiceCategory.Edit";
+        public const string RebootCoordinationView = "RebootCoordination.View";
+        public const string RebootCoordinationEdit = "RebootCoordination.Edit";
         public const string TagView = "Tag.View";
         public const string TagEdit = "Tag.Edit";
         public const string ImageCreate = "Image.Create";
@@ -147,6 +149,8 @@ public static class Constants
             new(UserAudienceEdit, "Shared Resources - User Audiences", "Edit (includes creating and deleting)"),
             new(SelfServiceCategoryView, "Shared Resources - Self-service Categories", "View"),
             new(SelfServiceCategoryEdit, "Shared Resources - Self-service Categories", "Edit (includes creating and deleting)"),
+            new(RebootCoordinationView, "Shared Resources - Reboot Coordination Groups", "View"),
+            new(RebootCoordinationEdit, "Shared Resources - Reboot Coordination Groups", "Edit (includes creating and deleting)"),
             new(TagView, "Shared Resources - Tags", "View"),
             new(TagEdit, "Shared Resources - Tags", "Edit (includes creating and deleting)"),
             new(ImageCreate, "Imaging - Images", "Create image (UI and Imager)"),

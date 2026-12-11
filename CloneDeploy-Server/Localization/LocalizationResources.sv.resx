@@ -15557,4 +15557,29 @@ Beskriv ditt problem:
   <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB ledigt ({2} %)</value></data>
   <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} saknade godkända uppdateringar</value></data>
   <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certifikat upphör inom 30 dagar</value></data>
+  <data name="RebootCoordination.Title" xml:space="preserve"><value>Grupper för samordnade omstarter</value></data>
+  <data name="RebootCoordination.New" xml:space="preserve"><value>Ny grupp för samordnade omstarter</value></data>
+  <data name="RebootCoordination.Edit" xml:space="preserve"><value>Redigera grupp för samordnade omstarter</value></data>
+  <data name="RebootCoordination.Search" xml:space="preserve"><value>Sök grupper för samordnade omstarter</value></data>
+  <data name="RebootCoordination.Empty" xml:space="preserve"><value>Inga grupper för samordnade omstarter hittades.</value></data>
+  <data name="RebootCoordination.Delete" xml:space="preserve"><value>Ta bort gruppen för samordnade omstarter ”{0}”?</value></data>
+  <data name="RebootCoordination.DeleteMany" xml:space="preserve"><value>Ta bort de valda grupperna för samordnade omstarter?</value></data>
+  <data name="RebootCoordination.Members" xml:space="preserve"><value>Medlemmar</value></data>
+  <data name="RebootCoordination.Minimum" xml:space="preserve"><value>Minsta antal andra tillgängliga servrar</value></data>
+  <data name="RebootCoordination.All" xml:space="preserve"><value>Kräv att alla andra medlemmar är tillgängliga</value></data>
+  <data name="RebootCoordination.Freshness" xml:space="preserve"><value>Kontaktens aktualitet (minuter)</value></data>
+  <data name="RebootCoordination.Stabilization" xml:space="preserve"><value>Stabilisering (minuter)</value></data>
+  <data name="RebootCoordination.Timeout" xml:space="preserve"><value>Återställningstid (minuter)</value></data>
+  <data name="RebootCoordination.SelectedMembers" xml:space="preserve"><value>Valda medlemmar: {0}</value></data>
+  <data name="RebootCoordination.MemberHelp" xml:space="preserve"><value>Välj minst två registrerade Windows-servrar. En enhet kan bara tillhöra en grupp.</value></data>
+  <data name="RebootCoordination.SearchDevices" xml:space="preserve"><value>Sök servrar</value></data>
+  <data name="RebootCoordination.Unavailable" xml:space="preserve"><value>Otillgänglig — ta bort medlemmen innan du sparar</value></data>
+  <data name="RebootCoordination.Assigned" xml:space="preserve"><value>Tilldelad en annan grupp</value></data>
+  <data name="RebootCoordination.NoDevices" xml:space="preserve"><value>Inga matchande servrar.</value></data>
+  <data name="RebootCoordination.Validation" xml:space="preserve"><value>Ange namn (högst 200 tecken), beskrivning (högst 2000) och minst två servrar. Minsta antal andra servrar: 1 till medlemsantalet minus 1. Kontakt och stabilisering: 1–60 minuter; återställning: 5–1440 minuter och längre än stabiliseringen.</value></data>
+  <data name="RebootCoordination.Conflict" xml:space="preserve"><value>Gruppnamnet eller medlemskapet är i konflikt, eller posten har ändrats. Läs in igen och försök på nytt.</value></data>
+  <data name="RebootCoordination.InvalidMembers" xml:space="preserve"><value>En eller flera medlemmar är inte längre lämpliga. Ta bort dem eller läs in dialogen igen.</value></data>
+  <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>En vald enhet tillhör redan en annan grupp för samordnade omstarter.</value></data>
+  <data name="RebootCoordination.Failed" xml:space="preserve"><value>Det gick inte att hantera grupper för samordnade omstarter.</value></data>
+  <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Delade resurser - Grupper för samordnade omstarter</value></data>
 </root>

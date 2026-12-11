@@ -93,6 +93,7 @@
         <AuthorizedNavigationLink Policy="@Constants.Permissions.UserAudienceView" Href="/shared/user-audiences" Text="@Loc[LocKeys.Ui.NavMenu.UserAudiences]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.SelfServiceCategoryView" Href="/shared/self-service-categories" Text="@Loc[LocKeys.Ui.NavMenu.SelfServiceCategories]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.TagView" Href="/shared/tags" Text="@Loc[LocKeys.Common.Tags]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.RebootCoordinationView" Href="/shared/reboot-coordination-groups" Text="@Loc["RebootCoordination.Title"]" />
 
     </AuthorizedNavigationGroup>
     <AuthorizedNavigationGroup Policies="@ReportsPermissions" Title="@Loc[LocKeys.Ui.NavMenu.Reports]"  Icon="@Icons.Material.Filled.Report">
@@ -110,7 +111,7 @@
     private static readonly string[] DevicesPermissions = [Constants.Permissions.DeviceView, Constants.Permissions.DeviceGroupView, Constants.Permissions.DeviceApprove];
     private static readonly string[] PoliciesPermissions = [Constants.Permissions.PolicyView];
     private static readonly string[] ImagingPermissions = [Constants.Permissions.ImageView, Constants.Permissions.DeploymentProfileView, Constants.Permissions.DeploymentRuleView, Constants.Permissions.OuNamingRuleView, Constants.Permissions.DriverPackView, Constants.Permissions.ImagePrepProfileView];
-    private static readonly string[] SharedPermissions = [Constants.Permissions.CustomAttributeView, Constants.Permissions.ScheduleView, Constants.Permissions.UserAudienceView, Constants.Permissions.SelfServiceCategoryView, Constants.Permissions.TagView];
+    private static readonly string[] SharedPermissions = [Constants.Permissions.RebootCoordinationView, Constants.Permissions.CustomAttributeView, Constants.Permissions.ScheduleView, Constants.Permissions.UserAudienceView, Constants.Permissions.SelfServiceCategoryView, Constants.Permissions.TagView];
     private static readonly string[] ReportsPermissions = [Constants.Permissions.ReportHelpDesk, Constants.Permissions.ReportDevices, Constants.Permissions.ReportUsers, Constants.Permissions.ReportWindowsUpdates, Constants.Permissions.ReportSoftware, Constants.Permissions.ReportPolicies];
 
     private static string SearchResultIcon(string category) => category switch
