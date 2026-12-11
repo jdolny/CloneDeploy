@@ -2447,10 +2447,10 @@
     <value>Dispositivos cuyo último estado de actualización de Windows reportado requiere un reinicio.</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale" xml:space="preserve">
-    <value>Análisis de actualización retrasado o desaparecido</value>
+    <value>Inventario de Windows Update vencido o ausente</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale.Hint" xml:space="preserve">
-    <value>No hay un escáner de actualización online exitoso en los últimos siete días.</value>
+    <value>La última recopilación del inventario de Windows Update falta, falló o tiene más de siete días.</value>
   </data>
   <data name="Dashboard.Fleet.agent-current" xml:space="preserve">
     <value>En la versión preparada</value>
@@ -2474,7 +2474,7 @@
     <value>Los primeros 200 dispositivos emparejados, ordenados por nombre. Los resultados utilizan los últimos datos reportados; la edad de exploración utiliza el tiempo de actualización del panel.</value>
   </data>
   <data name="Dashboard.Fleet.LastScan" xml:space="preserve">
-    <value>Último escáner de actualización online exitoso</value>
+    <value>Última recopilación del inventario de Windows Update</value>
   </data>
   <data name="Device.TagsUnavailable" xml:space="preserve">
     <value>Una o más etiquetas seleccionadas ya no existen. Recarga el dispositivo e intenta de nuevo.</value>

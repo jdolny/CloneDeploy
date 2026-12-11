@@ -2447,10 +2447,10 @@
     <value>Dispositivos cujo último estado de atualização do Windows precisa ser reiniciado.</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale" xml:space="preserve">
-    <value>Atualizar a varredura atrasada ou desaparecida</value>
+    <value>Inventário do Windows Update atrasado ou ausente</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale.Hint" xml:space="preserve">
-    <value>Nenhuma atualização online bem sucedida nos últimos sete dias.</value>
+    <value>A última coleta do inventário do Windows Update está ausente, falhou ou tem mais de sete dias.</value>
   </data>
   <data name="Dashboard.Fleet.agent-current" xml:space="preserve">
     <value>Na versão preparada.</value>
@@ -2474,7 +2474,7 @@
     <value>Os primeiros 200 dispositivos registrados, ordenados pelo nome. Os resultados usam os dados mais recentes, a idade da varredura usa o tempo de atualização do painel.</value>
   </data>
   <data name="Dashboard.Fleet.LastScan" xml:space="preserve">
-    <value>Última varredura de atualização online bem sucedida.</value>
+    <value>Última coleta do inventário do Windows Update</value>
   </data>
   <data name="Device.TagsUnavailable" xml:space="preserve">
     <value>Uma ou mais etiquetas selecionadas não existem mais. Recarregue o dispositivo e tente novamente.</value>

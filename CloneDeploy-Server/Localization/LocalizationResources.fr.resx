@@ -2447,10 +2447,10 @@
     <value>Dispositifs dont le dernier état de mise à jour Windows signalé nécessite un redémarrage.</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale" xml:space="preserve">
-    <value>Mise à jour de la numérisation en retard ou manquante</value>
+    <value>Inventaire Windows Update en retard ou manquant</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale.Hint" xml:space="preserve">
-    <value>Aucune mise à jour en ligne réussie au cours des sept derniers jours.</value>
+    <value>La dernière collecte de l’inventaire Windows Update est manquante, a échoué ou date de plus de sept jours.</value>
   </data>
   <data name="Dashboard.Fleet.agent-current" xml:space="preserve">
     <value>Version établie</value>
@@ -2474,7 +2474,7 @@
     <value>Les 200 premiers appareils connectés, triés par nom. Les résultats utilisent les données les plus récentes; l'âge de la numérisation utilise le temps de rafraîchissement du tableau de bord.</value>
   </data>
   <data name="Dashboard.Fleet.LastScan" xml:space="preserve">
-    <value>Dernière mise à jour en ligne réussie</value>
+    <value>Dernière collecte de l’inventaire Windows Update</value>
   </data>
   <data name="Device.TagsUnavailable" xml:space="preserve">
     <value>Une ou plusieurs balises sélectionnées n'existent plus. Rechargez l'appareil et essayez à nouveau.</value>

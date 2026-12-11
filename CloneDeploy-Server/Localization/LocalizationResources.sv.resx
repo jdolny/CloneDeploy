@@ -2447,10 +2447,10 @@
     <value>Enheter vars senaste rapporterade Windows Update-status kräver en omstart.</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale" xml:space="preserve">
-    <value>Uppdatera skanning försenad eller saknas</value>
+    <value>Windows Update-inventering försenad eller saknas</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale.Hint" xml:space="preserve">
-    <value>Ingen framgångsrik online-uppdateringsskanning under de senaste sju dagarna.</value>
+    <value>Den senaste Windows Update-inventeringen saknas, misslyckades eller är äldre än sju dagar.</value>
   </data>
   <data name="Dashboard.Fleet.agent-current" xml:space="preserve">
     <value>På förberedd version</value>
@@ -2474,7 +2474,7 @@
     <value>Första 200 matchande inskrivna enheter, sorterade efter namn. Resultaten använder de senaste rapporterade uppgifterna; skanningsåldern använder instrumentpanelens uppdaterade tid.</value>
   </data>
   <data name="Dashboard.Fleet.LastScan" xml:space="preserve">
-    <value>Sista framgångsrika online-uppdateringsskanning</value>
+    <value>Senaste Windows Update-inventering</value>
   </data>
   <data name="Device.TagsUnavailable" xml:space="preserve">
     <value>En eller flera utvalda taggar finns inte längre. Ladda om enheten och försök igen.</value>

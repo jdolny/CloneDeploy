@@ -1341,8 +1341,8 @@
   <data name="Dashboard.Fleet.updates-missing.Hint" xml:space="preserve"><value>Devices reporting an uninstalled, visible update at its approved current revision.</value></data>
   <data name="Dashboard.Fleet.updates-restart" xml:space="preserve"><value>Restart pending</value></data>
   <data name="Dashboard.Fleet.updates-restart.Hint" xml:space="preserve"><value>Devices whose last reported Windows Update state requires a restart.</value></data>
-  <data name="Dashboard.Fleet.updates-stale" xml:space="preserve"><value>Update scan overdue or missing</value></data>
-  <data name="Dashboard.Fleet.updates-stale.Hint" xml:space="preserve"><value>No successful online update scan in the last seven days.</value></data>
+  <data name="Dashboard.Fleet.updates-stale" xml:space="preserve"><value>Windows Update inventory overdue or missing</value></data>
+  <data name="Dashboard.Fleet.updates-stale.Hint" xml:space="preserve"><value>The latest Windows Update inventory collection is missing, failed, or older than seven days.</value></data>
   <data name="Dashboard.Fleet.agent-current" xml:space="preserve"><value>On prepared version</value></data>
   <data name="Dashboard.Fleet.agent-older" xml:space="preserve"><value>Older agent version</value></data>
   <data name="Dashboard.Fleet.agent-newer" xml:space="preserve"><value>Newer agent version</value></data>
@@ -1350,7 +1350,7 @@
   <data name="Dashboard.Fleet.UpdateCaveat" xml:space="preserve"><value>Counts can overlap and reflect reported inventory. Stale or missing scans do not establish update compliance.</value></data>
   <data name="Dashboard.Fleet.AgentCaveat" xml:space="preserve"><value>Compared with the prepared version for each device's platform. Missing versions or platform targets are unknown. Offline devices remain included.</value></data>
   <data name="Dashboard.Fleet.DetailHint" xml:space="preserve"><value>First 200 matching enrolled devices, sorted by name. Results use the latest reported data; scan age uses the dashboard refresh time.</value></data>
-  <data name="Dashboard.Fleet.LastScan" xml:space="preserve"><value>Last successful online update scan</value></data>
+  <data name="Dashboard.Fleet.LastScan" xml:space="preserve"><value>Last Windows Update inventory collection</value></data>
   <data name="Device.TagsUnavailable" xml:space="preserve"><value>One or more selected tags no longer exist. Reload the device and try again.</value></data>
   <data name="Device.CommentRequired" xml:space="preserve"><value>Enter a comment before adding it.</value></data>
   <data name="AgentToolsAccess.Forbidden" xml:space="preserve"><value>Administrator access is required to manage agent tools networks.</value></data>

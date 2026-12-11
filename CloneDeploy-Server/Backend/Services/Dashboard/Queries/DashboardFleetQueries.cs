@@ -33,8 +33,8 @@ internal static class DashboardFleetQueries
                 u.RevisionNumber >= 0 && u.WindowsUpdate!.ApprovedRevisionNumber == u.RevisionNumber &&
                 u.WindowsUpdate.RevisionNumber == u.RevisionNumber && u.WindowsUpdate.UpdateId != null)),
             "updates-restart" => devices.Where(d => d.WindowsUpdateScan != null && d.WindowsUpdateScan.RebootRequired == true),
-            "updates-stale" => devices.Where(d => d.WindowsUpdateScan == null || d.WindowsUpdateScan.LastSuccessfulOnlineScanAtUtc == null ||
-                d.WindowsUpdateScan.LastSuccessfulOnlineScanAtUtc < cutoff),
+            "updates-stale" => devices.Where(d => d.WindowsUpdateScan == null || !d.WindowsUpdateScan.Succeeded ||
+                d.WindowsUpdateScan.CollectedAtUtc < cutoff),
             _ => throw new ArgumentException("Invalid update bucket.")
         };
     }
@@ -68,7 +68,7 @@ internal static class DashboardFleetQueries
         }
         return await devices.OrderBy(d => d.Name).ThenBy(d => d.Id).Take(200)
             .Select(d => new DashboardFleetDeviceDto(d.Id, d.Name, d.ClientVersion, d.LastCheckinAtUtc,
-                d.WindowsUpdateScan == null ? null : d.WindowsUpdateScan.LastSuccessfulOnlineScanAtUtc,
+                d.WindowsUpdateScan == null ? null : (DateTime?)d.WindowsUpdateScan.CollectedAtUtc,
                 d.WindowsUpdateScan == null ? null : d.WindowsUpdateScan.RebootRequired)).ToListAsync();
     }
 }

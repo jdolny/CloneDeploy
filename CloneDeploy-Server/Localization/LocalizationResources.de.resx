@@ -2447,10 +2447,10 @@
     <value>Geräte, deren zuletzt gemeldeter Windows Update-Status einen Neustart erfordert.</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale" xml:space="preserve">
-    <value>Update-Scan überfällig oder fehlt</value>
+    <value>Windows Update-Inventar überfällig oder fehlend</value>
   </data>
   <data name="Dashboard.Fleet.updates-stale.Hint" xml:space="preserve">
-    <value>Kein erfolgreicher Online-Update-Scan in den letzten sieben Tagen.</value>
+    <value>Die letzte Windows Update-Inventarerfassung fehlt, ist fehlgeschlagen oder ist älter als sieben Tage.</value>
   </data>
   <data name="Dashboard.Fleet.agent-current" xml:space="preserve">
     <value>In der vorbereiteten Version</value>
@@ -2474,7 +2474,7 @@
     <value>Erste 200 passende registrierte Geräte, sortiert nach Namen. Die Ergebnisse verwenden die neuesten gemeldeten Daten; das Scan-Alter verwendet die Dashboard-Aktualisierungszeit.</value>
   </data>
   <data name="Dashboard.Fleet.LastScan" xml:space="preserve">
-    <value>Letzter erfolgreicher Online-Update-Scan</value>
+    <value>Letzte Windows Update-Inventarerfassung</value>
   </data>
   <data name="Device.TagsUnavailable" xml:space="preserve">
     <value>Ein oder mehrere ausgewählte Tags existieren nicht mehr. Laden Sie das Gerät neu und versuchen Sie es erneut.</value>
