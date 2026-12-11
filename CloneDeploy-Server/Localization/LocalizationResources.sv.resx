@@ -15515,4 +15515,6 @@ Beskriv ditt problem:
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>E-postmottagare ger inte åtkomst till kön. Välj användare som får hantera kön Ej tilldelade.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Konfigurera aviseringar och mottagare för kön Ej tilldelade så att ärenden utan matchande regel hanteras.</value></data>
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Kräv webb-MFA (Entra)</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Servrar som saknar godkända uppdateringar</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Windows Server-enheter som rapporterar en synlig, ej installerad uppdatering i dess godkända aktuella revision.</value></data>
 </root>

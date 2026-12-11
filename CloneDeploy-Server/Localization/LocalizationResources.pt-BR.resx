@@ -15515,4 +15515,6 @@ Por favor, descreva seu problema:
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>Os destinatários de e-mail não concedem acesso à fila. Selecione usuários que possam gerenciar a fila Não atribuídos.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Configure notificações e destinatários da fila Não atribuídos para atender chamados sem correspondência.</value></data>
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exigir MFA na Web (Entra)</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Servidores com atualizações aprovadas ausentes</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Dispositivos Windows Server que relatam uma atualização visível não instalada na revisão atual aprovada.</value></data>
 </root>

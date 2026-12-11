@@ -15515,4 +15515,6 @@ Veuillez décrire votre problème:
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>Les destinataires des e-mails ne donnent pas accès à la file. Sélectionnez des utilisateurs autorisés à gérer la file Non attribués.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Configurez les notifications et les destinataires de la file Non attribués pour traiter les tickets sans correspondance.</value></data>
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exiger la MFA web (Entra)</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Serveurs avec des mises à jour approuvées manquantes</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Appareils Windows Server signalant une mise à jour visible non installée dans sa révision actuelle approuvée.</value></data>
 </root>

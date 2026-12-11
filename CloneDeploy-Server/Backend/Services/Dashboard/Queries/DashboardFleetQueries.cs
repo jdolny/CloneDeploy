@@ -8,7 +8,7 @@ namespace CloneDeploy_Server.Backend.Services;
 
 internal static class DashboardFleetQueries
 {
-    internal static readonly string[] UpdateBuckets = ["updates-missing", "updates-restart", "updates-stale"];
+    internal static readonly string[] UpdateBuckets = ["updates-missing", "updates-servers-missing", "updates-restart", "updates-stale"];
     internal static readonly string[] AgentBuckets = ["agent-current", "agent-older", "agent-newer", "agent-unknown"];
     private static IQueryable<Device> Managed(CloneDeployDbContext db) => db.Devices.AsNoTracking()
         .Where(d => d.ArchivedAtUtc == null && d.ProvisionStatus == DeviceProvisionStatus.Provisioned);
@@ -32,6 +32,8 @@ internal static class DashboardFleetQueries
             "updates-missing" => devices.Where(d => d.WindowsUpdates.Any(u => !u.IsInstalled && u.IsHidden != true &&
                 u.RevisionNumber >= 0 && u.WindowsUpdate!.ApprovedRevisionNumber == u.RevisionNumber &&
                 u.WindowsUpdate.RevisionNumber == u.RevisionNumber && u.WindowsUpdate.UpdateId != null)),
+            "updates-servers-missing" => Updates(devices.Where(d => d.AgentPlatform == AgentPlatform.Windows &&
+                d.Os != null && d.Os.Caption != null && d.Os.Caption.ToLower().Contains("server")), "updates-missing", asOf),
             "updates-restart" => devices.Where(d => d.WindowsUpdateScan != null && d.WindowsUpdateScan.RebootRequired == true),
             "updates-stale" => devices.Where(d => d.WindowsUpdateScan == null || !d.WindowsUpdateScan.Succeeded ||
                 d.WindowsUpdateScan.CollectedAtUtc < cutoff),

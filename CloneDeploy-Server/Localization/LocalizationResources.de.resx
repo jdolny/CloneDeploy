@@ -15515,4 +15515,6 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>E-Mail-Empfänger gewähren keinen Warteschlangenzugriff. Wählen Sie Benutzer, die Nicht zugewiesen verwalten dürfen.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Konfigurieren Sie Benachrichtigungen und Empfänger für Nicht zugewiesen, damit Tickets ohne passende Regel bearbeitet werden.</value></data>
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Web-MFA erforderlich (Entra)</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Server mit fehlenden genehmigten Updates</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Windows Server-Geräte, die ein nicht installiertes, sichtbares Update in seiner genehmigten aktuellen Revision melden.</value></data>
 </root>

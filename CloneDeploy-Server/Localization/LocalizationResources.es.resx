@@ -15515,4 +15515,6 @@ Por favor, describa su problema:
   <data name="HelpDesk.UnassignedRecipientsHint" xml:space="preserve"><value>Los destinatarios de correo no otorgan acceso a la cola. Seleccione usuarios que puedan gestionar la cola Sin asignar.</value></data>
   <data name="HelpDesk.UnassignedNotificationSetup" xml:space="preserve"><value>Configure las notificaciones y los destinatarios de la cola Sin asignar para atender los tickets sin coincidencias.</value></data>
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exigir MFA web (Entra)</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Servidores con actualizaciones aprobadas pendientes</value></data>
+  <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Dispositivos Windows Server que informan de una actualización visible no instalada en su revisión actual aprobada.</value></data>
 </root>
