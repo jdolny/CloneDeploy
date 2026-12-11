@@ -1,6 +1,6 @@
 namespace CloneDeploy_Server.Backend.Data.Models;
 
-/// <summary>A global approval rule; populated criteria are combined with AND, selections within each criterion with OR.</summary>
+/// <summary>A global approval rule; empty criteria mean all updates; populated criteria are combined with AND, selections within each criterion with OR.</summary>
 public class WindowsUpdateAutoApprovalRule
 {
     public int Id { get; set; }

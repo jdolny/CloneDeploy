@@ -32,8 +32,7 @@ public sealed class WindowsUpdateAutoApproval(ICloneDeployDbFactory factory, Tim
         if (!rule.Enabled || rule.DelayDays is < 0 or > 365 || update.RevisionFirstSeenAtUtc is not { } firstSeen ||
             firstSeen > now.AddDays(-rule.DelayDays) || update.RevisionNumber is not >= 0 ||
             !Guid.TryParse(update.UpdateId, out var id) || id == Guid.Empty ||
-            update.ApprovedRevisionNumber == update.RevisionNumber || update.AutoApprovalBlockedRevision == update.RevisionNumber ||
-            rule.Severities.Length + rule.ClassificationIds.Length == 0) return false;
+            update.ApprovedRevisionNumber == update.RevisionNumber || update.AutoApprovalBlockedRevision == update.RevisionNumber) return false;
         if (rule.Severities.Length > 0 && !rule.Severities.Contains(update.MsrcSeverity ?? "", StringComparer.OrdinalIgnoreCase)) return false;
         return rule.ClassificationIds.Length == 0 || Classifications(update.CategoriesJson)
             .Any(x => rule.ClassificationIds.Contains(Guid.Parse(x.Id).ToString(), StringComparer.OrdinalIgnoreCase));

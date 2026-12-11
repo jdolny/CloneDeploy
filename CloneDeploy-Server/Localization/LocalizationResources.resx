@@ -5174,7 +5174,7 @@ Please describe your issue:
   <data name="Ui.WindowsUpdateApprovalService.InvalidApprovalFilter" xml:space="preserve"><value>Invalid approval filter.</value></data>
   <data name="Ui.WindowsUpdateApprovalService.SelectBetween1And1000DistinctUpdatesWith" xml:space="preserve"><value>Select between 1 and 1,000 distinct updates with known revisions.</value></data>
   <data name="Ui.WindowsUpdateApprovalService.AnUpdateRevisionChangedOrDisappearedRefreshTheList" xml:space="preserve"><value>An update revision changed or disappeared. Refresh the list before approving.</value></data>
-  <data name="Ui.WindowsUpdateAutoApprovalService.EnterANameADelayOf0365Days" xml:space="preserve"><value>Enter a name, a delay of 0–365 days, and at least one severity or classification.</value></data>
+  <data name="Ui.WindowsUpdateAutoApprovalService.EnterANameADelayOf0365Days" xml:space="preserve"><value>Enter a name, a delay of 0–365 days, and valid severity or classification filters (or select All updates).</value></data>
   <data name="Ui.WindowsUpdateAutoApprovalService.ThisRuleNoLongerExists" xml:space="preserve"><value>This rule no longer exists.</value></data>
   <data name="Ui.WinPeAdministration.DefinitionNotFound" xml:space="preserve"><value>Definition not found.</value></data>
   <data name="Ui.WinPeAdministration.TheDefinitionTypeCannotBeChanged" xml:space="preserve"><value>The definition type cannot be changed.</value></data>
@@ -5811,4 +5811,7 @@ Please describe your issue:
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Require web MFA (Entra)</value></data>
   <data name="Ui.WindowsUpdateReportTab.SelectSupportedUpdateRevisions" xml:space="preserve"><value>Select one or more supported update revisions.</value></data>
   <data name="Ui.WindowsUpdateApprovalService.SelectDistinctUpdatesWithKnownRevisions" xml:space="preserve"><value>Select one or more distinct updates with known revisions.</value></data>
+  <data name="Ui.WindowsUpdateAutoApprovalRuleDialog.AllUpdates" xml:space="preserve"><value>All updates</value></data>
+  <data name="Ui.WindowsUpdateAutoApprovalRuleDialog.AllUpdatesHelp" xml:space="preserve"><value>All updates includes updates without severity or classification. The delay, manual holds, and valid revision requirements still apply.</value></data>
+  <data name="Ui.WindowsUpdateAutoApprovalRuleDialog.SelectCriteriaOrAllUpdates" xml:space="preserve"><value>Select a severity or classification, or enable All updates.</value></data>
 </root>

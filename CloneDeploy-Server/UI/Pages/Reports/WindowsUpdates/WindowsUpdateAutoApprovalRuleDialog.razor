@@ -13,11 +13,13 @@
             <MudStack Spacing="3" Class="pt-2">
                 <MudTextField @bind-Value="_edit.Name" Variant="Variant.Outlined" Label="@Loc[LocKeys.Common.Name]" MaxLength="128" Required="true" Disabled="_busy" />
                 <MudCheckBox @bind-Value="_edit.Enabled" Label="@Loc[LocKeys.StorageProvider.Enabled]" Disabled="_busy" />
-                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_severities" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.Severities]" Disabled="_busy">
+                <MudCheckBox @bind-Value="_allUpdates" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.AllUpdates]" Disabled="_busy" />
+                <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.AllUpdatesHelp]</MudText>
+                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_severities" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.Severities]" Disabled="@(_busy || _allUpdates)">
                     @foreach (var severity in WindowsUpdateService.AutoApprovalSeverities)
                     { <MudSelectItem T="string" Value="@severity">@severity</MudSelectItem> }
                 </MudSelect>
-                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_classifications" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.ClassificationsFromInventory]" Disabled="_busy">
+                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_classifications" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.ClassificationsFromInventory]" Disabled="@(_busy || _allUpdates)">
                     @foreach (var category in _categories)
                     { <MudSelectItem T="string" Value="@Guid.Parse(category.Id).ToString()">@category.Name</MudSelectItem> }
                     @foreach (var id in _classifications.Where(id => !_categories.Any(c => Guid.Parse(c.Id).ToString() == id)))
@@ -40,11 +42,12 @@
     private WindowsUpdateAutoApprovalRule _edit = new();
     private IReadOnlyCollection<string> _severities = [], _classifications = [];
     private MudForm _form = null!;
-    private bool _busy;
+    private bool _busy, _allUpdates;
     protected override void OnInitialized()
     {
         if (Rule is null) return;
         _edit = new() { Id = Rule.Id, Name = Rule.Name, Enabled = Rule.Enabled, DelayDays = Rule.DelayDays };
+        _allUpdates = Rule.Severities.Length == 0 && Rule.ClassificationIds.Length == 0;
         _severities = Rule.Severities.ToArray();
         _classifications = Rule.ClassificationIds.ToArray();
     }
@@ -54,10 +57,15 @@
         if (_busy) return;
         await _form.ValidateAsync();
         if (!_form.IsValid) return;
+        if (!_allUpdates && _severities.Count == 0 && _classifications.Count == 0)
+        {
+            Snackbar.Add(Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.SelectCriteriaOrAllUpdates], Severity.Warning);
+            return;
+        }
         _busy = true;
         try
         {
-            _edit.Severities = _severities.ToArray(); _edit.ClassificationIds = _classifications.ToArray();
+            _edit.Severities = _allUpdates ? [] : _severities.ToArray(); _edit.ClassificationIds = _allUpdates ? [] : _classifications.ToArray();
             var result = await Service.SaveAutoApprovalAsync(_edit);
             if (!result.Success) { Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error); return; }
             Snackbar.Add(UiText.Get(LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.RuleSavedEnabledRulesAreEvaluatedOnTheNext), Severity.Success);
