@@ -293,7 +293,10 @@ public sealed class DeviceAdministration(
                          device.Tags.Any(tag => tag.TagId == tagId)))
                 ));
 
-        query = query.OrderByDescending(x => x.LastCheckinAtUtc);
+        // PostgreSQL puts nulls first for descending timestamps unless explicitly ordered.
+        query = query.OrderBy(x => x.LastCheckinAtUtc == null)
+            .ThenByDescending(x => x.LastCheckinAtUtc)
+            .ThenBy(x => x.Id);
         if (filter.Limit != 0)
             query = query.Take(filter.Limit);
 
