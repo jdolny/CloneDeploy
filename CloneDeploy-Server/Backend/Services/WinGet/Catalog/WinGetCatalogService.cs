@@ -34,8 +34,27 @@ public sealed class WinGetCatalogService(ICloneDeployDbFactory factory)
                 .ThenByDescending(x => x.Build).ThenByDescending(x => x.Revision)
                 .ThenByDescending(x => x.PackageVersion).ThenByDescending(x => x.Id).First())
             .ToListAsync(ct);
+        var versions = rows.Select(x => x.PackageVersion!).Distinct().ToArray();
+        var installers = await db.WinGetInstallerManifests.AsNoTracking()
+            .Where(x => ids.Contains(x.PackageIdentifier!) && versions.Contains(x.PackageVersion!))
+            .Select(x => new { x.PackageIdentifier, x.PackageVersion, x.Scope }).ToListAsync(ct);
+        var scopes = installers.GroupBy(x => (x.PackageIdentifier, x.PackageVersion))
+            .ToDictionary(g => g.Key, g => SummarizeScope(g.Select(x => x.Scope)));
         return new WinGetPackagePageDto(total, rows.OrderBy(x => x.PackageIdentifier, StringComparer.Ordinal)
-            .Select(x => new WinGetPackageSummaryDto(x.PackageIdentifier!, x.PackageName ?? x.PackageIdentifier!, x.Publisher)).ToList());
+            .Select(x => new WinGetPackageSummaryDto(x.PackageIdentifier!, x.PackageName ?? x.PackageIdentifier!, x.Publisher)
+            {
+                Version = x.PackageVersion!,
+                Scope = scopes.GetValueOrDefault((x.PackageIdentifier, x.PackageVersion), "Not Specified")
+            }).ToList());
+    }
+
+    internal static string SummarizeScope(IEnumerable<string?> scopes)
+    {
+        var values = scopes.SelectMany(x => (x ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var user = values.Contains("User") || values.Contains("Both");
+        var machine = values.Contains("Machine") || values.Contains("Both");
+        return user && machine ? "Both" : user ? "User" : machine ? "Machine" : "Not Specified";
     }
 
     public async Task<List<WinGetPackageVersionDto>> GetVersionsAsync(string packageIdentifier, CancellationToken ct = default)
@@ -49,7 +68,7 @@ public sealed class WinGetCatalogService(ICloneDeployDbFactory factory)
         var installers = await db.WinGetInstallerManifests.AsNoTracking()
             .Where(x => x.PackageIdentifier == packageIdentifier).ToListAsync(ct);
         var scopes = installers.Where(x => x.PackageVersion != null).GroupBy(x => x.PackageVersion!)
-            .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.Scope ?? "Not Specified").Distinct()));
+            .ToDictionary(g => g.Key, g => SummarizeScope(g.Select(x => x.Scope)));
         return locales.DistinctBy(x => x.PackageVersion).Select(x => new WinGetPackageVersionDto(
             packageIdentifier, x.PackageVersion!, x.PackageName ?? packageIdentifier, x.Publisher,
             x.ShortDescription, x.License, scopes.GetValueOrDefault(x.PackageVersion!, "Not Specified"))).ToList();

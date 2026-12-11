@@ -15,6 +15,8 @@
             <Columns>
                 <TemplateColumn Title="@Loc[LocKeys.Ui.DriverLibraryTab.Package]" Sortable="false" Filterable="false"><CellTemplate><MudText>@context.Item.Name</MudText><MudText Typo="Typo.caption" Style="overflow-wrap:anywhere">@context.Item.PackageIdentifier</MudText></CellTemplate></TemplateColumn>
                 <PropertyColumn Property="x => x.Publisher" Title="@Loc[LocKeys.Ui.WinGetPackageDialog.Publisher]" Sortable="false" Filterable="false"/>
+                <PropertyColumn Property="x => x.Version" Title="@Loc[LocKeys.Device.Version]" Sortable="false" Filterable="false"/>
+                <TemplateColumn Title="@Loc[LocKeys.Ui.TargetPolicies.Scope]" Sortable="false" Filterable="false"><CellTemplate>@ScopeLabel(context.Item.Scope)</CellTemplate></TemplateColumn>
                 <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false" Filterable="false"><CellTemplate>
                     <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Disabled="_loadingVersions" OnClick="@(() => OnSelectPackageClicked(context.Item))"
                                aria-label="@(UiText.Get(LocKeys.Ui.WinGetPackageDialog.Choose0, (context.Item.Name)))">@(_selected?.PackageIdentifier == context.Item.PackageIdentifier ? UiText.Get(LocKeys.Ui.WinGetPackageDialog.Selected) : UiText.Get(LocKeys.Ui.WinGetPackageDialog.Choose))</MudButton>
@@ -37,7 +39,7 @@
                 <MudText Typo="Typo.h6">@_selected.Name</MudText>
                 <MudText Typo="Typo.caption">@_selected.PackageIdentifier</MudText>
                 <MudText Typo="Typo.body2" Class="my-2">@_selected.Description</MudText>
-                <MudText Typo="Typo.caption">@UiText.Get(LocKeys.Ui.WinGetPackageDialog.Publisher0Scope1License2, ((_selected.Publisher ?? UiText.Get(LocKeys.Ui.WinGetPackageDialog.NotSpecified))), (_selected.Scope), ((_selected.License ?? UiText.Get(LocKeys.Ui.WinGetPackageDialog.NotSpecified))))</MudText>
+                <MudText Typo="Typo.caption">@UiText.Get(LocKeys.Ui.WinGetPackageDialog.Publisher0Scope1License2, ((_selected.Publisher ?? UiText.Get(LocKeys.Ui.WinGetPackageDialog.NotSpecified))), (ScopeLabel(_selected.Scope)), ((_selected.License ?? UiText.Get(LocKeys.Ui.WinGetPackageDialog.NotSpecified))))</MudText>
                 @if (AllowVersionSelection)
                 {
                     <MudCheckBox @bind-Value="_installLatest" Label="@Loc[LocKeys.Ui.SoftwareActionConfigurationTab.InstallLatestVersion]" Color="Color.Primary" />
@@ -66,6 +68,13 @@
 </MudDialog>
 
 @code {
+    private static string ScopeLabel(string scope) => UiText.Get(scope switch
+    {
+        "User" => LocKeys.Ui.WinGetPackageDialog.ScopeUser,
+        "Machine" => LocKeys.Ui.WinGetPackageDialog.ScopeMachine,
+        "Both" => LocKeys.Ui.WinGetPackageDialog.ScopeBoth,
+        _ => LocKeys.Ui.WinGetPackageDialog.NotSpecified
+    });
     private void OnCancelClicked() => MudDialog.Cancel();
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter] public string? CurrentPackageId { get; set; }

@@ -75,7 +75,7 @@ Saves the selected workflow. Missing, pending or failed attachments must be reso
 
 **Search packages / Select (WinGet package dialog)**
 
-Search the imported catalog, then select a package to load its versions. Install latest version lets WinGet resolve the version at execution; clear it to choose a Package version. Use package applies the package ID and version choice to the action editor, not to endpoints. Save changes on the action afterward. Cancel leaves the editor's previous package selection in place.
+Search the imported catalog, then select a package to load its versions. The list shows Package, Publisher, Version, Scope, and Actions. Version is the newest imported catalog version; Scope describes the installers for that version as User, Machine, Both, or Not specified. Not specified means the catalog does not declare a recognized scope, not that both scopes are supported. Install latest version lets WinGet resolve the version at execution; clear it to choose a Package version. Use package applies the package ID and version choice to the action editor, not to endpoints. Save changes on the action afterward. Cancel leaves the editor's previous package selection in place.
 
 ## Permissions
 
