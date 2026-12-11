@@ -4,7 +4,7 @@ using System.Net.Sockets;
 namespace CloneDeploy_Server.Backend.Services;
 
 /// <summary>Owns the UDP listeners and reloads persisted settings without restarting the web host.</summary>
-public sealed class PxeWorker(IServiceScopeFactory scopes, ILogger<PxeWorker> logger, NativePxeReservations? reservations = null) : BackgroundService
+public sealed class PxeWorker(IServiceScopeFactory scopes, ILogger<PxeWorker> logger, IHostApplicationLifetime lifetime, NativePxeReservations? reservations = null) : BackgroundService
 {
     private PxeStatusDto _status = new("Starting", "Waiting for settings.");
     public PxeStatusDto Status => Volatile.Read(ref _status);
@@ -35,6 +35,7 @@ public sealed class PxeWorker(IServiceScopeFactory scopes, ILogger<PxeWorker> lo
                     {
                         settings = await scope.ServiceProvider.GetRequiredService<PxeSettingsStore>().ReadAsync(stoppingToken);
                     }
+                    catch (Exception ex) when (lifetime.ApplicationStopping.IsCancellationRequested && ShutdownDatabaseErrors.IsUnavailable(ex)) { break; }
                     catch (Exception ex) when (ex is not OperationCanceledException && active?.Enabled == true &&
                                                listeners.Count > 0 && listeners.All(x => !x.IsCompleted))
                     {

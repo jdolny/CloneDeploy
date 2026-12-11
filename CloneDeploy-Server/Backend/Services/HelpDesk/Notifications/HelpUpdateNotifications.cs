@@ -5,7 +5,7 @@ namespace CloneDeploy_Server.Backend.Services;
 
 /// <summary>LISTEN waits on PostgreSQL notifications; it does not poll device tables.</summary>
 public sealed class HelpUpdateNotifications(IConfiguration configuration, HelpPresenceService feed,
-    ILogger<HelpUpdateNotifications> logger) : BackgroundService
+    ILogger<HelpUpdateNotifications> logger, IHostApplicationLifetime lifetime) : BackgroundService
 {
     private readonly Channel<int> pending = Channel.CreateBounded<int>(new BoundedChannelOptions(4096)
         { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
@@ -39,6 +39,7 @@ public sealed class HelpUpdateNotifications(IConfiguration configuration, HelpPr
                 while (!ct.IsCancellationRequested) await connection.WaitAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+            catch (Exception ex) when (lifetime.ApplicationStopping.IsCancellationRequested && ShutdownDatabaseErrors.IsUnavailable(ex)) { break; }
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Help update notifications disconnected; reconnecting.");
@@ -57,6 +58,7 @@ public sealed class HelpUpdateNotifications(IConfiguration configuration, HelpPr
             if (Interlocked.Exchange(ref refreshAll, 0) != 0) ids.Add(0);
             try { await feed.RefreshAsync(ids.ToArray(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+            catch (Exception ex) when (lifetime.ApplicationStopping.IsCancellationRequested && ShutdownDatabaseErrors.IsUnavailable(ex)) { break; }
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Help update refresh failed; retrying.");

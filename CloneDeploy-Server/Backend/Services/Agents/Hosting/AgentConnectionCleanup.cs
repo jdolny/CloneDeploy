@@ -8,7 +8,7 @@ namespace CloneDeploy_Server.Backend.Services;
 /// <summary>
 /// Removes outdated agent connection records in the background.
 /// </summary>
-public sealed class AgentConnectionCleanup(IServiceScopeFactory scopes, ILogger<AgentConnectionCleanup> logger) : BackgroundService
+public sealed class AgentConnectionCleanup(IServiceScopeFactory scopes, ILogger<AgentConnectionCleanup> logger, IHostApplicationLifetime lifetime) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -22,6 +22,7 @@ public sealed class AgentConnectionCleanup(IServiceScopeFactory scopes, ILogger<
                     using var scope = scopes.CreateScope();
                     await scope.ServiceProvider.GetRequiredService<AgentConnectionService>().RemoveStaleAsync(stoppingToken);
                 }
+                catch (Exception exception) when (lifetime.ApplicationStopping.IsCancellationRequested && ShutdownDatabaseErrors.IsUnavailable(exception)) { break; }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     logger.LogError(exception, "Could not remove stale agent connections.");
@@ -34,7 +35,15 @@ public sealed class AgentConnectionCleanup(IServiceScopeFactory scopes, ILogger<
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
-        using var scope = scopes.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AgentConnectionService>().RemoveOwnedAsync(cancellationToken);
+        try
+        {
+            using var scope = scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<AgentConnectionService>().RemoveOwnedAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (Exception exception) when (ShutdownDatabaseErrors.IsUnavailable(exception))
+        {
+            logger.LogInformation("Shutdown connection cleanup skipped because the database is unavailable; stale connections will expire automatically.");
+        }
     }
 }
