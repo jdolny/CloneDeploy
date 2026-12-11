@@ -5828,4 +5828,7 @@ Please describe your issue:
   <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Missing software updates</value></data>
   <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Missing driver updates</value></data>
   <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Uninstalled, non-hidden updates in the reported inventory, including optional updates.</value></data>
+  <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Expiring soon</value></data>
+  <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Expired</value></data>
+  <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Local Computer Personal store only. Expiring soon: within 30 days. Based on reported inventory; certificates may no longer be in use.</value></data>
 </root>

@@ -1,0 +1,25 @@
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption" Class="mb-3">@Loc[LocKeys.Device.CertificateExpirySummaryHint]</MudText>
+        <DeviceInventoryTable TItem="Certificate" Title="@Loc[LocKeys.Device.Certificates]" Items="Certificates"
+                              SearchText="@(item => $"{item.Subject} {item.FriendlyName} {item.Issuer} {item.Thumbprint} {item.NotAfterUtc.ToLocalTime():g}")">
+            <Columns>
+                <PropertyColumn T="Certificate" TProperty="string" Property="x => x.Subject" Title="@Loc[LocKeys.Device.Subject]" />
+                <PropertyColumn T="Certificate" TProperty="string" Property="x => x.FriendlyName" Title="@Loc[LocKeys.Device.FriendlyName]" />
+                <PropertyColumn T="Certificate" TProperty="string" Property="x => x.Issuer" Title="@Loc[LocKeys.Device.Issuer]" />
+                <PropertyColumn T="Certificate" TProperty="DateTime" Property="x => x.NotAfterUtc" Title="@Loc[LocKeys.Device.Expires]">
+                    <CellTemplate>@context.Item.NotAfterUtc.ToLocalTime().ToString("g")</CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn T="Certificate" TProperty="string" Property="x => x.Thumbprint" Title="@Loc[LocKeys.Device.Thumbprint]" />
+            </Columns>
+        </DeviceInventoryTable>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close())" Color="Color.Primary">@Loc[LocKeys.Ui.ActionFiles.Close]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter] public List<Certificate> Certificates { get; set; } = [];
+}

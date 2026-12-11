@@ -15526,4 +15526,7 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Fehlende Softwareupdates</value></data>
   <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Fehlende Treiberupdates</value></data>
   <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Nicht installierte, nicht ausgeblendete Updates im gemeldeten Inventar, einschließlich optionaler Updates.</value></data>
+  <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Läuft bald ab</value></data>
+  <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Abgelaufen</value></data>
+  <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Nur der persönliche Speicher des lokalen Computers. Läuft bald ab: innerhalb von 30 Tagen. Basierend auf dem gemeldeten Inventar; Zertifikate werden möglicherweise nicht mehr verwendet.</value></data>
 </root>

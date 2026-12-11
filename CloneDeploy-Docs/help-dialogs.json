@@ -1,4 +1,15 @@
 [
+{
+  "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/DeviceCertificateExpiryDialog.razor",
+  "href": "ui/devices/device-inventory-certificates.html",
+  "kind": "viewer",
+  "dialogs": 1,
+  "requiredText": [
+    "Expiring soon",
+    "Expired",
+    "Close"
+  ]
+},
   {
     "source": "CloneDeploy-Server/UI/Common/ActionFiles.razor",
     "href": "ui/policies-actions/command-actions-files.html",

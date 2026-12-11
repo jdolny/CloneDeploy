@@ -15526,4 +15526,7 @@ Por favor, describa su problema:
   <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Actualizaciones de software pendientes</value></data>
   <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Actualizaciones de controladores pendientes</value></data>
   <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Actualizaciones no instaladas ni ocultas en el inventario informado, incluidas las opcionales.</value></data>
+  <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Próximos a caducar</value></data>
+  <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Caducados</value></data>
+  <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Solo el almacén Personal del equipo local. Próximos a caducar: en 30 días. Según el inventario informado; es posible que los certificados ya no estén en uso.</value></data>
 </root>

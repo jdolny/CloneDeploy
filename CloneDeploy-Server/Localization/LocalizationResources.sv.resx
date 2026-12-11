@@ -15526,4 +15526,7 @@ Beskriv ditt problem:
   <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Saknade programuppdateringar</value></data>
   <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Saknade drivrutinsuppdateringar</value></data>
   <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Ej installerade och ej dolda uppdateringar i det rapporterade inventariet, inklusive valfria uppdateringar.</value></data>
+  <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Upphör snart</value></data>
+  <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Utgångna</value></data>
+  <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Endast den lokala datorns personliga certifikatarkiv. Upphör snart: inom 30 dagar. Baserat på rapporterat inventarium; certifikaten kanske inte längre används.</value></data>
 </root>

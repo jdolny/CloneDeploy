@@ -1,3 +1,25 @@
+@if (IsWindowsServer)
+{
+    <MudGrid Class="mb-4 pt-4" Spacing="3">
+        @foreach (var expired in new[] { false, true })
+        {
+            var title = Loc[expired ? LocKeys.Device.ExpiredCertificates : LocKeys.Device.ExpiringSoonCertificates].Value;
+            <MudItem xs="12" sm="6">
+                <button type="button" class="certificate-metric" @onclick="@(() => ShowCertificatesAsync(expired, title))" aria-label="@($"{title}: {MatchingCertificates(expired).Count():N0}")">
+                    <MudPaper Elevation="2" Class="pa-5 certificate-metric-card" Style="height:100%">
+                        <div class="certificate-metric-icon"><MudIcon Icon="@Icons.Material.Outlined.VerifiedUser" Color="@(expired ? Color.Error : Color.Warning)" /></div>
+                        <div class="certificate-metric-copy">
+                            <MudText Typo="Typo.subtitle2">@title</MudText>
+                            <MudText Typo="Typo.h3" Class="my-1">@MatchingCertificates(expired).Count().ToString("N0")</MudText>
+                            <MudText Typo="Typo.caption">@Loc[LocKeys.Device.CertificateExpirySummaryHint]</MudText>
+                        </div>
+                    </MudPaper>
+                </button>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
 <DeviceInventoryTable TItem="Certificate" Title="@Loc[LocKeys.Device.Certificates]"
                       Items="@(Device.Certificates.Where(x => x.Certificate != null).Select(x => x.Certificate!).OrderBy(x => x.Subject))"
                       SearchText="@(item => $"{item.Subject} {item.Issuer} {item.Store} {item.FriendlyName} {item.Thumbprint} {item.Serial} {(item.NotBeforeUtc is DateTime displayDate1 && displayDate1 != default ? displayDate1.ToLocalTime().ToString("g") : "—")} {(item.NotAfterUtc is DateTime displayDate2 && displayDate2 != default ? displayDate2.ToLocalTime().ToString("g") : "—")}")">
@@ -18,5 +40,28 @@
 </DeviceInventoryTable>
 
 @code {
+    private DateTime _asOfUtc;
+    private bool IsWindowsServer => Device.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.Windows &&
+        Device.Os?.Caption?.Contains("server", StringComparison.OrdinalIgnoreCase) == true;
+
+    protected override void OnParametersSet() => _asOfUtc = DateTime.UtcNow;
+
+    private IEnumerable<Certificate> MatchingCertificates(bool expired) =>
+        Device.Certificates.Where(x => x.Certificate != null).Select(x => x.Certificate!)
+            .Where(x => string.Equals(x.Store, "My", StringComparison.OrdinalIgnoreCase) &&
+                x.NotAfterUtc != default &&
+                (expired ? x.NotAfterUtc <= _asOfUtc :
+                    x.NotAfterUtc > _asOfUtc && x.NotAfterUtc <= _asOfUtc.AddDays(30)));
+
+    private async Task ShowCertificatesAsync(bool expired, string title)
+    {
+        var parameters = new DialogParameters<DeviceCertificateExpiryDialog>
+        {
+            { x => x.Certificates, MatchingCertificates(expired).OrderBy(x => x.NotAfterUtc).ToList() }
+        };
+        await Dialog.ShowAsync<DeviceCertificateExpiryDialog>($"{Device.Name} — {title}", parameters,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
+    }
+
     [Parameter, EditorRequired] public Device Device { get; set; } = null!;
 }

@@ -15526,4 +15526,7 @@ Veuillez décrire votre problème:
   <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Mises à jour logicielles manquantes</value></data>
   <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Mises à jour de pilotes manquantes</value></data>
   <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Mises à jour non installées et non masquées dans l’inventaire transmis, y compris les mises à jour facultatives.</value></data>
+  <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Expiration prochaine</value></data>
+  <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Expirés</value></data>
+  <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Uniquement le magasin Personnel de l’ordinateur local. Expiration prochaine : sous 30 jours. Selon l’inventaire transmis ; les certificats peuvent ne plus être utilisés.</value></data>
 </root>
