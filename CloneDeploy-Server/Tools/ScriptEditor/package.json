@@ -6,7 +6,7 @@
     "build": "node bundle.mjs"
   },
   "overrides": {
-    "dompurify": "3.4.17"
+    "dompurify": "3.5.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
