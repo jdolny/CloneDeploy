@@ -8,11 +8,13 @@ The Dashboard gives you a quick overview of your managed devices, recent deploym
 Your Dashboard reflects your permissions. Different users may see different cards, notices, counts, and task results. Some users see only their own tasks, while users with broader access can see tasks across the environment. Administrators also see server-specific notices, including available CloneDeploy and main-server .NET updates.
 
 
+Deployment results and recent deployment activity use a fixed seven-day window. Other indicators retain their own time periods, such as failed tasks in the last 24 hours and certificates expiring within 30 days. There is no dashboard-wide date filter.
+
 ## Server certificates
 
 The compact **Server certificates** panel requires Device View permission. It counts unique certificates by thumbprint across provisioned, non-archived Windows servers, using only the Local Computer Personal store (`LocalMachine\My`). Windows Server detection uses an operating-system caption containing “server”, matching Windows Update status.
 
-**Expiring within 30 days** excludes certificates already expired. **Expired** includes certificates whose expiration time has been reached. Missing expiration dates are excluded. These counts use the dashboard snapshot time and do not change with the 7-day/30-day task-history range.
+**Expiring within 30 days** excludes certificates already expired. **Expired** includes certificates whose expiration time has been reached. Missing expiration dates are excluded. These counts use the dashboard snapshot time and do not change with the fixed seven-day task-history window.
 
 Select either row to open a searchable, paginated certificate list, ordered by earliest expiration. Each certificate appears once, even when installed on several servers. The list shows subject, friendly name, expiration, days remaining or overdue (rounded up), server count, issuer and thumbprint.
 
@@ -22,7 +24,7 @@ Counts and both dialogs use the same reported-inventory snapshot. Reload the das
 
 ## Managed Server Health
 
-The full-width Managed Server Health card appears immediately after Needs attention, before Windows Update status. It requires Device View permission and covers provisioned, non-archived Windows agents whose OS caption contains “server”. It uses the dashboard snapshot, independently of the task-history date range.
+The full-width Managed Server Health card appears immediately after Needs attention, before Windows Update status. It requires Device View permission and covers provisioned, non-archived Windows agents whose OS caption contains “server”. It uses the dashboard snapshot, independently of the fixed seven-day task-history window.
 
 Each indicator counts servers, not issues. Select one to show a searchable, paginated table beneath the indicators; select it again to collapse the table. The table includes affected and unknown servers, last reported details, last inventory time and last check-in time. Server names link to device details.
 

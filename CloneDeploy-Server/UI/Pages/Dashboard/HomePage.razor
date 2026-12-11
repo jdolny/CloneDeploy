@@ -3,13 +3,7 @@
 @using System.Globalization
 @inject DashboardService DashboardService
 
-<AppPageTitle Text="@Loc[LocKeys.Dashboard.Title]" />
-<MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-4" Spacing="3">
-    <MudToggleGroup T="int" Value="_days" ValueChanged="OnRangeChanged" SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary" Disabled="_loading" CheckMark>
-        <MudToggleItem Value="7" Text="@Loc[LocKeys.Dashboard.SevenDays]" />
-        <MudToggleItem Value="30" Text="@Loc[LocKeys.Dashboard.ThirtyDays]" />
-    </MudToggleGroup>
-</MudStack>
+<PageTitle>@Loc[LocKeys.Dashboard.Title]</PageTitle>
 @if (_loading)
 {
     <MudProgressLinear Indeterminate="true" Class="mb-4" />
@@ -94,7 +88,7 @@
                                                    aria-label="@($"{day.Date:MMM d}: {day.Succeeded} {Loc[LocKeys.Dashboard.Succeeded]}")"></a>
                                             }
                                         </div>
-                                        <span class="result-date">@(_days == 7 ? day.Date.ToString("MMM d") : ((int)(day.Date - _data.Results[0].Date).TotalDays % 5 == 0 || day.Date == _data.AsOfUtc.Date ? day.Date.ToString("dd") : string.Empty))</span>
+                                        <span class="result-date">@day.Date.ToString("MMM d")</span>
                                     </div>
                                 }
                             </div>
@@ -180,22 +174,15 @@
 
 @code {
     private DashboardSnapshotDto? _data;
-    private int _days = 7;
     private bool _loading;
     private int MaxResults => Math.Max(1, _data!.Results.Max(x => x.Succeeded + x.Failed));
     protected override Task OnInitializedAsync() => LoadAsync();
-
-    private async Task OnRangeChanged(int days)
-    {
-        _days = days;
-        await LoadAsync();
-    }
 
     private async Task LoadAsync()
     {
         if (_loading) return;
         _loading = true;
-        var result = await DashboardService.GetAsync(_days);
+        var result = await DashboardService.GetAsync(7);
         _data = result.Success ? result.Data : null;
         if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
         _loading = false;

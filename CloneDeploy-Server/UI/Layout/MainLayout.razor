@@ -50,10 +50,13 @@
     
         <MudMainContent>
             <MudContainer Class="cd-content" MaxWidth="MaxWidth.False" data-editor-theme="@(IsDarkMode ? "dark" : "light")">
+                @if (!IsDashboard)
+                {
                 <header class="cd-page-heading">
                     <div class="cd-page-title"><SectionOutlet SectionName="page-title" /></div>
                     <div class="cd-page-actions"><SectionOutlet SectionName="page-actions" /></div>
                 </header>
+                }
                 <CloneDeploy_Server.UI.Pages.Account.InstallationWelcomePanel>
                     @Body
                 </CloneDeploy_Server.UI.Pages.Account.InstallationWelcomePanel>
@@ -69,6 +72,8 @@
 </div>
 
 @code {
+    private bool IsDashboard => Navigation.ToBaseRelativePath(Navigation.Uri)
+        .Split('?', '#')[0].Trim('/').ToLowerInvariant() is "" or "dashboard";
     private static readonly int ReleaseNumber = typeof(MainLayout).Assembly.GetName().Version?.Build ?? 1;
     private AccountPasswordOptions? _passwordOptions;
     private bool _drawerOpen = true;
