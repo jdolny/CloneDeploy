@@ -6,8 +6,8 @@
     <AssemblyName>CloneDeploy-Agent.MacOS.Portal</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <ProjectReference Include="../../CloneDeploy-Agent.Core/CloneDeploy-Agent.Core.csproj" />
     <Compile Include="../Hosting/MacDaemonGuard.cs" Link="MacDaemonGuard.cs" />
     <Compile Include="../UserLogins/MacConsoleSession.cs" Link="MacConsoleSession.cs" />

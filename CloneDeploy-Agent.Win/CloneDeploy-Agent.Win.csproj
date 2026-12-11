@@ -24,14 +24,14 @@
         <EmbeddedResource Include="PortalService/UsbMedia.ps1" LogicalName="CloneDeploy_Agent.UsbMedia.ps1" />
         <EmbeddedResource Include="Updates/Install-AgentUpdate.ps1" LogicalName="CloneDeploy_Agent.InstallAgentUpdate.ps1" />
         <EmbeddedResource Include="Updates/Verify-AgentPublisher.ps1" LogicalName="CloneDeploy_Agent.VerifyAgentPublisher.ps1" />
-        <PackageReference Include="System.Management" Version="10.0.15" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
-        <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
-        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
+        <PackageReference Include="System.Management" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
         <ProjectReference Include="../CloneDeploy-Agent.Core/CloneDeploy-Agent.Core.csproj" />
-        <PackageReference Include="System.Drawing.Common" Version="10.0.15" />
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+        <PackageReference Include="System.Drawing.Common" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
         <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5"/>
-        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
     </ItemGroup>
 </Project>

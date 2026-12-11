@@ -11,8 +11,8 @@
     <Compile Remove="Portal/**/*.cs" />
 
     <None Remove="Portal/**/*" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <EmbeddedResource Include="Updates/Install-MacUpdate.sh" LogicalName="Install-MacUpdate.sh" />
     <ProjectReference Include="../CloneDeploy-Agent.Core/CloneDeploy-Agent.Core.csproj" />
 
