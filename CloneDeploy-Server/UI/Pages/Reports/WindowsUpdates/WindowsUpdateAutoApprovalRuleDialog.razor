@@ -15,11 +15,11 @@
                 <MudCheckBox @bind-Value="_edit.Enabled" Label="@Loc[LocKeys.StorageProvider.Enabled]" Disabled="_busy" />
                 <MudCheckBox @bind-Value="_allUpdates" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.AllUpdates]" Disabled="_busy" />
                 <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.AllUpdatesHelp]</MudText>
-                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_severities" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.Severities]" Disabled="@(_busy || _allUpdates)">
+                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_severities" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.Severities]" HelperText="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.UnspecifiedSeverityHelp]" Disabled="@(_busy || _allUpdates)">
                     @foreach (var severity in WindowsUpdateService.AutoApprovalSeverities)
                     { <MudSelectItem T="string" Value="@severity">@severity</MudSelectItem> }
                 </MudSelect>
-                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_classifications" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.ClassificationsFromInventory]" Disabled="@(_busy || _allUpdates)">
+                <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_classifications" ToStringFunc="ClassificationName" Variant="Variant.Outlined" Label="@Loc[LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.ClassificationsFromInventory]" Disabled="@(_busy || _allUpdates)">
                     @foreach (var category in _categories)
                     { <MudSelectItem T="string" Value="@Guid.Parse(category.Id).ToString()">@category.Name</MudSelectItem> }
                     @foreach (var id in _classifications.Where(id => !_categories.Any(c => Guid.Parse(c.Id).ToString() == id)))
@@ -43,6 +43,12 @@
     private IReadOnlyCollection<string> _severities = [], _classifications = [];
     private MudForm _form = null!;
     private bool _busy, _allUpdates;
+    private string ClassificationName(string? id)
+    {
+        if (string.IsNullOrEmpty(id)) return "";
+        return _categories.FirstOrDefault(c => Guid.TryParse(id, out var selected) && Guid.Parse(c.Id) == selected)?.Name
+            ?? UiText.Get(LocKeys.Ui.WindowsUpdateAutoApprovalRuleDialog.Text0NoLongerInCatalog, id);
+    }
     protected override void OnInitialized()
     {
         if (Rule is null) return;

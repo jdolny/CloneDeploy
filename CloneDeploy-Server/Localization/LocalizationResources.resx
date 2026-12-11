@@ -5816,4 +5816,5 @@ Please describe your issue:
   <data name="Ui.WindowsUpdateAutoApprovalRuleDialog.SelectCriteriaOrAllUpdates" xml:space="preserve"><value>Select a severity or classification, or enable All updates.</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Servers missing approved updates</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Windows Server devices reporting an uninstalled, visible update at its approved current revision.</value></data>
+  <data name="Ui.WindowsUpdateAutoApprovalRuleDialog.UnspecifiedSeverityHelp" xml:space="preserve"><value>Unspecified includes missing or unrecognized severity; selected classifications still apply. Leave severity empty to allow any severity.</value></data>
 </root>

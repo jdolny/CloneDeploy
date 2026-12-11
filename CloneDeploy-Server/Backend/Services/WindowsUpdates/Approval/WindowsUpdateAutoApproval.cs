@@ -11,7 +11,7 @@ namespace CloneDeploy_Server.Backend.Services;
 public sealed class WindowsUpdateAutoApproval(ICloneDeployDbFactory factory, TimeProvider clock)
 {
     private const long ApprovalLock = 741982617032;
-    public static readonly string[] Severities = ["Critical", "Important", "Moderate", "Low"];
+    public static readonly string[] Severities = ["Critical", "Important", "Moderate", "Low", "Unspecified"];
 
     public static Task LockAsync(CloneDeployDbContext db, CancellationToken ct = default) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({ApprovalLock})", ct);
@@ -33,7 +33,9 @@ public sealed class WindowsUpdateAutoApproval(ICloneDeployDbFactory factory, Tim
             firstSeen > now.AddDays(-rule.DelayDays) || update.RevisionNumber is not >= 0 ||
             !Guid.TryParse(update.UpdateId, out var id) || id == Guid.Empty ||
             update.ApprovedRevisionNumber == update.RevisionNumber || update.AutoApprovalBlockedRevision == update.RevisionNumber) return false;
-        if (rule.Severities.Length > 0 && !rule.Severities.Contains(update.MsrcSeverity ?? "", StringComparer.OrdinalIgnoreCase)) return false;
+        var severity = update.MsrcSeverity?.Trim();
+        if (!Severities.Contains(severity, StringComparer.OrdinalIgnoreCase)) severity = "Unspecified";
+        if (rule.Severities.Length > 0 && !rule.Severities.Contains(severity, StringComparer.OrdinalIgnoreCase)) return false;
         return rule.ClassificationIds.Length == 0 || Classifications(update.CategoriesJson)
             .Any(x => rule.ClassificationIds.Contains(Guid.Parse(x.Id).ToString(), StringComparer.OrdinalIgnoreCase));
     }

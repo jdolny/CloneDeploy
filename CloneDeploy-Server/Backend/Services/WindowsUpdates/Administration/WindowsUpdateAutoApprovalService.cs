@@ -38,7 +38,7 @@ public sealed class WindowsUpdateAutoApprovalService(ICloneDeployDbFactory facto
         if (user is null) return ServiceResult.Fail(ErrorKeys.Action.Forbidden);
         if (input.Id < 0 || string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > 128 ||
             input.DelayDays is < 0 or > 365 || input.Severities is null || input.ClassificationIds is null ||
-            input.Severities.Length > 4 || input.ClassificationIds.Length > 100 ||
+            input.Severities.Length > WindowsUpdateAutoApproval.Severities.Length || input.ClassificationIds.Length > 100 ||
             input.Severities.Any(x => !WindowsUpdateAutoApproval.Severities.Contains(x)) ||
             input.ClassificationIds.Any(x => !Guid.TryParse(x, out var id) || id == Guid.Empty))
             return ServiceResult.Fail(ErrorKeys.Action.Validation, UiText.Get(LocKeys.Ui.WindowsUpdateAutoApprovalService.EnterANameADelayOf0365Days));
