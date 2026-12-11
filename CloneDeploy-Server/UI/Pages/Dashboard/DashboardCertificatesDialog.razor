@@ -1,0 +1,37 @@
+@using CloneDeploy_Server.UI.Pages.Devices.Devices.Shared
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption">@Loc["Dashboard.Certificates.Caveat"]</MudText>
+        <DeviceInventoryTable TItem="DashboardCertificateDto" Title="@Loc[LocKeys.Device.Certificates]" Items="Certificates"
+                              SearchText="@(x => $"{x.Subject} {x.FriendlyName} {x.Issuer} {x.Thumbprint}")">
+            <Columns>
+                <TemplateColumn T="DashboardCertificateDto" Title="@Loc[LocKeys.Device.Subject]">
+                    <CellTemplate><MudLink OnClick="@(() => ShowServersAsync(context.Item))">@context.Item.Subject</MudLink></CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="(DashboardCertificateDto x) => x.FriendlyName" Title="@Loc[LocKeys.Device.FriendlyName]" />
+                <PropertyColumn Property="(DashboardCertificateDto x) => x.ExpiresUtc" Title="@Loc[LocKeys.Device.Expires]">
+                    <CellTemplate>@context.Item.ExpiresUtc.ToLocalTime().ToString("g")</CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn T="DashboardCertificateDto" Title="@Loc[Expired ? "Dashboard.Certificates.Overdue" : "Dashboard.Certificates.Remaining"]">
+                    <CellTemplate>@Math.Ceiling(Math.Abs((context.Item.ExpiresUtc - AsOf).TotalDays)).ToString("N0")</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn T="DashboardCertificateDto" Title="@Loc["Dashboard.Certificates.Servers"]">
+                    <CellTemplate><MudLink OnClick="@(() => ShowServersAsync(context.Item))">@context.Item.ServerCount</MudLink></CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="(DashboardCertificateDto x) => x.Issuer" Title="@Loc[LocKeys.Device.Issuer]" />
+                <PropertyColumn Property="(DashboardCertificateDto x) => x.Thumbprint" Title="@Loc[LocKeys.Device.Thumbprint]" />
+            </Columns>
+        </DeviceInventoryTable>
+    </DialogContent>
+    <DialogActions><MudButton OnClick="@(() => MudDialog.Close())">@Loc[LocKeys.Ui.ActionFiles.Close]</MudButton></DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter] public List<DashboardCertificateDto> Certificates { get; set; } = [];
+    [Parameter] public DateTime AsOf { get; set; }
+    [Parameter] public bool Expired { get; set; }
+    private async Task ShowServersAsync(DashboardCertificateDto certificate) =>
+        await Dialog.ShowAsync<DashboardCertificateServersDialog>(certificate.Subject,
+            new DialogParameters<DashboardCertificateServersDialog> { { x => x.Certificate, certificate } },
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseButton = true });
+}

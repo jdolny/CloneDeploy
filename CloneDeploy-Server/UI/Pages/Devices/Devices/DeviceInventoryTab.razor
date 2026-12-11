@@ -62,6 +62,17 @@
 @code {
     [Parameter, EditorRequired] public Device Device { get; set; } = null!;
     [Parameter] public bool IsActive { get; set; } = true;
+    [Parameter] public string? InitialSection { get; set; }
+    private string? _appliedSection;
+    protected override void OnParametersSet()
+    {
+        if (InitialSection != _appliedSection)
+        {
+            _appliedSection = InitialSection;
+            if (InitialSection == "certificates" && Device.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.Windows)
+                _activePanelIndex = 3;
+        }
+    }
     private int _activePanelIndex;
 
     public void ShowSystemInformation()

@@ -1,0 +1,4 @@
+.certificate-row { display:flex; align-items:center; gap:12px; width:100%; padding:10px 0; border:0; border-bottom:1px solid var(--mud-palette-lines-default); background:transparent; color:var(--mud-palette-text-primary); font:inherit; text-align:start; cursor:pointer; }
+.certificate-row span { flex:1; }
+.certificate-row:hover { color:var(--mud-palette-primary); }
+.certificate-row:focus-visible { outline:2px solid var(--mud-palette-primary); outline-offset:2px; }

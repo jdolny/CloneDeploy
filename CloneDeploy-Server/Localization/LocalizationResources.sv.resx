@@ -15529,4 +15529,12 @@ Beskriv ditt problem:
   <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Upphör snart</value></data>
   <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Utgångna</value></data>
   <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Endast den lokala datorns personliga certifikatarkiv. Upphör snart: inom 30 dagar. Baserat på rapporterat inventarium; certifikaten kanske inte längre används.</value></data>
+  <data name="Dashboard.Certificates.Title" xml:space="preserve"><value>Servercertifikat</value></data>
+  <data name="Dashboard.Certificates.Scope" xml:space="preserve"><value>Unika certifikat · Den lokala datorns personliga certifikatarkiv</value></data>
+  <data name="Dashboard.Certificates.Soon" xml:space="preserve"><value>Upphör inom 30 dagar</value></data>
+  <data name="Dashboard.Certificates.Caveat" xml:space="preserve"><value>Rapporterat inventarium från hanterade Windows-servrar. Certifikaten kanske inte längre används. Välj ett certifikat för att se dess servrar.</value></data>
+  <data name="Dashboard.Certificates.Overdue" xml:space="preserve"><value>Dagar sedan utgång</value></data>
+  <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Återstående dagar</value></data>
+  <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Servrar</value></data>
+  <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Senaste inventering</value></data>
 </root>

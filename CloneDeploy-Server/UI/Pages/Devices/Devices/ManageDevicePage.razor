@@ -64,7 +64,7 @@ else
             }
             <MudTabPanel Text="@Loc[LocKeys.Device.Inventory]" Icon="@Icons.Material.Outlined.DesktopWindows">
                 <TabHelp Href="ui/devices/device-details-inventory.html" Title="@Loc[LocKeys.Device.Inventory]" />
-                <DeviceInventoryTab @ref="_inventoryTabs" Device="_device" IsActive="@(_activePanelIndex == 1)" @key="_device.Id"/>
+                <DeviceInventoryTab InitialSection="InventorySection" @ref="_inventoryTabs" Device="_device" IsActive="@(_activePanelIndex == 1)" @key="_device.Id"/>
             </MudTabPanel>
             <MudTabPanel Text="@Loc[LocKeys.Device.Overview]" Icon="@Icons.Material.Outlined.Dashboard">
                 <TabHelp Href="ui/devices/device-details-overview.html" Title="@Loc[LocKeys.Device.Overview]" />
@@ -122,6 +122,7 @@ else
 
     public void Dispose() { _disposed = true; _activitySubscription?.Dispose(); }
     [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery(Name = "inventory")] public string? InventorySection { get; set; }
 
     private int _activePanelIndex;
     private Device? _device;
@@ -206,11 +207,12 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        if (InventorySection == "certificates") _activePanelIndex = 1;
         if (_disposed || _loadedDeviceId == Id) return;
         _loadedDeviceId = Id;
         _device = null;
         _inventoryTabs = null;
-        _activePanelIndex = 0;
+        _activePanelIndex = InventorySection == "certificates" ? 1 : 0;
         await OnRetryClicked();
     }
 

@@ -1,5 +1,25 @@
 [
 {
+  "source": "CloneDeploy-Server/UI/Pages/Dashboard/DashboardCertificateServersDialog.razor",
+  "href": "ui/dashboard/dashboard.html",
+  "kind": "viewer",
+  "dialogs": 1,
+  "requiredText": [
+    "Server certificates",
+    "Close"
+  ]
+},
+{
+  "source": "CloneDeploy-Server/UI/Pages/Dashboard/DashboardCertificatesDialog.razor",
+  "href": "ui/dashboard/dashboard.html",
+  "kind": "viewer",
+  "dialogs": 1,
+  "requiredText": [
+    "Server certificates",
+    "Close"
+  ]
+},
+{
   "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/DeviceCertificateExpiryDialog.razor",
   "href": "ui/devices/device-inventory-certificates.html",
   "kind": "viewer",

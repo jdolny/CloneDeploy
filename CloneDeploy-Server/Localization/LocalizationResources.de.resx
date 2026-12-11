@@ -15529,4 +15529,12 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Läuft bald ab</value></data>
   <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Abgelaufen</value></data>
   <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Nur der persönliche Speicher des lokalen Computers. Läuft bald ab: innerhalb von 30 Tagen. Basierend auf dem gemeldeten Inventar; Zertifikate werden möglicherweise nicht mehr verwendet.</value></data>
+  <data name="Dashboard.Certificates.Title" xml:space="preserve"><value>Serverzertifikate</value></data>
+  <data name="Dashboard.Certificates.Scope" xml:space="preserve"><value>Eindeutige Zertifikate · Persönlicher Speicher des lokalen Computers</value></data>
+  <data name="Dashboard.Certificates.Soon" xml:space="preserve"><value>Laufen innerhalb von 30 Tagen ab</value></data>
+  <data name="Dashboard.Certificates.Caveat" xml:space="preserve"><value>Gemeldetes Inventar verwalteter Windows-Server. Zertifikate werden möglicherweise nicht mehr verwendet. Wählen Sie ein Zertifikat aus, um seine Server anzuzeigen.</value></data>
+  <data name="Dashboard.Certificates.Overdue" xml:space="preserve"><value>Tage überfällig</value></data>
+  <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Verbleibende Tage</value></data>
+  <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Server</value></data>
+  <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Letzte Inventarisierung</value></data>
 </root>

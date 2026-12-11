@@ -1,0 +1,31 @@
+<MudItem xs="12" sm="6" lg="4">
+    <MudPaper Elevation="2" Class="pa-4">
+        <MudText Typo="Typo.h6">@Loc["Dashboard.Certificates.Title"]</MudText>
+        <MudText Typo="Typo.caption">@Loc["Dashboard.Certificates.Scope"]</MudText>
+        @foreach (var expired in new[] { false, true })
+        {
+            var title = Loc[expired ? "Device.ExpiredCertificates" : "Dashboard.Certificates.Soon"].Value;
+            <button type="button" class="certificate-row" @onclick="@(() => ShowAsync(expired, title))">
+                <span>@title</span><strong>@Matching(expired).Count().ToString("N0")</strong>
+                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+            </button>
+        }
+    </MudPaper>
+</MudItem>
+
+@code {
+    [Parameter] public List<DashboardCertificateDto> Certificates { get; set; } = [];
+    [Parameter] public DateTime AsOf { get; set; }
+    private IEnumerable<DashboardCertificateDto> Matching(bool expired) =>
+        Certificates.Where(x => expired ? x.ExpiresUtc <= AsOf : x.ExpiresUtc > AsOf);
+    private async Task ShowAsync(bool expired, string title)
+    {
+        await Dialog.ShowAsync<DashboardCertificatesDialog>(title,
+            new DialogParameters<DashboardCertificatesDialog>
+            {
+                { x => x.Certificates, Matching(expired).ToList() },
+                { x => x.AsOf, AsOf },
+                { x => x.Expired, expired }
+            }, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
+    }
+}

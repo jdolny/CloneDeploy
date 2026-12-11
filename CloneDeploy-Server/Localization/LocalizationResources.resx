@@ -5831,4 +5831,12 @@ Please describe your issue:
   <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Expiring soon</value></data>
   <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Expired</value></data>
   <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Local Computer Personal store only. Expiring soon: within 30 days. Based on reported inventory; certificates may no longer be in use.</value></data>
+  <data name="Dashboard.Certificates.Title" xml:space="preserve"><value>Server certificates</value></data>
+  <data name="Dashboard.Certificates.Scope" xml:space="preserve"><value>Unique certificates · Local Computer Personal store</value></data>
+  <data name="Dashboard.Certificates.Soon" xml:space="preserve"><value>Expiring within 30 days</value></data>
+  <data name="Dashboard.Certificates.Caveat" xml:space="preserve"><value>Reported inventory from managed Windows servers. Certificates may no longer be in use. Select a certificate to see its servers.</value></data>
+  <data name="Dashboard.Certificates.Overdue" xml:space="preserve"><value>Days overdue</value></data>
+  <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Days remaining</value></data>
+  <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Servers</value></data>
+  <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Last inventory</value></data>
 </root>

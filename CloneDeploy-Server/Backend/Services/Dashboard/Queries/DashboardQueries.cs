@@ -38,6 +38,7 @@ public sealed class DashboardQueries(
         await using var db = await factory.CreateContextAsync();
         if (result.CanViewDevices)
         {
+            result.Certificates = await DashboardCertificateQueries.ReadAsync(db, result.AsOfUtc);
             var hour = result.AsOfUtc.AddHours(-1);
             var day = result.AsOfUtc.AddDays(-1);
             var week = result.AsOfUtc.AddDays(-7);

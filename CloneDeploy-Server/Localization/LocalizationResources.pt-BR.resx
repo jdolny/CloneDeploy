@@ -15529,4 +15529,12 @@ Por favor, descreva seu problema:
   <data name="Device.ExpiringSoonCertificates" xml:space="preserve"><value>Expirando em breve</value></data>
   <data name="Device.ExpiredCertificates" xml:space="preserve"><value>Expirados</value></data>
   <data name="Device.CertificateExpirySummaryHint" xml:space="preserve"><value>Somente o repositório Pessoal do Computador Local. Expirando em breve: em até 30 dias. Com base no inventário informado; os certificados podem não estar mais em uso.</value></data>
+  <data name="Dashboard.Certificates.Title" xml:space="preserve"><value>Certificados dos servidores</value></data>
+  <data name="Dashboard.Certificates.Scope" xml:space="preserve"><value>Certificados únicos · Repositório Pessoal do Computador Local</value></data>
+  <data name="Dashboard.Certificates.Soon" xml:space="preserve"><value>Expiram em até 30 dias</value></data>
+  <data name="Dashboard.Certificates.Caveat" xml:space="preserve"><value>Inventário informado por servidores Windows gerenciados. Os certificados podem não estar mais em uso. Selecione um certificado para ver seus servidores.</value></data>
+  <data name="Dashboard.Certificates.Overdue" xml:space="preserve"><value>Dias desde a expiração</value></data>
+  <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Dias restantes</value></data>
+  <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Servidores</value></data>
+  <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Último inventário</value></data>
 </root>

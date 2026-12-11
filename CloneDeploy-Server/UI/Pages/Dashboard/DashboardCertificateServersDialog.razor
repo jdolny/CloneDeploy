@@ -1,0 +1,21 @@
+@using CloneDeploy_Server.UI.Pages.Devices.Devices.Shared
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption">@Certificate.Thumbprint</MudText>
+        <DeviceInventoryTable TItem="DashboardCertificateServerDto" Title="@Loc["Dashboard.Certificates.Servers"]" Items="Certificate.Servers" SearchText="@(x => x.Name)">
+            <Columns>
+                <TemplateColumn T="DashboardCertificateServerDto" Title="@Loc[LocKeys.Common.Name]">
+                    <CellTemplate><MudLink Href="@($"/devices/manage/{context.Item.Id}?inventory=certificates")" Target="_blank">@context.Item.Name</MudLink></CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn T="DashboardCertificateServerDto" Title="@Loc["Dashboard.Certificates.LastInventory"]">
+                    <CellTemplate>@(context.Item.LastInventory?.ToLocalTime().ToString("g") ?? Loc[LocKeys.Dashboard.Never].Value)</CellTemplate>
+                </TemplateColumn>
+            </Columns>
+        </DeviceInventoryTable>
+    </DialogContent>
+    <DialogActions><MudButton OnClick="@(() => MudDialog.Close())">@Loc[LocKeys.Ui.ActionFiles.Close]</MudButton></DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter, EditorRequired] public DashboardCertificateDto Certificate { get; set; } = null!;
+}
