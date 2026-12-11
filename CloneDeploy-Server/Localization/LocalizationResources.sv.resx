@@ -15523,4 +15523,7 @@ Beskriv ditt problem:
   <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>Användare</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Dator</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Båda</value></data>
+  <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Saknade programuppdateringar</value></data>
+  <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Saknade drivrutinsuppdateringar</value></data>
+  <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Ej installerade och ej dolda uppdateringar i det rapporterade inventariet, inklusive valfria uppdateringar.</value></data>
 </root>

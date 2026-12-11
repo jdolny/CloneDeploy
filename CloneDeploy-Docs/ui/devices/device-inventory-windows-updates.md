@@ -2,6 +2,12 @@
 
 Review update information reported by this Windows endpoint. This inventory does not approve, download or install an update.
 
+**Missing software updates / Missing driver updates**
+
+These cards count uninstalled, non-hidden updates of each type in the device's reported inventory, including optional updates. Approval status does not affect these counts, and searching the grid does not change them.
+
+Select either card to open a searchable, paginated list of its missing updates, with their titles, KB articles, classifications, severities, observed revisions, download states, optional states and update IDs. The list uses the same saved inventory as the count. Select **Close** to return to the inventory.
+
 <div class="ui-controls-spacer"></div>
 
 **Title / Category**

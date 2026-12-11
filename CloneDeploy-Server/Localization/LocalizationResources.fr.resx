@@ -15523,4 +15523,7 @@ Veuillez décrire votre problème:
   <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>Utilisateur</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Machine</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Les deux</value></data>
+  <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Mises à jour logicielles manquantes</value></data>
+  <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Mises à jour de pilotes manquantes</value></data>
+  <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Mises à jour non installées et non masquées dans l’inventaire transmis, y compris les mises à jour facultatives.</value></data>
 </root>

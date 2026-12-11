@@ -1,3 +1,24 @@
+<MudGrid Class="mb-4 pt-4" Spacing="3">
+    @foreach (var metric in new[] {
+        (Title: LocKeys.Device.MissingSoftwareUpdates, Type: "Software", Icon: Icons.Material.Outlined.SystemUpdateAlt),
+        (Title: LocKeys.Device.MissingDriverUpdates, Type: "Driver", Icon: Icons.Material.Outlined.Memory)
+    })
+    {
+        <MudItem xs="12" sm="6">
+            <button type="button" class="update-metric" @onclick="@(() => ShowMissingAsync(metric.Type, Loc[metric.Title].Value))" aria-label="@($"{Loc[metric.Title]}: {MissingCount(metric.Type):N0}")">
+                <MudPaper Elevation="2" Class="pa-5 update-metric-card" Style="height:100%">
+                    <div class="update-metric-icon"><MudIcon Icon="@metric.Icon" Color="Color.Warning" /></div>
+                    <div class="update-metric-copy">
+                        <MudText Typo="Typo.subtitle2">@Loc[metric.Title]</MudText>
+                        <MudText Typo="Typo.h3" Class="my-1">@MissingCount(metric.Type).ToString("N0")</MudText>
+                        <MudText Typo="Typo.caption">@Loc[LocKeys.Device.MissingUpdatesSummaryHint]</MudText>
+                    </div>
+                </MudPaper>
+            </button>
+        </MudItem>
+    }
+</MudGrid>
+
 <DeviceInventoryTable TItem="DeviceWindowsUpdate" Title="@Loc[LocKeys.Device.WindowsUpdatesText]"
                       Items="@(Device.WindowsUpdates.OrderByDescending(x => x.LastDeploymentChangedAtUtc))"
                       SearchText="GetSearchText">
@@ -35,6 +56,21 @@
 
 @code {
     [Parameter, EditorRequired] public Device Device { get; set; } = null!;
+
+    private IEnumerable<DeviceWindowsUpdate> MissingUpdates(string type) => Device.WindowsUpdates.Where(x => !x.IsInstalled && x.IsHidden != true &&
+        string.Equals(x.WindowsUpdate?.Type, type, StringComparison.OrdinalIgnoreCase));
+
+    private int MissingCount(string type) => MissingUpdates(type).Count();
+
+    private async Task ShowMissingAsync(string type, string title)
+    {
+        var parameters = new DialogParameters<DeviceMissingUpdatesDialog>
+        {
+            { x => x.Updates, MissingUpdates(type).OrderBy(x => x.WindowsUpdate?.Title).ToList() }
+        };
+        await Dialog.ShowAsync<DeviceMissingUpdatesDialog>($"{Device.Name} — {title}", parameters,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
+    }
 
     private string GetSearchText(DeviceWindowsUpdate item) =>
         $"{item.WindowsUpdate?.Title} {item.WindowsUpdate?.Category} {item.WindowsUpdate?.UpdateId} " +

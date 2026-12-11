@@ -15523,4 +15523,7 @@ Por favor, describa su problema:
   <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>Usuario</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Equipo</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Ambos</value></data>
+  <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Actualizaciones de software pendientes</value></data>
+  <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Actualizaciones de controladores pendientes</value></data>
+  <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Actualizaciones no instaladas ni ocultas en el inventario informado, incluidas las opcionales.</value></data>
 </root>

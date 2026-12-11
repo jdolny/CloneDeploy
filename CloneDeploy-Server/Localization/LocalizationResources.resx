@@ -5825,4 +5825,7 @@ Please describe your issue:
   <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>User</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Machine</value></data>
   <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Both</value></data>
+  <data name="Device.MissingSoftwareUpdates" xml:space="preserve"><value>Missing software updates</value></data>
+  <data name="Device.MissingDriverUpdates" xml:space="preserve"><value>Missing driver updates</value></data>
+  <data name="Device.MissingUpdatesSummaryHint" xml:space="preserve"><value>Uninstalled, non-hidden updates in the reported inventory, including optional updates.</value></data>
 </root>

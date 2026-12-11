@@ -4,13 +4,15 @@
 
 @if (_authorized)
 {
-    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-3">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Class="pt-4 pb-2 mb-3">
         <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
             <MudButton OnClick="@(() => _paused = !_paused)" StartIcon="@(_paused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)">@(_paused ? UiText.Get(LocKeys.Device.Resume) : UiText.Get(LocKeys.Device.Pause))</MudButton>
             <MudMenu Icon="@Icons.Material.Filled.ArrowDropDown" Style="align-self: auto;">
                 <MudMenuItem OnClick="ClearAsync">@Loc[LocKeys.Ui.SoftwareReportUninstallDialog.Clear]</MudMenuItem>
             </MudMenu>
         </MudButtonGroup>
+    </MudStack>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-3">
         <MudSwitch @bind-Value="_follow" Color="Color.Primary" Label="@Loc[LocKeys.Ui.BootLiveActivityTab.AutoScroll]" />
         <MudText Typo="Typo.caption">@UiText.Get(LocKeys.Ui.BootLiveActivityTab.Text0Latest500EventsUTCClearAffectsOnlyThis, (_paused ? UiText.Get(LocKeys.Ui.BootLiveActivityTab.Paused) : UiText.Get(LocKeys.Ui.BootLiveActivityTab.UpdatesEverySecond)))</MudText>
     </MudStack>

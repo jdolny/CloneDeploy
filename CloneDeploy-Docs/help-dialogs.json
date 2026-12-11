@@ -290,6 +290,13 @@
     ]
   },
   {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/DeviceMissingUpdatesDialog.razor",
+    "href": "ui/devices/device-inventory-windows-updates.html",
+    "kind": "viewer",
+    "dialogs": 1,
+    "requiredText": ["Missing software updates", "Missing driver updates", "Close"]
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/Dialogs/DeviceHistoryResultDialog.razor",
     "href": "ui/devices/device-history-policies.html",
     "kind": "viewer",
