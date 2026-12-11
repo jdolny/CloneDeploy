@@ -42,6 +42,7 @@
         <MudIcon Icon="@Icons.Material.Outlined.RestartAlt" Color="Color.Primary"/>
         <MudText Typo="Typo.h6">@Loc["RebootCoordination.Title"]</MudText>
         <MudSpacer/>
+        <MudButton OnClick="LoadAsync" Disabled="_isLoading">@Loc["RebootCoordination.Refresh"]</MudButton>
         <div class="grid-toolbar-actions">
             <GridSelectionCount Count="_selectedItems.Count"/>
             @if (_selectedItems.Count > 0)
@@ -69,8 +70,23 @@
         <TemplateColumn Title="@Loc["RebootCoordination.Minimum"]">
             <CellTemplate>@(context.Item.RequireAllOtherMembers ? Loc["RebootCoordination.All"].Value : context.Item.MinimumAvailablePeers.ToString())</CellTemplate>
         </TemplateColumn>
+        <TemplateColumn Title="@Loc["RebootCoordination.Status"]">
+            <CellTemplate>
+                @Loc[context.Item.ReservationId is null ? "RebootCoordination.Ready" :
+                    NeedsReview(context.Item) ? "RebootCoordination.Review" :
+                    context.Item.RecoveryStartedAtUtc is null ? "RebootCoordination.Rebooting" : "RebootCoordination.Stabilizing"]
+                @if (context.Item.ReservationId is not null)
+                {
+                    <MudText Typo="Typo.caption">@context.Item.RebootingDeviceName — @context.Item.ReservedAtUtc?.ToLocalTime().ToString("g")</MudText>
+                }
+            </CellTemplate>
+        </TemplateColumn>
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
             <CellTemplate>
+                @if (NeedsReview(context.Item))
+                {
+                    <MudButton Disabled="@(!_canEditShared)" OnClick="@(() => ReviewAsync(context.Item))">@Loc["RebootCoordination.ReviewReset"]</MudButton>
+                }
                 <MudTooltip Text="@($"{Loc[LocKeys.Common.Delete]} - {context.Item.Name}")" Placement="Placement.Left"
                             Arrow="true" Delay="200">
                     <MudIconButton Icon="@Icons.Material.Filled.Delete"
@@ -209,6 +225,24 @@
                 Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
             }
         }
+    }
+
+    private static bool NeedsReview(RebootCoordinationGroup group) => group.ReservationId != null &&
+        (group.NeedsReview || group.ReservedAtUtc is null || DateTime.UtcNow >= group.ReservedAtUtc.Value.AddMinutes(group.RecoveryTimeoutMinutes));
+
+    private async Task ReviewAsync(RebootCoordinationGroup group)
+    {
+        var parameters = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["RebootCoordination.ResetConfirm", group.RebootingDeviceName ?? group.Name] },
+            { x => x.ButtonText, Loc["RebootCoordination.ReviewReset"] },
+            { x => x.Color, Color.Warning }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(parameters, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false, Data: true }) return;
+        var result = await RebootCoordinationService.ResetAsync(group.Id, group.Revision);
+        if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
+        await LoadAsync();
     }
 
 }

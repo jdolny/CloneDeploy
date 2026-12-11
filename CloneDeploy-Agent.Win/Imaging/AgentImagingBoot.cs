@@ -20,6 +20,7 @@ public sealed partial class AgentImagingBoot(
     PortalNotificationJournal messages,
     ILogger<AgentImagingBoot> logger) : BackgroundService
 {
+    public AgentRebootCoordination? RebootCoordination { get; init; }
     private const long MaximumBootFileBytes = 8L * 1024 * 1024 * 1024;
     private const long RequiredFreeSpaceReserveBytes = 512L * 1024 * 1024;
     private const int DownloadBufferBytes = 128 * 1024;
@@ -328,8 +329,14 @@ public sealed partial class AgentImagingBoot(
             }
 
             await CheckAsync(plan.ServerUrl, ct);
+            var coordinationStarted = Stopwatch.GetTimestamp();
+            var coordination = RebootCoordination is null ? new AgentRebootDecision(false, true, "Reboot coordination is unavailable.")
+                : await RebootCoordination.RequestAsync("imaging", ct);
+            if (!coordination.Allowed) throw new InvalidOperationException(coordination.Reason);
             await RunToolAsync("bcdedit.exe", ["/bootsequence", $"{{{boot.Loader}}}", "/addfirst"], ct);
             await ProgressAsync(client, id, "Restarting", "Restarting into WinPE; waiting for Imager", ct);
+            if (Stopwatch.GetElapsedTime(coordinationStarted) > TimeSpan.FromSeconds(10))
+                throw new InvalidOperationException("Restart deferred: imaging coordination approval expired.");
             await RunToolAsync("shutdown.exe", ["/r", "/t", "0", "/f", "/d", "p:4:1", "/c", "CloneDeploy imaging"], ct);
             // Retain the execution gate until Windows stops us; never run another task between boot arming and restart.
             await Task.Delay(Timeout.InfiniteTimeSpan, stop);

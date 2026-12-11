@@ -56,6 +56,12 @@ public sealed class AgentPolicyExecutionService(ICloneDeployDbFactory factory, T
         var guid = await db.Devices.Where(x => x.Id == deviceId && x.ArchivedAtUtc == null && x.ProvisionStatus == DeviceProvisionStatus.Provisioned)
             .Select(x => (Guid?)x.Guid).SingleOrDefaultAsync(ct);
         if (guid is null) return ServiceResult<List<CompiledPolicySnapshotDto>>.Fail(ServiceErrorCodes.Forbidden);
+        if (await db.Set<RebootCoordinationMember>().AnyAsync(m => m.DeviceId == deviceId, ct))
+        {
+            var readySince = clock.GetUtcNow().UtcDateTime.AddSeconds(-90);
+            if (!await db.Set<RebootCoordinationAgentState>().AnyAsync(a => a.DeviceId == deviceId && a.SeenAtUtc >= readySince, ct))
+                return ServiceResult<List<CompiledPolicySnapshotDto>>.Fail(ServiceErrorCodes.Busy);
+        }
         var admission = new DeviceTaskQueue(factory, clock);
         var lease = await admission.TryBeginCheckinAsync(guid.Value, ct);
         if (lease is null)

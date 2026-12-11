@@ -47,3 +47,10 @@ Start a remote screen session, subject to the effective consent rule and endpoin
 ## Permissions
 
 Device View is required to open the device. Check-in, inventory, imaging through agent, power actions and each remote tool require their own device permissions.
+
+
+## Reboot coordination
+
+Reboot on a Windows device in a Reboot Coordination Group requires that group's reservation and availability checks. A denied request shows a deferral reason and must be retried manually; it is not queued for later execution. The agent also defers rebooting while Windows Update reports installation or uninstallation in progress.
+
+Shutdown is blocked for members of a Reboot Coordination Group. Manage membership under [Shared Resources → Reboot Coordination Groups](../shared-resources/reboot-coordination-groups.md).

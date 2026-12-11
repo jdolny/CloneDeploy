@@ -13,6 +13,8 @@ public sealed class RebootCoordinationService(RebootCoordinationAdministration g
         ServiceOperations.RunAsync(() => groups.DevicesAsync(id), logger, "RebootCoordination.Failed", MapError, nameof(DevicesAsync));
     public Task<ServiceResult<RebootCoordinationGroup>> SaveAsync(RebootCoordinationGroup input) =>
         ServiceOperations.RunAsync(() => groups.SaveAsync(input), logger, "RebootCoordination.Failed", MapError, nameof(SaveAsync));
+    public Task<ServiceResult> ResetAsync(int id, Guid revision) =>
+        ServiceOperations.RunAsync(() => groups.ResetAsync(id, revision), logger, "RebootCoordination.Failed", MapError, nameof(ResetAsync));
     public Task<ServiceResult> DeleteAsync(int id) => DeleteManyAsync([id]);
     public Task<ServiceResult> DeleteManyAsync(IEnumerable<int> ids) =>
         ServiceOperations.RunAsync(() => groups.DeleteManyAsync(ids), logger, "RebootCoordination.Failed", MapError, nameof(DeleteManyAsync));

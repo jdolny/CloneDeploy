@@ -5884,4 +5884,14 @@ Please describe your issue:
   <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>A selected device already belongs to another reboot coordination group.</value></data>
   <data name="RebootCoordination.Failed" xml:space="preserve"><value>Unable to manage reboot coordination groups.</value></data>
   <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Shared Resources - Reboot Coordination Groups</value></data>
+  <data name="RebootCoordination.Active" xml:space="preserve"><value>This group has an active reboot reservation. Review recovery before changing or deleting it.</value></data>
+  <data name="RebootCoordination.ResetUnavailable" xml:space="preserve"><value>Recovery can only be reset after its timeout and while the owning agent has a fresh coordination heartbeat.</value></data>
+  <data name="RebootCoordination.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="RebootCoordination.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="RebootCoordination.Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="RebootCoordination.Review" xml:space="preserve"><value>Needs recovery review</value></data>
+  <data name="RebootCoordination.Rebooting" xml:space="preserve"><value>Rebooting</value></data>
+  <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabilizing</value></data>
+  <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Review and reset</value></data>
+  <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Confirm that {0} has recovered, no restart is still scheduled, and it is safe to allow another group member to reboot. Clear the stalled reservation?</value></data>
 </root>

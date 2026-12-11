@@ -121,13 +121,15 @@ store.SaveConfiguration(options);
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(store);
 builder.Services.AddSingleton<AgentIdentity>();
+builder.Services.AddSingleton<AgentRebootCoordination>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AgentRebootCoordination>());
 builder.Services.AddSingleton<AgentAdminSession>();
 builder.Services.AddSingleton<AgentWorkAccount>();
 builder.Services.AddSingleton<AgentDriverPackTool>();
 builder.Services.AddSingleton<AgentUsbTool>();
 builder.Services.AddSingleton<AgentImagePrepTool>(sp => new(sp.GetRequiredService<AgentOptions>(),
     sp.GetRequiredService<AgentAdminSession>(), sp.GetRequiredService<IPolicyProcess>(), sp.GetRequiredService<ILogger<AgentImagePrepTool>>())
-    { ImagingBoot = sp.GetRequiredService<AgentImagingBoot>() });
+    { ImagingBoot = sp.GetRequiredService<AgentImagingBoot>(), RebootCoordination = sp.GetRequiredService<AgentRebootCoordination>() });
 builder.Services.AddSingleton<UserLoginJournal>();
 builder.Services.AddSingleton<UserLoginTracker>();
 builder.Services.AddHostedService(services => services.GetRequiredService<UserLoginTracker>());
@@ -146,7 +148,9 @@ builder.Services.AddHostedService<AgentActivityWorker>();
 builder.Services.AddSingleton<DeviceTaskJournal>();
 builder.Services.AddSingleton<AgentTaskRunner>();
 builder.Services.AddHostedService<AgentTaskWorker>();
-builder.Services.AddSingleton<AgentImagingBoot>();
+builder.Services.AddSingleton<AgentImagingBoot>(sp => new(sp.GetRequiredService<AgentOptions>(), sp.GetRequiredService<AgentIdentity>(),
+    sp.GetRequiredService<PortalNotificationJournal>(), sp.GetRequiredService<ILogger<AgentImagingBoot>>())
+    { RebootCoordination = sp.GetRequiredService<AgentRebootCoordination>() });
 builder.Services.AddHostedService(services => services.GetRequiredService<AgentImagingBoot>());
 builder.Services.AddSingleton<AgentRealtimeClient>(services => new AgentRealtimeClient(
     options,
@@ -157,6 +161,7 @@ builder.Services.AddSingleton<AgentRealtimeClient>(services => new AgentRealtime
 {
     ImagingBoot = services.GetRequiredService<AgentImagingBoot>(),
     TaskSignal = services.GetRequiredService<AgentTaskSignal>(),
+    RebootCoordination = services.GetRequiredService<AgentRebootCoordination>(),
     FileLog = fileLog
 });
 builder.Services.AddSingleton<PolicyJournal>();
@@ -171,7 +176,10 @@ builder.Services.AddSingleton<PolicyActionRunner>(services => new PolicyActionRu
     RunAs = services.GetRequiredService<ScheduledRunAsProcess>(),
     Notifications = services.GetRequiredService<PortalNotificationJournal>()
 });
-builder.Services.AddSingleton<AgentPolicyRunner>();
+builder.Services.AddSingleton<AgentPolicyRunner>(sp => new(sp.GetRequiredService<AgentOptions>(), sp.GetRequiredService<AgentIdentity>(),
+    sp.GetRequiredService<PolicyJournal>(), sp.GetRequiredService<PolicyCache>(), sp.GetRequiredService<PolicyActionRunner>(),
+    sp.GetRequiredService<IPolicyProcess>(), sp.GetRequiredService<AgentInventoryHandler>(), sp.GetRequiredService<ILogger<AgentPolicyRunner>>(),
+    sp.GetRequiredService<AgentActivityTracker>()) { RebootCoordination = sp.GetRequiredService<AgentRebootCoordination>() });
 builder.Services.AddHostedService(sp => new LoginPolicyService(sp.GetRequiredService<AgentPolicyRunner>(), sp.GetRequiredService<ILogger<LoginPolicyService>>())
 { WorkAccount = sp.GetRequiredService<AgentWorkAccount>() });
 builder.Services.AddSingleton<AgentUpdater>();

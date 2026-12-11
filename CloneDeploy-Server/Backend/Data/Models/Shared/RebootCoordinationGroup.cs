@@ -14,6 +14,13 @@ public sealed class RebootCoordinationGroup
     public int StabilizationMinutes { get; set; } = 5;
     public int RecoveryTimeoutMinutes { get; set; } = 30;
     public Guid Revision { get; set; }
+    public Guid? ReservationId { get; set; }
+    public int? RebootingDeviceId { get; set; }
+    public string? RebootingDeviceName { get; set; }
+    public string? ReservedBootId { get; set; }
+    public DateTime? ReservedAtUtc { get; set; }
+    public DateTime? RecoveryStartedAtUtc { get; set; }
+    public bool NeedsReview { get; set; }
     public List<RebootCoordinationMember> Members { get; set; } = [];
 }
 
@@ -48,5 +55,24 @@ public sealed class RebootCoordinationMemberConfiguration : IEntityTypeConfigura
         b.HasIndex(x => x.DeviceId).IsUnique();
         b.HasOne(x => x.Group).WithMany(x => x.Members).HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+
+public sealed class RebootCoordinationAgentState
+{
+    public int DeviceId { get; set; }
+    public Device Device { get; set; } = null!;
+    public string BootId { get; set; } = "";
+    public DateTime SeenAtUtc { get; set; }
+}
+public sealed class RebootCoordinationAgentStateConfiguration : IEntityTypeConfiguration<RebootCoordinationAgentState>
+{
+    public void Configure(EntityTypeBuilder<RebootCoordinationAgentState> b)
+    {
+        b.ToTable("RebootCoordinationAgentStates");
+        b.HasKey(x => x.DeviceId);
+        b.Property(x => x.BootId).HasMaxLength(128);
+        b.HasOne(x => x.Device).WithOne().HasForeignKey<RebootCoordinationAgentState>(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -15582,4 +15582,14 @@ Por favor, descreva seu problema:
   <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Um dispositivo selecionado já pertence a outro grupo de coordenação de reinicializações.</value></data>
   <data name="RebootCoordination.Failed" xml:space="preserve"><value>Não foi possível gerenciar os grupos de coordenação de reinicializações.</value></data>
   <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Recursos compartilhados - Grupos de coordenação de reinicializações</value></data>
+  <data name="RebootCoordination.Active" xml:space="preserve"><value>Este grupo tem uma reserva de reinicialização ativa. Revise a recuperação antes de alterá-lo ou excluí-lo.</value></data>
+  <data name="RebootCoordination.ResetUnavailable" xml:space="preserve"><value>A recuperação só pode ser redefinida após o tempo limite e com um contato de coordenação recente do agente responsável.</value></data>
+  <data name="RebootCoordination.Refresh" xml:space="preserve"><value>Atualizar</value></data>
+  <data name="RebootCoordination.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="RebootCoordination.Ready" xml:space="preserve"><value>Pronto</value></data>
+  <data name="RebootCoordination.Review" xml:space="preserve"><value>Revisão de recuperação necessária</value></data>
+  <data name="RebootCoordination.Rebooting" xml:space="preserve"><value>Reiniciando</value></data>
+  <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Estabilizando</value></data>
+  <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Revisar e redefinir</value></data>
+  <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Confirme que {0} se recuperou, não tem reinicialização agendada e é seguro reiniciar outro membro. Limpar a reserva parada?</value></data>
 </root>

@@ -54,3 +54,6 @@ Discards unsaved assignment edits. A shared schedule already saved using Create 
 ## Permissions
 
 Device Group View is required to open the group. Device Group Power Management is required to manage power schedules. Creating shared schedules requires the corresponding schedule permission.
+
+
+Shutdown requests for devices belonging to a Reboot Coordination Group are blocked, including scheduled group shutdowns. This avoids silently taking a coordinated peer offline. See [Reboot Coordination Groups](../shared-resources/reboot-coordination-groups.md).

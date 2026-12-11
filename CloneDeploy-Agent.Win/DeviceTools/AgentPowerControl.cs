@@ -9,7 +9,15 @@ internal static class AgentPowerControl
 
     internal static AgentDeviceToolReply Schedule(AgentDeviceToolRequest request) => Schedule(request, Run);
 
-    internal static AgentDeviceToolReply Schedule(AgentDeviceToolRequest request, Func<ProcessStartInfo, int> run)
+    internal static AgentDeviceToolReply Schedule(AgentDeviceToolRequest request, Func<ProcessStartInfo, int> run) =>
+        Schedule(request, run, null);
+
+    internal static AgentDeviceToolReply ScheduleCoordinated(AgentDeviceToolRequest request, AgentRebootCoordination coordination) =>
+        Schedule(request, Run, () => coordination.RequestAsync(request.Operation == AgentDeviceOperation.Reboot ? "reboot" : "shutdown",
+            CancellationToken.None).GetAwaiter().GetResult());
+
+    private static AgentDeviceToolReply Schedule(AgentDeviceToolRequest request, Func<ProcessStartInfo, int> run,
+        Func<AgentRebootDecision>? authorize)
     {
         if (request.Operation is not (AgentDeviceOperation.Reboot or AgentDeviceOperation.Shutdown))
             return AgentDeviceToolReply.Result(request.RequestId, false, "Invalid power operation.");
@@ -23,6 +31,13 @@ internal static class AgentPowerControl
             };
             foreach (var argument in new[] { request.Operation == AgentDeviceOperation.Reboot ? "/r" : "/s", "/t", "30", "/d", "p:4:1", "/c", "Requested by a CloneDeploy administrator" })
                 start.ArgumentList.Add(argument);
+            if (authorize is not null)
+            {
+                var decision = authorize();
+                if (!decision.Allowed) return AgentDeviceToolReply.Result(request.RequestId, false, decision.Reason);
+                if (request.ExpiresAtUtc <= DateTimeOffset.UtcNow)
+                    return AgentDeviceToolReply.Result(request.RequestId, false, "Restart deferred: request expired during coordination.");
+            }
             var code = run(start);
             var action = request.Operation == AgentDeviceOperation.Reboot ? "Restart" : "Shutdown";
             return AgentDeviceToolReply.Result(request.RequestId, code == 0, code == 0

@@ -17,12 +17,14 @@ public sealed class AgentDeviceTools
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ServiceTransitionTimeout = TimeSpan.FromSeconds(15);
 
+    public AgentRebootCoordination? RebootCoordination { get; set; }
     private readonly SemaphoreSlim gate = new(1);
     private readonly Dictionary<Guid, AgentDeviceToolReply> completed = new();
     private readonly Func<AgentDeviceToolRequest, AgentDeviceToolReply> power;
+    private readonly bool injectedTestPower;
 
-    public AgentDeviceTools() : this(AgentPowerControl.Schedule) { }
-    internal AgentDeviceTools(Func<AgentDeviceToolRequest, AgentDeviceToolReply> power) => this.power = power;
+    public AgentDeviceTools() : this(AgentPowerControl.Schedule) { injectedTestPower = false; }
+    internal AgentDeviceTools(Func<AgentDeviceToolRequest, AgentDeviceToolReply> power) { this.power = power; injectedTestPower = true; }
 
     public async Task<AgentDeviceToolReply> ExecuteAsync(AgentDeviceToolRequest request, Guid deviceGuid)
     {
@@ -85,7 +87,9 @@ public sealed class AgentDeviceTools
             return AgentDeviceToolReply.Result(request.RequestId, false, "Invalid device tool request.");
 
         if (request.Operation is AgentDeviceOperation.Reboot or AgentDeviceOperation.Shutdown)
-            return power(request);
+            return RebootCoordination is { } coordination ? AgentPowerControl.ScheduleCoordinated(request, coordination)
+                : injectedTestPower ? power(request)
+                : AgentDeviceToolReply.Result(request.RequestId, false, "Restart deferred: coordination is unavailable.");
         if (request.Operation == AgentDeviceOperation.SystemStatus)
         {
             string[] users = [];

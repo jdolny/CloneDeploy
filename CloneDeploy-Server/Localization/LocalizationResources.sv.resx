@@ -15582,4 +15582,14 @@ Beskriv ditt problem:
   <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>En vald enhet tillhör redan en annan grupp för samordnade omstarter.</value></data>
   <data name="RebootCoordination.Failed" xml:space="preserve"><value>Det gick inte att hantera grupper för samordnade omstarter.</value></data>
   <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Delade resurser - Grupper för samordnade omstarter</value></data>
+  <data name="RebootCoordination.Active" xml:space="preserve"><value>Gruppen har en aktiv omstartsreservation. Granska återställningen innan gruppen ändras eller tas bort.</value></data>
+  <data name="RebootCoordination.ResetUnavailable" xml:space="preserve"><value>Återställning kräver att tidsgränsen passerat och att den ansvariga agenten har en aktuell samordningskontakt.</value></data>
+  <data name="RebootCoordination.Refresh" xml:space="preserve"><value>Uppdatera</value></data>
+  <data name="RebootCoordination.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="RebootCoordination.Ready" xml:space="preserve"><value>Redo</value></data>
+  <data name="RebootCoordination.Review" xml:space="preserve"><value>Återställning behöver granskas</value></data>
+  <data name="RebootCoordination.Rebooting" xml:space="preserve"><value>Startar om</value></data>
+  <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabiliseras</value></data>
+  <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Granska och återställ</value></data>
+  <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Bekräfta att {0} har återhämtat sig, att ingen omstart är schemalagd och att en annan medlem säkert kan starta om. Rensa den blockerade reservationen?</value></data>
 </root>

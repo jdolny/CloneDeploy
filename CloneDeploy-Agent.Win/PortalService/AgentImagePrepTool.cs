@@ -12,6 +12,7 @@ public sealed class AgentImagePrepTool(
     IPolicyProcess process,
     ILogger<AgentImagePrepTool> logger) : IDisposable
 {
+    public AgentRebootCoordination? RebootCoordination { get; init; }
     public AgentImagingBoot? ImagingBoot { get; init; }
     private const string Api = "api/agent/v1/admin/image-prep";
     private readonly object gate = new();
@@ -78,6 +79,9 @@ public sealed class AgentImagePrepTool(
         AgentImagePrepPlan? admitted = null;
         try
         {
+            var coordination = RebootCoordination is null ? new AgentRebootDecision(false, true, "Reboot coordination is unavailable.")
+                : await RebootCoordination.RequestAsync("image-prep", authorized.Token);
+            if (!coordination.Allowed) throw new InvalidOperationException(coordination.Reason);
             client.DefaultRequestHeaders.Add("X-CloneDeploy-ImagePrep-Uninstall", "1");
             // Replace any UI-supplied hardware with values read by the agent service.
             request = WithCurrentHardware(request);

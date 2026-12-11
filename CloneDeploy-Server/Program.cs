@@ -320,6 +320,7 @@ try
     builder.Services.AddEntraAuthentication();
     builder.Services.AddScoped<NavigationSearchService>();
     builder.Services.AddScoped<NavigationSearchQueries>();
+    builder.Services.AddScoped<RebootCoordinationRuntime>();
     builder.Services.AddScoped<RebootCoordinationService>();
     builder.Services.AddScoped<RebootCoordinationAdministration>();
     builder.Services.AddScoped<TagService>();

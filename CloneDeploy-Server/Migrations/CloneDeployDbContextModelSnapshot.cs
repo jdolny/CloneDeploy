@@ -4382,6 +4382,24 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("PrinterActions");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationAgentState", b =>
+                {
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BootId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("SeenAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("DeviceId");
+
+                    b.ToTable("RebootCoordinationAgentStates", (string)null);
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationGroup", b =>
                 {
                     b.Property<int>("Id")
@@ -4403,11 +4421,32 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired()
                         .HasColumnType("citext");
 
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("RebootingDeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RebootingDeviceName")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("RecoveryStartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("RecoveryTimeoutMinutes")
                         .HasColumnType("integer");
 
                     b.Property<bool>("RequireAllOtherMembers")
                         .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ReservationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ReservedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReservedBootId")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("Revision")
                         .IsConcurrencyToken()
@@ -7633,6 +7672,17 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired();
 
                     b.Navigation("ActionReference");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationAgentState", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
+                        .WithOne()
+                        .HasForeignKey("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationAgentState", "DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationMember", b =>

@@ -61,6 +61,9 @@ public sealed class AgentImagePrepController(AgentAdminSessions sessions, IClone
             return Unauthorized();
 
         await using var db = await factory.CreateContextAsync();
+        var deviceGuid = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (await db.Set<RebootCoordinationMember>().AnyAsync(m => m.Device.Guid == deviceGuid, ct))
+            return Conflict(new { message = "Image preparation is unavailable for members of reboot coordination groups." });
         var profile = await db.ImagePrepProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.Enabled, ct);
         if (profile is null)
             return NotFound();

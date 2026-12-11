@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CloneDeploy_Agent.Contracts;
 using CloneDeploy_Server.Backend.Common;
 using CloneDeploy_Server.Backend.Data;
@@ -55,10 +56,12 @@ public sealed class RebootCoordinationAdministration(ICloneDeployDbFactory facto
             input.RecoveryTimeoutMinutes is < 5 or > 1440 || input.RecoveryTimeoutMinutes <= input.StabilizationMinutes)
             return ServiceResult<RebootCoordinationGroup>.Fail("RebootCoordination.Validation");
         await using var db = await factory.CreateContextAsync();
-        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await RebootCoordinationRuntime.LockAsync(db);
         var entity = input.Id == 0 ? new RebootCoordinationGroup() :
             await db.Set<RebootCoordinationGroup>().Include(x => x.Members).SingleOrDefaultAsync(x => x.Id == input.Id);
         if (entity is null) return ServiceResult<RebootCoordinationGroup>.Fail("Common.NotFound", input.Id);
+        if (entity.ReservationId != null) return ServiceResult<RebootCoordinationGroup>.Fail("RebootCoordination.Active");
         if (input.Id != 0 && entity.Revision != input.Revision)
             return ServiceResult<RebootCoordinationGroup>.Fail("RebootCoordination.Conflict");
         var eligible = await db.Devices.CountAsync(d => ids.Contains(d.Id) && d.ArchivedAtUtc == null &&
@@ -93,10 +96,39 @@ public sealed class RebootCoordinationAdministration(ICloneDeployDbFactory facto
             return ServiceResult.Fail("SharedResource.Forbidden");
         var selected = ids.Distinct().ToArray();
         await using var db = await factory.CreateContextAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await RebootCoordinationRuntime.LockAsync(db);
         var entities = await db.Set<RebootCoordinationGroup>().Where(x => selected.Contains(x.Id)).ToListAsync();
         if (entities.Count != selected.Length) return ServiceResult.Fail("RebootCoordination.Conflict");
+        if (entities.Any(x => x.ReservationId != null)) return ServiceResult.Fail("RebootCoordination.Active");
         db.RemoveRange(entities);
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return ServiceResult.Ok();
     }
+    public async Task<ServiceResult> ResetAsync(int id, Guid revision)
+    {
+        if (!await access.AllowedAsync(Constants.Permissions.RebootCoordinationEdit))
+            return ServiceResult.Fail("SharedResource.Forbidden");
+        await using var db = await factory.CreateContextAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await RebootCoordinationRuntime.LockAsync(db);
+        var group = await db.Set<RebootCoordinationGroup>().SingleOrDefaultAsync(x => x.Id == id);
+        if (group is null || group.Revision != revision) return ServiceResult.Fail("RebootCoordination.Conflict");
+        var now = DateTime.UtcNow;
+        var owner = await db.Set<RebootCoordinationAgentState>().SingleOrDefaultAsync(x => x.DeviceId == group.RebootingDeviceId);
+        if (!RebootCoordinationRuntime.TimedOut(group, now) || owner is null || owner.SeenAtUtc < now.AddSeconds(-90))
+            return ServiceResult.Fail("RebootCoordination.ResetUnavailable");
+        var user = await access.CurrentUserAsync();
+        db.AuditLogs.Add(new AuditLog { AppUserId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!),
+            UserName = user.Identity?.Name ?? "", ObjectType = nameof(RebootCoordinationGroup),
+            ObjectId = group.Id, ObjectName = group.Name, AuditType = AuditType.Update,
+            ObjectJson = System.Text.Json.JsonSerializer.Serialize(new { Operation = "ReviewRebootRecovery",
+                group.ReservationId, group.RebootingDeviceId, group.ReservedBootId, CurrentBootId = owner.BootId }) });
+        RebootCoordinationRuntime.Clear(group);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return ServiceResult.Ok();
+    }
+
 }

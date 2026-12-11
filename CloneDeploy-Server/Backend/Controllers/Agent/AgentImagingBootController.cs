@@ -28,6 +28,9 @@ public sealed class AgentImagingBootController(ICloneDeployDbFactory factory, Wi
     public async Task<IActionResult> Plan(Guid id, CancellationToken ct)
     {
         await using var db = await factory.CreateContextAsync();
+        if (await db.Set<RebootCoordinationMember>().AnyAsync(m => m.DeviceId == DeviceId, ct) &&
+            !await db.Set<RebootCoordinationAgentState>().AnyAsync(a => a.DeviceId == DeviceId && a.SeenAtUtc >= DateTime.UtcNow.AddSeconds(-90), ct))
+            return Conflict(new { message = "Imaging deferred: waiting for a coordination heartbeat." });
         var json = await Pending(db, DeviceId, id).Select(d => d.AgentBootPlanJson).SingleOrDefaultAsync(ct);
         return json is null ? NotFound() : Content(json, "application/json");
     }

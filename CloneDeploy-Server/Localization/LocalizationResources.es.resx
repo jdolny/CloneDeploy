@@ -15582,4 +15582,14 @@ Por favor, describa su problema:
   <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Un dispositivo seleccionado ya pertenece a otro grupo de coordinación de reinicios.</value></data>
   <data name="RebootCoordination.Failed" xml:space="preserve"><value>No se pueden administrar los grupos de coordinación de reinicios.</value></data>
   <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Recursos compartidos - Grupos de coordinación de reinicios</value></data>
+  <data name="RebootCoordination.Active" xml:space="preserve"><value>Este grupo tiene una reserva de reinicio activa. Revise la recuperación antes de modificarlo o eliminarlo.</value></data>
+  <data name="RebootCoordination.ResetUnavailable" xml:space="preserve"><value>Solo se puede restablecer tras el tiempo límite y con un contacto de coordinación reciente del agente propietario.</value></data>
+  <data name="RebootCoordination.Refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="RebootCoordination.Status" xml:space="preserve"><value>Estado</value></data>
+  <data name="RebootCoordination.Ready" xml:space="preserve"><value>Listo</value></data>
+  <data name="RebootCoordination.Review" xml:space="preserve"><value>Revisar recuperación</value></data>
+  <data name="RebootCoordination.Rebooting" xml:space="preserve"><value>Reiniciando</value></data>
+  <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Estabilizando</value></data>
+  <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Revisar y restablecer</value></data>
+  <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Confirme que {0} se ha recuperado, no tiene un reinicio pendiente y es seguro reiniciar otro miembro. ¿Borrar la reserva detenida?</value></data>
 </root>

@@ -15582,4 +15582,14 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Ein ausgewähltes Gerät gehört bereits zu einer anderen Neustart-Koordinierungsgruppe.</value></data>
   <data name="RebootCoordination.Failed" xml:space="preserve"><value>Neustart-Koordinierungsgruppen können nicht verwaltet werden.</value></data>
   <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Gemeinsame Ressourcen - Neustart-Koordinierungsgruppen</value></data>
+  <data name="RebootCoordination.Active" xml:space="preserve"><value>Diese Gruppe hat eine aktive Neustartreservierung. Prüfen Sie die Wiederherstellung vor Änderungen oder dem Löschen.</value></data>
+  <data name="RebootCoordination.ResetUnavailable" xml:space="preserve"><value>Eine Rücksetzung ist erst nach dem Zeitlimit und bei aktueller Koordinierungsmeldung des zuständigen Agents möglich.</value></data>
+  <data name="RebootCoordination.Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="RebootCoordination.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="RebootCoordination.Ready" xml:space="preserve"><value>Bereit</value></data>
+  <data name="RebootCoordination.Review" xml:space="preserve"><value>Wiederherstellung prüfen</value></data>
+  <data name="RebootCoordination.Rebooting" xml:space="preserve"><value>Neustart läuft</value></data>
+  <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabilisierung läuft</value></data>
+  <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Prüfen und zurücksetzen</value></data>
+  <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Bestätigen Sie, dass {0} wiederhergestellt ist, kein Neustart mehr geplant ist und ein anderes Gruppenmitglied sicher neu starten kann. Ausstehende Reservierung löschen?</value></data>
 </root>

@@ -32,6 +32,7 @@ public sealed class AgentPolicyRunner(
 
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
 
+    public AgentRebootCoordination? RebootCoordination { get; init; }
     private bool recovered;
     private bool rebootScheduled;
     private readonly ConditionalPolicyReboot conditionalReboot = new(options.StateDirectory);
@@ -161,6 +162,8 @@ public sealed class AgentPolicyRunner(
                 var reboot = false;
                 var rebootIfNoLogins = false;
                 var conditionalReboots = new List<AgentPolicyContent>();
+                var completedRuns = new List<PolicyRunEntry>();
+                var rebootPolicies = new List<AgentPolicyContent>();
                 var batchFailed = false;
                 foreach (var (snapshot, policy) in policies)
                 {
@@ -306,7 +309,13 @@ public sealed class AgentPolicyRunner(
                         login!.Result = result;
 
                     logger.LogInformation($"Policy {policy.Guid}: finished with result {result}");
-                    await ReportAsync(client, deviceGuid, ct);
+                    if (result == (int)PolicyRunResult.Success &&
+                        policy.Settings.Number("ExecutionType") == (int)PolicyExecutionType.Install &&
+                        policy.Settings.Number("CompletedAction") != (int)PolicyCompletedAction.DoNothing)
+                    {
+                        completedRuns.Add(run);
+                        rebootPolicies.Add(policy);
+                    }
 
                     if (result == (int)PolicyRunResult.Success
                         && policy.Settings.Number("ExecutionType") == (int)PolicyExecutionType.Install)
@@ -355,18 +364,44 @@ public sealed class AgentPolicyRunner(
                 }
                 if (restart)
                 {
-                    var result = await process.RunAsync(
-                        new ProcessStartInfo(
-                            PolicyActionRunner.WindowsTool("shutdown.exe"),
-                            "/r /t 60 /c \"CloneDeploy policy requires a restart.\""),
-                        1,
-                        ct);
-
-                    if (result.ExitCode != 0)
-                        logger.LogError($"Policy restart could not be scheduled; exit code {result.ExitCode}");
-                    else
-                        rebootScheduled = true;
+                    var coordinationStarted = Stopwatch.GetTimestamp();
+                    var decision = !rebootPolicies.Any(CanRebootNow)
+                        ? new AgentRebootDecision(false, true, "Restart deferred: the policy window or logged-in user requirement no longer permits a reboot.")
+                        : RebootCoordination is null ? new(false, true, "Restart deferred: coordination is unavailable.")
+                        : await RebootCoordination.RequestAsync("reboot", ct);
+                    var reason = decision.Reason;
+                    if (decision.Allowed)
+                    {
+                        if (!rebootPolicies.Any(CanRebootNow) || Stopwatch.GetElapsedTime(coordinationStarted) > TimeSpan.FromSeconds(10))
+                            reason = "Restart deferred: coordination approval expired or policy reboot requirements changed.";
+                        else
+                        {
+                            try
+                            {
+                                var result = await process.RunAsync(
+                                    new ProcessStartInfo(PolicyActionRunner.WindowsTool("shutdown.exe"),
+                                        "/r /t 60 /c \"CloneDeploy policy requires a restart.\""), 1, ct);
+                                rebootScheduled = result.ExitCode == 0;
+                                reason = rebootScheduled ? "Restart scheduled in 60 seconds; coordination checks passed."
+                                    : $"Restart deferred: Windows rejected the reboot request (code {result.ExitCode}). Review group recovery before retrying.";
+                            }
+                            catch (Exception ex)
+                            {
+                                reason = $"Restart outcome uncertain ({ex.GetType().Name}). Review the device and group recovery before retrying.";
+                                // Do not attempt a second reboot in this process after an uncertain OS command.
+                                rebootScheduled = true;
+                            }
+                        }
+                    }
+                    logger.LogInformation("{Reason}", reason);
+                    foreach (var finished in completedRuns)
+                    {
+                        var detail = reason + Environment.NewLine + finished.Detail;
+                        journal.Save(finished with { Detail = detail[..Math.Min(detail.Length, MaximumSummaryLength)], Reported = false });
+                    }
                 }
+                await ReportAsync(client, deviceGuid, ct);
+
             }
             finally
             {
@@ -377,6 +412,23 @@ public sealed class AgentPolicyRunner(
         {
             gate.Release();
         }
+    }
+
+    private bool CanRebootNow(AgentPolicyContent policy)
+    {
+        try
+        {
+            var mode = (PolicyCompletedAction)policy.Settings.Number("CompletedAction");
+            if (mode is PolicyCompletedAction.RebootIfRequired or PolicyCompletedAction.RebootIfRequiredAndNoLogins)
+                return conditionalReboot.Evaluate(policy).Reboot;
+            var now = DateTime.Now;
+            var window = PolicyStartWindow.Read(policy.Settings);
+            if (window is not null ? window.OpeningDate(now) is null : !PolicySelection.WithinWindow(policy.StartWindow, policy.EndWindow, now))
+                return false;
+            return mode == PolicyCompletedAction.Reboot ||
+                mode == PolicyCompletedAction.RebootIfNoLogins && !WindowsLoggedInUsers.HasLoggedOnUsers();
+        }
+        catch { return false; }
     }
 
     private async Task ReportAsync(HttpClient client, Guid deviceGuid, CancellationToken ct)

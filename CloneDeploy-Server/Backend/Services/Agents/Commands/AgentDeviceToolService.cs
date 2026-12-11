@@ -46,6 +46,15 @@ public sealed class AgentDeviceToolService(ICloneDeployDbFactory factory, AgentC
         await using var db = await factory.CreateContextAsync();
         var device = await db.Devices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == deviceId && x.ArchivedAtUtc == null, ct);
         if (device is null) return Failure("The device is unavailable.");
+        if (operation is AgentDeviceOperation.Reboot or AgentDeviceOperation.Shutdown &&
+            await db.Set<RebootCoordinationMember>().AnyAsync(x => x.DeviceId == deviceId, ct))
+        {
+            if (operation == AgentDeviceOperation.Shutdown)
+                return Failure("Shutdown deferred: device belongs to a reboot coordination group.");
+            var cutoff = clock.GetUtcNow().UtcDateTime.AddSeconds(-90);
+            if (!await db.Set<RebootCoordinationAgentState>().AnyAsync(x => x.DeviceId == deviceId && x.SeenAtUtc >= cutoff, ct))
+                return Failure("Restart deferred: waiting for a coordination heartbeat.");
+        }
         var request = new AgentDeviceToolRequest(id, device.Guid, clock.GetUtcNow().AddSeconds(45), operation, offset,
             serviceName, processId, processStartedUtcTicks);
         AuditLog? audit = null;

@@ -35,6 +35,7 @@ public sealed class AgentRealtimeClient(
 
     private HubConnection? connection;
     private readonly AgentDeviceTools deviceTools = new();
+    public AgentRebootCoordination? RebootCoordination { set => deviceTools.RebootCoordination = value; }
     private readonly AgentWakeRelay wakeRelay = new();
     private readonly AgentRemoteDesktop remoteDesktop = new(options, identity, logger);
     public AgentRemoteConsent RemoteConsent => remoteDesktop.Consent;

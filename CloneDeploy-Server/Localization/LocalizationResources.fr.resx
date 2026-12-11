@@ -15582,4 +15582,14 @@ Veuillez décrire votre problème:
   <data name="RebootCoordination.MemberInUse" xml:space="preserve"><value>Un appareil sélectionné appartient déjà à un autre groupe de coordination des redémarrages.</value></data>
   <data name="RebootCoordination.Failed" xml:space="preserve"><value>Impossible de gérer les groupes de coordination des redémarrages.</value></data>
   <data name="RebootCoordination.PermissionCategory" xml:space="preserve"><value>Ressources partagées - Groupes de coordination des redémarrages</value></data>
+  <data name="RebootCoordination.Active" xml:space="preserve"><value>Ce groupe a une réservation de redémarrage active. Vérifiez la récupération avant de le modifier ou de le supprimer.</value></data>
+  <data name="RebootCoordination.ResetUnavailable" xml:space="preserve"><value>La réinitialisation exige un délai dépassé et un contact de coordination récent de l’agent concerné.</value></data>
+  <data name="RebootCoordination.Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="RebootCoordination.Status" xml:space="preserve"><value>État</value></data>
+  <data name="RebootCoordination.Ready" xml:space="preserve"><value>Prêt</value></data>
+  <data name="RebootCoordination.Review" xml:space="preserve"><value>Récupération à vérifier</value></data>
+  <data name="RebootCoordination.Rebooting" xml:space="preserve"><value>Redémarrage</value></data>
+  <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabilisation</value></data>
+  <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Vérifier et réinitialiser</value></data>
+  <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Confirmez que {0} a récupéré, qu’aucun redémarrage n’est encore programmé et qu’un autre membre peut redémarrer sans risque. Effacer la réservation bloquée ?</value></data>
 </root>

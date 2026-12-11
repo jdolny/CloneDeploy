@@ -71,3 +71,10 @@ Commits run behavior and advanced options.
 ## Permissions
 
 Access requires Policy View permission.
+
+
+## Reboot coordination
+
+For devices in a [Reboot Coordination Group](../shared-resources/reboot-coordination-groups.md), every policy reboot mode also requires a server reservation. Other members must meet the group’s availability requirement, and only one member can reboot at a time. The agent checks Windows Update activity, the policy window and applicable logged-in-user restrictions immediately before rebooting.
+
+If coordination is denied or unavailable, the policy remains successful and records that its reboot was deferred, subject to the policy’s reporting settings. There is no background retry queue. A later eligible policy execution checks again; a policy configured to run only once is not automatically rerun. For repeated checks, use a recurring reboot-only policy during the desired maintenance window.
