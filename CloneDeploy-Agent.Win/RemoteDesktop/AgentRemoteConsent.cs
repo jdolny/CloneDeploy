@@ -32,6 +32,16 @@ public sealed class AgentRemoteConsent
         }
     }
     public void Activate(Guid id) { lock (gate) { if (current?.Id == id) current.Active = true; } }
+    internal void BindInitialLogon(Guid id, string key)
+    {
+        lock (gate)
+        {
+            if (current?.Id != id || current.Key.Length != 0 || key.Length == 0)
+                throw new InvalidOperationException("Remote access cannot bind to this Windows logon.");
+            current.Key = key;
+            current.LastUi = DateTimeOffset.UtcNow;
+        }
+    }
     public bool UiAvailable(Guid id) { lock (gate) return current?.Id == id && (!current.Active || DateTimeOffset.UtcNow - current.LastUi < TimeSpan.FromSeconds(30)); }
     public void End(Guid id) { lock (gate) { if (current?.Id == id) { current.Decision.TrySetResult(false); current = null; } } }
     public RemoteConsentStatus Handle(int session, string key, RemoteConsentInput input)

@@ -78,6 +78,8 @@ public sealed class AgentRemoteDesktop(AgentOptions options, AgentIdentity ident
             var key = ReadSessionKey(selected);
             var loggedIn = SessionList().Any(x => !string.IsNullOrEmpty(x.UserName));
             var prompt = request.AccessMode == RemoteAccessMode.RequireApproval || request.AccessMode == RemoteAccessMode.ApprovalWhenLoggedIn && loggedIn;
+            var allowInitialLogon = !prompt && !loggedIn && key.Length == 0;
+            var identityGate = new object();
             if (prompt && key.Length == 0) throw new InvalidOperationException("Approval is required, but no user can approve in the selected session.");
             var expiry = DateTimeOffset.UtcNow.AddSeconds(60);
             if (request.ExpiresAtUtc < expiry) expiry = request.ExpiresAtUtc;
@@ -93,12 +95,28 @@ public sealed class AgentRemoteDesktop(AgentOptions options, AgentIdentity ident
 
             void CheckIdentity()
             {
-                var sessions = SessionList();
-                var now = sessions.SingleOrDefault(x => x.Id == selected.Id);
-                if (now is null || !now.Available || ReadSessionKey(now) != key ||
-                    prompt && !Consent.UiAvailable(request.SessionId) ||
-                    request.AccessMode == RemoteAccessMode.ApprovalWhenLoggedIn && !loggedIn && sessions.Any(x => !string.IsNullOrEmpty(x.UserName)))
-                    throw new InvalidOperationException("The Windows logon changed. Request access again.");
+                lock (identityGate)
+                {
+                    var sessions = SessionList();
+                    var now = sessions.SingleOrDefault(x => x.Id == selected.Id);
+                    if (now is null || !now.Available)
+                        throw new InvalidOperationException("The Windows logon changed. Request access again.");
+                    var currentKey = ReadSessionKey(now);
+                    // Only the first logon in the originally selected session may inherit
+                    // an unattended connection. Never carry this grant across reconnects.
+                    if (allowInitialLogon && currentKey.Length > 0 &&
+                        !sessions.Any(x => x.Id != selected.Id && !string.IsNullOrEmpty(x.UserName)))
+                    {
+                        Consent.BindInitialLogon(request.SessionId, currentKey);
+                        key = currentKey;
+                        loggedIn = true;
+                        allowInitialLogon = false;
+                    }
+                    if (currentKey != key ||
+                        prompt && !Consent.UiAvailable(request.SessionId) ||
+                        request.AccessMode == RemoteAccessMode.ApprovalWhenLoggedIn && !loggedIn && sessions.Any(x => !string.IsNullOrEmpty(x.UserName)))
+                        throw new InvalidOperationException("The Windows logon changed. Request access again.");
+                }
             }
             async Task MonitorAsync()
             {

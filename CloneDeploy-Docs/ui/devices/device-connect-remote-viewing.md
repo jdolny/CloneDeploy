@@ -16,6 +16,8 @@ Reloads available sessions while disconnected.
 
 Requests access to the selected session using the effective consent rule shown in the connection panel. When approval is required, the user receives a prompt naming the requester; viewing starts only after acceptance. An unanswered request expires after 60 seconds. macOS also requires the appropriate screen-recording and input permissions.
 
+On Windows, a connection allowed at the sign-in screen while nobody is logged in can continue through the first login in that same session. Later logouts or user switches end the connection. New connections still require any approval specified by the effective rule.
+
 **Cancel request / Disconnect**
 
 Cancels a pending request or ends the active session. The user can also end sharing from the Endpoint Portal. Sharing can end when the selected session logs off or disconnects, or when the agent loses contact with the portal. Reconnect and obtain any required approval before continuing.
