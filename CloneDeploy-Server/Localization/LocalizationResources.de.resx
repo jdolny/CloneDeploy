@@ -15517,4 +15517,10 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Web-MFA erforderlich (Entra)</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Server mit fehlenden genehmigten Updates</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Windows Server-Geräte, die ein nicht installiertes, sichtbares Update in seiner genehmigten aktuellen Revision melden.</value></data>
+  <data name="Ui.ServerLogViewer.Title" xml:space="preserve"><value>Protokollanzeige</value></data>
+  <data name="Ui.ServerLogViewer.Scope" xml:space="preserve"><value>Aktuelle Protokolle dieses Serverprozesses. Protokolle früherer Ausführungen und ältere Einträge bleiben in den Protokolldateien des Servers erhalten.</value></data>
+  <data name="Ui.ServerLogViewer.AdminRequired" xml:space="preserve"><value>Zum Anzeigen der Serverprotokolle sind Administratorrechte erforderlich.</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>Benutzer</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Computer</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Beide</value></data>
 </root>

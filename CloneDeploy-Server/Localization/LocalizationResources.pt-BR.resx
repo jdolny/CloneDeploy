@@ -15517,4 +15517,10 @@ Por favor, descreva seu problema:
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exigir MFA na Web (Entra)</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Servidores com atualizações aprovadas ausentes</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Dispositivos Windows Server que relatam uma atualização visível não instalada na revisão atual aprovada.</value></data>
+  <data name="Ui.ServerLogViewer.Title" xml:space="preserve"><value>Visualizador de logs</value></data>
+  <data name="Ui.ServerLogViewer.Scope" xml:space="preserve"><value>Logs recentes deste processo do servidor. Os logs de execuções anteriores e as entradas mais antigas permanecem nos arquivos de log do servidor.</value></data>
+  <data name="Ui.ServerLogViewer.AdminRequired" xml:space="preserve"><value>É necessário ter permissões de administrador para visualizar os logs do servidor.</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>Usuário</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Computador</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Ambos</value></data>
 </root>

@@ -1,5 +1,12 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Administration/ServerSettings/ServerAdministrationPage.razor",
+    "tab": "@Loc[LocKeys.Ui.ServerLogViewer.Title]",
+    "title": "Log Viewer",
+    "href": "ui/administration/server-log-viewer.html",
+    "label": "Log Viewer"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Administration/AgentSettings/AgentAdministrationPage.razor",
     "tab": "@Loc[LocKeys.Ui.AgentAdministrationPage.Features]",
     "title": "Features",

@@ -647,6 +647,8 @@
           href: ui/shared-resources/directory-ous.md
       - name: "Email"
         href: ui/administration/email-notifications.md
+      - name: "Log Viewer"
+        href: ui/administration/server-log-viewer.md
       - name: "Managed Credentials"
         href: ui/shared-resources/credentials.md
       - name: "Microsoft Entra"

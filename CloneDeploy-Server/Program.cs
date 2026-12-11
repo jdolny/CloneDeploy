@@ -115,6 +115,9 @@ try
         builder.Configuration, dataProtection,
         required: OperatingSystem.IsWindows() && !string.IsNullOrWhiteSpace(installationData));
     
+    builder.Services.AddSingleton<ServerLogBuffer>();
+    builder.Services.AddSingleton<Serilog.Core.ILogEventSink>(services => services.GetRequiredService<ServerLogBuffer>());
+    builder.Services.AddScoped<ServerLogViewerService>();
     builder.Host.UseSerilog((context, services, configuration) => configuration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)

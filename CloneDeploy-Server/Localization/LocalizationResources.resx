@@ -5819,4 +5819,10 @@ Please describe your issue:
   <data name="Ui.WindowsUpdateAutoApprovalRuleDialog.UnspecifiedSeverityHelp" xml:space="preserve"><value>Unspecified includes missing or unrecognized severity; selected classifications still apply. Leave severity empty to allow any severity.</value></data>
   <data name="Ui.PolicyExecution.RebootIfRequired" xml:space="preserve"><value>Reboot if required</value></data>
   <data name="Ui.PolicyExecution.RebootIfRequiredAndNoLogins" xml:space="preserve"><value>Reboot if required and no users logged in</value></data>
+  <data name="Ui.ServerLogViewer.Title" xml:space="preserve"><value>Log Viewer</value></data>
+  <data name="Ui.ServerLogViewer.Scope" xml:space="preserve"><value>Recent logs from this server process. Previous runs and older entries remain in the server log files.</value></data>
+  <data name="Ui.ServerLogViewer.AdminRequired" xml:space="preserve"><value>Administrator access is required to view server logs.</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>User</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Machine</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Both</value></data>
 </root>

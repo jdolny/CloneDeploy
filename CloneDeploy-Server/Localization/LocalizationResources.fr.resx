@@ -15517,4 +15517,10 @@ Veuillez décrire votre problème:
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Exiger la MFA web (Entra)</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Serveurs avec des mises à jour approuvées manquantes</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Appareils Windows Server signalant une mise à jour visible non installée dans sa révision actuelle approuvée.</value></data>
+  <data name="Ui.ServerLogViewer.Title" xml:space="preserve"><value>Visionneuse de journaux</value></data>
+  <data name="Ui.ServerLogViewer.Scope" xml:space="preserve"><value>Journaux récents de ce processus serveur. Les journaux des exécutions précédentes et les entrées plus anciennes restent dans les fichiers journaux du serveur.</value></data>
+  <data name="Ui.ServerLogViewer.AdminRequired" xml:space="preserve"><value>Des droits d’administrateur sont nécessaires pour consulter les journaux du serveur.</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>Utilisateur</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Machine</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Les deux</value></data>
 </root>

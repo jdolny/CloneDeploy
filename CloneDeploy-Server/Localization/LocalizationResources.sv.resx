@@ -15517,4 +15517,10 @@ Beskriv ditt problem:
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Kräv webb-MFA (Entra)</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing" xml:space="preserve"><value>Servrar som saknar godkända uppdateringar</value></data>
   <data name="Dashboard.Fleet.updates-servers-missing.Hint" xml:space="preserve"><value>Windows Server-enheter som rapporterar en synlig, ej installerad uppdatering i dess godkända aktuella revision.</value></data>
+  <data name="Ui.ServerLogViewer.Title" xml:space="preserve"><value>Loggvisare</value></data>
+  <data name="Ui.ServerLogViewer.Scope" xml:space="preserve"><value>Senaste loggarna från den här serverprocessen. Loggar från tidigare körningar och äldre poster finns kvar i serverns loggfiler.</value></data>
+  <data name="Ui.ServerLogViewer.AdminRequired" xml:space="preserve"><value>Administratörsbehörighet krävs för att visa serverloggarna.</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeUser" xml:space="preserve"><value>Användare</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeMachine" xml:space="preserve"><value>Dator</value></data>
+  <data name="Ui.WinGetPackageDialog.ScopeBoth" xml:space="preserve"><value>Båda</value></data>
 </root>
