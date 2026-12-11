@@ -20,6 +20,7 @@ public class DashboardSnapshotDto
     public int OverdueCount { get; set; }
     public int PendingApprovals { get; set; }
     public int FailedCount { get; set; }
+    public List<DashboardServerHealthDto> ServerHealth { get; set; } = [];
     public List<DashboardCertificateDto> Certificates { get; set; } = [];
     public DashboardFleetDto? Fleet { get; set; }
     public List<DashboardAttentionDto> Attention { get; set; } = [];

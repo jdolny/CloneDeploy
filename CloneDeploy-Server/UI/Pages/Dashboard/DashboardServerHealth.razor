@@ -1,0 +1,92 @@
+@using CloneDeploy_Server.UI.Pages.Devices.Devices.Shared
+<MudItem xs="12">
+    <MudPaper Elevation="2" Class="pa-4">
+        <MudText Typo="Typo.h6">@Loc["Dashboard.Health.Title"]</MudText>
+        <MudText Typo="Typo.caption" Class="d-block mb-3">@Loc["Dashboard.Health.Scope", Servers.Count]</MudText>
+        <MudGrid Spacing="2">
+            @foreach (var bucket in Buckets)
+            {
+                <MudItem xs="12" sm="6" md="4" lg="2">
+                    <button type="button" class="health-metric @(_selected == bucket ? "selected" : "")"
+                            aria-expanded="@(_selected == bucket)" @onclick="@(() => Select(bucket))">
+                        <span>@Loc[$"Dashboard.Health.{bucket}"]</span>
+                        <strong>@Servers.Count(x => Status(x, bucket) == true).ToString("N0")</strong>
+                        <small>@Loc[$"Dashboard.Health.{bucket}.Hint"]</small>
+                        @if (Servers.Count(x => Status(x, bucket) == null) is var unknown && unknown > 0)
+                        {
+                            <small>@Loc["Dashboard.Health.UnknownCount", unknown]</small>
+                        }
+                    </button>
+                </MudItem>
+            }
+        </MudGrid>
+        @if (_selected is not null)
+        {
+            <div class="mt-4">
+                <MudText Typo="Typo.caption">@Loc["Dashboard.Health.DetailHint"]</MudText>
+                <DeviceInventoryTable TItem="DashboardServerHealthDto" Title="@Loc[$"Dashboard.Health.{_selected}"]"
+                                      Items="SelectedServers" SearchText="@(x => $"{x.Name} {Details(x)}")">
+                    <Columns>
+                        <TemplateColumn T="DashboardServerHealthDto" Title="@Loc[LocKeys.Common.Name]">
+                            <CellTemplate><MudLink Href="@($"/devices/manage/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn T="DashboardServerHealthDto" Title="@Loc["Dashboard.Health.Details"]">
+                            <CellTemplate>
+                                @if (Status(context.Item, _selected) is null)
+                                {
+                                    <MudText Typo="Typo.body2">@Loc[LocKeys.Common.Unknown]</MudText>
+                                }
+                                @Details(context.Item)
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn T="DashboardServerHealthDto" Title="@Loc[LocKeys.Dashboard.LastCheckin]">
+                            <CellTemplate>@Date(context.Item.LastCheckin)</CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn T="DashboardServerHealthDto" Title="@Loc["Dashboard.Certificates.LastInventory"]">
+                            <CellTemplate>@Date(context.Item.LastInventory)</CellTemplate>
+                        </TemplateColumn>
+                        @if (_selected is "updates" or "reboot")
+                        {
+                            <TemplateColumn T="DashboardServerHealthDto" Title="@Loc[LocKeys.Dashboard.Fleet.LastScan]">
+                                <CellTemplate>@Date(context.Item.LastUpdateInventory)</CellTemplate>
+                            </TemplateColumn>
+                        }
+                    </Columns>
+                </DeviceInventoryTable>
+            </div>
+        }
+    </MudPaper>
+</MudItem>
+
+@code {
+    [Parameter] public List<DashboardServerHealthDto> Servers { get; set; } = [];
+    [Parameter] public List<DashboardCertificateDto> Certificates { get; set; } = [];
+    [Parameter] public DateTime AsOf { get; set; }
+    [Parameter] public bool CanViewUpdates { get; set; }
+    private string? _selected;
+    private IEnumerable<string> Buckets => new[] { "disk", "reboot", "updates", "certificates", "checkin", "inventory" }
+        .Where(x => x != "updates" || CanViewUpdates);
+    private IEnumerable<DashboardServerHealthDto> SelectedServers =>
+        Servers.Where(x => Status(x, _selected!) != false);
+    private void Select(string bucket) => _selected = _selected == bucket ? null : bucket;
+    private int CertificateCount(int id) => Certificates.Count(x => x.ExpiresUtc > AsOf && x.Servers.Any(s => s.Id == id));
+    private bool? Status(DashboardServerHealthDto server, string bucket) => bucket switch
+    {
+        "disk" => server.InventoryStale(AsOf) || server.VolumeCount == 0 ? null : server.LowVolumes.Count > 0,
+        "reboot" => server.UpdatesUnknown(AsOf) ? null : server.RebootRequired,
+        "updates" => server.UpdatesUnknown(AsOf) || server.MissingUpdates is null ? null : server.MissingUpdates > 0,
+        "certificates" => server.InventoryStale(AsOf) ? null : CertificateCount(server.Id) > 0,
+        "checkin" => server.LastCheckin is null || server.LastCheckin < AsOf.AddHours(-24),
+        "inventory" => server.InventoryStale(AsOf),
+        _ => null
+    };
+    private string Details(DashboardServerHealthDto server) => _selected switch
+    {
+        "disk" => string.Join("; ", server.LowVolumes.Select(v => Loc["Dashboard.Health.Volume", v.Drive, v.FreeGB, v.FreePercent].Value)),
+        "updates" => server.MissingUpdates is { } count ? Loc["Dashboard.Health.UpdateCount", count].Value : "",
+        "certificates" => Loc["Dashboard.Health.CertificateCount", CertificateCount(server.Id)].Value,
+        "reboot" => server.RebootRequired is { } reboot ? Loc[reboot ? LocKeys.Common.Yes : LocKeys.Common.No].Value : "",
+        _ => Loc[$"Dashboard.Health.{_selected}.Hint"].Value
+    };
+    private string Date(DateTime? value) => value?.ToLocalTime().ToString("g") ?? Loc[LocKeys.Dashboard.Never].Value;
+}

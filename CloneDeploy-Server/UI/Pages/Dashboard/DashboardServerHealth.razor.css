@@ -1,0 +1,5 @@
+.health-metric { width:100%; height:100%; display:flex; flex-direction:column; gap:6px; padding:14px; border:1px solid var(--mud-palette-lines-default); border-radius:var(--mud-default-borderradius); background:transparent; color:var(--mud-palette-text-primary); text-align:start; font:inherit; cursor:pointer; }
+.health-metric strong { font-size:1.8rem; }
+.health-metric small { color:var(--mud-palette-text-secondary); }
+.health-metric:hover, .health-metric.selected { border-color:var(--mud-palette-primary); }
+.health-metric:focus-visible { outline:2px solid var(--mud-palette-primary); outline-offset:2px; }

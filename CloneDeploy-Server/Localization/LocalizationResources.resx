@@ -5839,4 +5839,24 @@ Please describe your issue:
   <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Days remaining</value></data>
   <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Servers</value></data>
   <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Last inventory</value></data>
+  <data name="Dashboard.Health.Title" xml:space="preserve"><value>Managed Server Health</value></data>
+  <data name="Dashboard.Health.Scope" xml:space="preserve"><value>{0} managed Windows servers. Based on latest reported inventory and agent check-ins.</value></data>
+  <data name="Dashboard.Health.disk" xml:space="preserve"><value>Low disk space</value></data>
+  <data name="Dashboard.Health.disk.Hint" xml:space="preserve"><value>Fixed volumes with less than 10% free.</value></data>
+  <data name="Dashboard.Health.reboot" xml:space="preserve"><value>Reboot required</value></data>
+  <data name="Dashboard.Health.reboot.Hint" xml:space="preserve"><value>Reported by Windows Update inventory.</value></data>
+  <data name="Dashboard.Health.updates" xml:space="preserve"><value>Missing approved updates</value></data>
+  <data name="Dashboard.Health.updates.Hint" xml:space="preserve"><value>Uninstalled, visible updates at their approved current revision.</value></data>
+  <data name="Dashboard.Health.certificates" xml:space="preserve"><value>Expiring certificates</value></data>
+  <data name="Dashboard.Health.certificates.Hint" xml:space="preserve"><value>Personal-store certificates expiring within 30 days.</value></data>
+  <data name="Dashboard.Health.checkin" xml:space="preserve"><value>Overdue check-ins</value></data>
+  <data name="Dashboard.Health.checkin.Hint" xml:space="preserve"><value>No check-in within 24 hours, or never checked in.</value></data>
+  <data name="Dashboard.Health.inventory" xml:space="preserve"><value>Stale inventory</value></data>
+  <data name="Dashboard.Health.inventory.Hint" xml:space="preserve"><value>Inventory older than 7 days or missing.</value></data>
+  <data name="Dashboard.Health.UnknownCount" xml:space="preserve"><value>{0} unknown</value></data>
+  <data name="Dashboard.Health.DetailHint" xml:space="preserve"><value>Affected and unknown servers are shown. Details are last reported values; unknown is not a healthy result. Select the indicator again to collapse.</value></data>
+  <data name="Dashboard.Health.Details" xml:space="preserve"><value>Last reported details</value></data>
+  <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB free ({2}%)</value></data>
+  <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} missing approved updates</value></data>
+  <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certificates expiring within 30 days</value></data>
 </root>

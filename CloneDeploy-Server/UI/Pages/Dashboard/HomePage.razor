@@ -23,6 +23,11 @@
         <MudPaper Elevation="2" Class="pa-6"><MudText>@Loc[LocKeys.Dashboard.NoAccess]</MudText></MudPaper>
     }
     <MudGrid Spacing="3">
+        @if (_data.CanViewDevices)
+        {
+            <DashboardServerHealth Servers="_data.ServerHealth" Certificates="_data.Certificates"
+                                   AsOf="_data.AsOfUtc" CanViewUpdates="_data.CanViewUpdates" />
+        }
             @if (_data.Fleet is { } fleet)
             {
                 <DashboardFleet Summary="fleet" AsOf="_data.AsOfUtc" ShowAgents="_data.CanViewDevices" ShowUpdates="_data.CanViewUpdates" IsAdmin="_data.IsAdmin" />

@@ -15537,4 +15537,24 @@ Por favor, describa su problema:
   <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Días restantes</value></data>
   <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Servidores</value></data>
   <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Último inventario</value></data>
+  <data name="Dashboard.Health.Title" xml:space="preserve"><value>Estado de los servidores administrados</value></data>
+  <data name="Dashboard.Health.Scope" xml:space="preserve"><value>{0} servidores Windows administrados. Según el último inventario y los contactos del agente.</value></data>
+  <data name="Dashboard.Health.disk" xml:space="preserve"><value>Poco espacio en disco</value></data>
+  <data name="Dashboard.Health.disk.Hint" xml:space="preserve"><value>Volúmenes fijos con menos del 10 % libre.</value></data>
+  <data name="Dashboard.Health.reboot" xml:space="preserve"><value>Reinicio necesario</value></data>
+  <data name="Dashboard.Health.reboot.Hint" xml:space="preserve"><value>Informado por el inventario de Windows Update.</value></data>
+  <data name="Dashboard.Health.updates" xml:space="preserve"><value>Actualizaciones aprobadas pendientes</value></data>
+  <data name="Dashboard.Health.updates.Hint" xml:space="preserve"><value>Actualizaciones visibles sin instalar en su revisión actual aprobada.</value></data>
+  <data name="Dashboard.Health.certificates" xml:space="preserve"><value>Certificados próximos a caducar</value></data>
+  <data name="Dashboard.Health.certificates.Hint" xml:space="preserve"><value>Certificados del almacén Personal que caducan en 30 días.</value></data>
+  <data name="Dashboard.Health.checkin" xml:space="preserve"><value>Contactos atrasados</value></data>
+  <data name="Dashboard.Health.checkin.Hint" xml:space="preserve"><value>Sin contacto en 24 horas o sin contactos registrados.</value></data>
+  <data name="Dashboard.Health.inventory" xml:space="preserve"><value>Inventario desactualizado</value></data>
+  <data name="Dashboard.Health.inventory.Hint" xml:space="preserve"><value>Inventario de más de 7 días o ausente.</value></data>
+  <data name="Dashboard.Health.UnknownCount" xml:space="preserve"><value>{0} desconocidos</value></data>
+  <data name="Dashboard.Health.DetailHint" xml:space="preserve"><value>Se muestran servidores afectados y desconocidos. Los detalles son los últimos valores informados; desconocido no significa correcto. Seleccione de nuevo para contraer.</value></data>
+  <data name="Dashboard.Health.Details" xml:space="preserve"><value>Últimos detalles informados</value></data>
+  <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB libres ({2} %)</value></data>
+  <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} actualizaciones aprobadas pendientes</value></data>
+  <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certificados caducan en 30 días</value></data>
 </root>

@@ -15537,4 +15537,24 @@ Veuillez décrire votre problème:
   <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Jours restants</value></data>
   <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Serveurs</value></data>
   <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Dernier inventaire</value></data>
+  <data name="Dashboard.Health.Title" xml:space="preserve"><value>État des serveurs gérés</value></data>
+  <data name="Dashboard.Health.Scope" xml:space="preserve"><value>{0} serveurs Windows gérés. Selon le dernier inventaire et les derniers contacts des agents.</value></data>
+  <data name="Dashboard.Health.disk" xml:space="preserve"><value>Espace disque faible</value></data>
+  <data name="Dashboard.Health.disk.Hint" xml:space="preserve"><value>Volumes fixes avec moins de 10 % d’espace libre.</value></data>
+  <data name="Dashboard.Health.reboot" xml:space="preserve"><value>Redémarrage requis</value></data>
+  <data name="Dashboard.Health.reboot.Hint" xml:space="preserve"><value>Signalé par l’inventaire Windows Update.</value></data>
+  <data name="Dashboard.Health.updates" xml:space="preserve"><value>Mises à jour approuvées manquantes</value></data>
+  <data name="Dashboard.Health.updates.Hint" xml:space="preserve"><value>Mises à jour visibles non installées à leur révision actuelle approuvée.</value></data>
+  <data name="Dashboard.Health.certificates" xml:space="preserve"><value>Certificats expirant bientôt</value></data>
+  <data name="Dashboard.Health.certificates.Hint" xml:space="preserve"><value>Certificats du magasin Personnel expirant sous 30 jours.</value></data>
+  <data name="Dashboard.Health.checkin" xml:space="preserve"><value>Contacts en retard</value></data>
+  <data name="Dashboard.Health.checkin.Hint" xml:space="preserve"><value>Aucun contact depuis 24 heures ou aucun contact enregistré.</value></data>
+  <data name="Dashboard.Health.inventory" xml:space="preserve"><value>Inventaire obsolète</value></data>
+  <data name="Dashboard.Health.inventory.Hint" xml:space="preserve"><value>Inventaire de plus de 7 jours ou absent.</value></data>
+  <data name="Dashboard.Health.UnknownCount" xml:space="preserve"><value>{0} inconnus</value></data>
+  <data name="Dashboard.Health.DetailHint" xml:space="preserve"><value>Les serveurs concernés et inconnus sont affichés. Les détails sont les dernières valeurs transmises ; inconnu ne signifie pas sain. Sélectionnez à nouveau pour réduire.</value></data>
+  <data name="Dashboard.Health.Details" xml:space="preserve"><value>Derniers détails transmis</value></data>
+  <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0} : {1} Go libres ({2} %)</value></data>
+  <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} mises à jour approuvées manquantes</value></data>
+  <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} certificats expirant sous 30 jours</value></data>
 </root>

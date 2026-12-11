@@ -15537,4 +15537,24 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="Dashboard.Certificates.Remaining" xml:space="preserve"><value>Verbleibende Tage</value></data>
   <data name="Dashboard.Certificates.Servers" xml:space="preserve"><value>Server</value></data>
   <data name="Dashboard.Certificates.LastInventory" xml:space="preserve"><value>Letzte Inventarisierung</value></data>
+  <data name="Dashboard.Health.Title" xml:space="preserve"><value>Zustand verwalteter Server</value></data>
+  <data name="Dashboard.Health.Scope" xml:space="preserve"><value>{0} verwaltete Windows-Server. Basierend auf dem zuletzt gemeldeten Inventar und den Agent-Meldungen.</value></data>
+  <data name="Dashboard.Health.disk" xml:space="preserve"><value>Wenig Speicherplatz</value></data>
+  <data name="Dashboard.Health.disk.Hint" xml:space="preserve"><value>Lokale Datenträger mit weniger als 10 % freiem Speicher.</value></data>
+  <data name="Dashboard.Health.reboot" xml:space="preserve"><value>Neustart erforderlich</value></data>
+  <data name="Dashboard.Health.reboot.Hint" xml:space="preserve"><value>Vom Windows-Update-Inventar gemeldet.</value></data>
+  <data name="Dashboard.Health.updates" xml:space="preserve"><value>Fehlende genehmigte Updates</value></data>
+  <data name="Dashboard.Health.updates.Hint" xml:space="preserve"><value>Nicht installierte, sichtbare Updates in ihrer genehmigten aktuellen Revision.</value></data>
+  <data name="Dashboard.Health.certificates" xml:space="preserve"><value>Bald ablaufende Zertifikate</value></data>
+  <data name="Dashboard.Health.certificates.Hint" xml:space="preserve"><value>Zertifikate im persönlichen Speicher, die innerhalb von 30 Tagen ablaufen.</value></data>
+  <data name="Dashboard.Health.checkin" xml:space="preserve"><value>Überfällige Meldungen</value></data>
+  <data name="Dashboard.Health.checkin.Hint" xml:space="preserve"><value>Keine Meldung innerhalb von 24 Stunden oder noch nie gemeldet.</value></data>
+  <data name="Dashboard.Health.inventory" xml:space="preserve"><value>Veraltetes Inventar</value></data>
+  <data name="Dashboard.Health.inventory.Hint" xml:space="preserve"><value>Inventar älter als 7 Tage oder fehlend.</value></data>
+  <data name="Dashboard.Health.UnknownCount" xml:space="preserve"><value>{0} unbekannt</value></data>
+  <data name="Dashboard.Health.DetailHint" xml:space="preserve"><value>Betroffene und unbekannte Server werden angezeigt. Details sind zuletzt gemeldete Werte; unbekannt bedeutet nicht fehlerfrei. Zum Einklappen erneut auswählen.</value></data>
+  <data name="Dashboard.Health.Details" xml:space="preserve"><value>Zuletzt gemeldete Details</value></data>
+  <data name="Dashboard.Health.Volume" xml:space="preserve"><value>{0}: {1} GB frei ({2} %)</value></data>
+  <data name="Dashboard.Health.UpdateCount" xml:space="preserve"><value>{0} fehlende genehmigte Updates</value></data>
+  <data name="Dashboard.Health.CertificateCount" xml:space="preserve"><value>{0} Zertifikate laufen innerhalb von 30 Tagen ab</value></data>
 </root>
