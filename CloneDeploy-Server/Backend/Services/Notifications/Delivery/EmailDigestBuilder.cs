@@ -90,6 +90,7 @@ public sealed partial class EmailDigestBuilder(ICloneDeployDbFactory factory, Ap
         if (weekly && subscription.DeviceWarnings && Can(Constants.Permissions.DeviceView))
         {
             var devices = db.Devices.Where(x => x.ArchivedAtUtc == null && x.ProvisionStatus != DeviceProvisionStatus.Archived);
+            body.AppendLine().AppendLine("Device warnings and fleet summary").AppendLine("===============================");
             body.AppendLine().AppendLine($"Current fleet: {await devices.CountAsync(ct):N0} non-archived devices");
             await Section("Low disk space (10 GiB or 10% free or less)", "/reports/devices", devices.Where(x => x.LogicalVolumes.Any(v => v.SizeGB > 0 && v.FreeSpaceGB >= 0 && v.FreeSpaceGB <= v.SizeGB && v.FreeSpacePercent >= 0 && v.FreeSpacePercent <= 100 && (v.FreeSpaceGB <= 10 || v.FreeSpacePercent <= 10))).Select(x => x.Name));
             var warnings = new[] { "pred fail", "degraded", "error", "nonrecover", "stressed", "failed", "failing" };
@@ -97,6 +98,16 @@ public sealed partial class EmailDigestBuilder(ICloneDeployDbFactory factory, Ap
             await Section("Never enrolled", "/reports/devices", devices.Where(x => x.ProvisionedAtUtc == null).Select(x => x.Name));
             await Section("Stale or missing check-ins (over 30 days)", "/reports/devices", devices.Where(x => x.ProvisionedAtUtc != null && (x.LastCheckinAtUtc == null || x.LastCheckinAtUtc < now.AddDays(-30))).Select(x => x.Name));
             await Section("Stale or missing inventory (over 30 days)", "/reports/devices", devices.Where(x => x.ProvisionedAtUtc != null && (x.LastInventoryAtUtc == null || x.LastInventoryAtUtc < now.AddDays(-30))).Select(x => x.Name));
+        }
+        if (weekly && subscription.DeviceWarnings && Can(Constants.Permissions.DeviceView))
+        {
+            ct.ThrowIfCancellationRequested();
+            var canViewUpdates = Can(Constants.Permissions.ReportWindowsUpdates);
+            var health = await DashboardServerHealthQueries.ReadAsync(db, canViewUpdates);
+            ct.ThrowIfCancellationRequested();
+            var certificates = await DashboardCertificateQueries.ReadAsync(db, now);
+            ct.ThrowIfCancellationRequested();
+            attention += ManagedServerHealthDigest.Append(body, health, certificates, canViewUpdates, now, Link("/dashboard"));
         }
         if (subscription.ServerUpdates && admin)
         {

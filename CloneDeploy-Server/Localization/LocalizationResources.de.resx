@@ -3275,7 +3275,7 @@
     <value>Fehlerhafte Verzeichnis-Synchronisierungsjobs</value>
   </data>
   <data name="Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly" xml:space="preserve">
-    <value>Gerätewarnungen und Flottenanzahl (nur wöchentlich)</value>
+    <value>Gerätewarnungen, Zustand verwalteter Server und Flottenübersicht (nur wöchentlich)</value>
   </data>
   <data name="Ui.EmailNotificationOptions.SecurityActivity" xml:space="preserve">
     <value>Sicherheitstätigkeiten</value>

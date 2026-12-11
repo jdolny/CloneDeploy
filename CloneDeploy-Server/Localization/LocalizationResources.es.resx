@@ -3275,7 +3275,7 @@
     <value>Failed directorio sync jobs</value>
   </data>
   <data name="Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly" xml:space="preserve">
-    <value>Avisos de dispositivo y cuenta flota (sólo semanalmente)</value>
+    <value>Advertencias de dispositivos, estado de servidores administrados y resumen de la flota (solo semanal)</value>
   </data>
   <data name="Ui.EmailNotificationOptions.SecurityActivity" xml:space="preserve">
     <value>Actividad de seguridad</value>

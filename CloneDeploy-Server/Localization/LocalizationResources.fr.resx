@@ -3275,7 +3275,7 @@
     <value>Fonctions de synchronisation du répertoire échouées</value>
   </data>
   <data name="Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly" xml:space="preserve">
-    <value>Avertissements d'appareil et nombre de flottes (hebdomadaires seulement)</value>
+    <value>Avertissements des appareils, état des serveurs gérés et synthèse du parc (hebdomadaire uniquement)</value>
   </data>
   <data name="Ui.EmailNotificationOptions.SecurityActivity" xml:space="preserve">
     <value>Activités de sécurité</value>

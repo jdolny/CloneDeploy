@@ -74,3 +74,15 @@ Task execution failures are also visible in Task Scheduler. Delivery history sto
 **Password changes**
 
 Use the username menu in the top right to choose **Change Password** for a local account or **Change Imager Password** for an Entra account. Enter the current password, new password, and confirmation. Entra users who have no Imager password can set their first one without a current password. Sign in again after saving. AD passwords are managed in Active Directory, so this menu option is hidden for AD accounts.
+
+## Managed Server Health in the weekly summary
+
+The existing **Device warnings, managed server health, and fleet summary (weekly only)** checkbox also includes a separate **Managed Server Health** email section. Existing subscribers to device warnings receive this section automatically; no additional subscription or schedule is needed. Daily digests are unchanged.
+
+The section covers provisioned, non-archived Windows servers using the same queries and thresholds as the dashboard: fixed volumes below 10% free, Windows Update reboot required, missing approved updates, certificates expiring within 30 days, check-ins overdue by 24 hours, and inventory missing or older than 7 days. Each indicator shows affected-server and unknown-server counts. Stale or missing inventory is not treated as healthy. These thresholds differ from the general device-warning section.
+
+A separate certificate list within Managed Server Health groups certificates by thumbprint across the Local Computer Personal stores of those servers. It includes expired certificates and certificates expiring within 30 days, ordered by expiration, with subject, friendly name, UTC expiration, days remaining or overdue, affected server count and thumbprint. It also identifies how many associated servers have stale or missing inventory. Up to ten certificates are listed, with an overflow count and a dashboard link to see all certificates and their servers. Certificates may no longer be in use.
+
+Device View permission is required. Missing-approved-update counts additionally require Windows Update report permission. Existing delivery-time permission checks apply. Unresolved issues repeat in each weekly digest; there are no separate certificate alerts, milestone tracking or acknowledgments. Health problems, unknown states and expiring/expired certificates count as attention items for **Skip emails when nothing needs attention**. A healthy section alone does not cause an otherwise empty digest to be sent.
+
+The email body follows the existing digest format and language (English); the subscription label is translated in all supported UI languages.

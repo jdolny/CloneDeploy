@@ -3275,7 +3275,7 @@
     <value>Misslyckad katalog synkronisera jobb</value>
   </data>
   <data name="Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly" xml:space="preserve">
-    <value>Enhetsvarningar och flottansräkning (endast vecka)</value>
+    <value>Enhetsvarningar, hälsa för hanterade servrar och flottöversikt (endast veckovis)</value>
   </data>
   <data name="Ui.EmailNotificationOptions.SecurityActivity" xml:space="preserve">
     <value>Säkerhetsaktivitet</value>

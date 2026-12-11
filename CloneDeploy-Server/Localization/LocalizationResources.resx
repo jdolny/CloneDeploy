@@ -1618,7 +1618,7 @@
   <data name="Ui.EmailNotificationOptions.FailedPolicyRuns" xml:space="preserve"><value>Failed policy runs</value></data>
   <data name="Ui.EmailNotificationOptions.FailedActionRuns" xml:space="preserve"><value>Failed action runs</value></data>
   <data name="Ui.EmailNotificationOptions.FailedDirectorySyncJobs" xml:space="preserve"><value>Failed directory sync jobs</value></data>
-  <data name="Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly" xml:space="preserve"><value>Device warnings and fleet count (weekly only)</value></data>
+  <data name="Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly" xml:space="preserve"><value>Device warnings, managed server health, and fleet summary (weekly only)</value></data>
   <data name="Ui.EmailNotificationOptions.SecurityActivity" xml:space="preserve"><value>Security activity</value></data>
   <data name="Ui.EmailNotificationOptions.RepeatedSignInFailuresLockoutsSuccessfulSignInsAfter" xml:space="preserve"><value>Repeated sign-in failures, lockouts, successful sign-ins after failures, and access or sensitive configuration changes.</value></data>
   <data name="Ui.EmailNotificationOptions.CloneDeployServerUpdates" xml:space="preserve"><value>CloneDeploy server updates</value></data>

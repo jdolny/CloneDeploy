@@ -3275,7 +3275,7 @@
     <value>O diretório falhou nas tarefas de sincronização</value>
   </data>
   <data name="Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly" xml:space="preserve">
-    <value>Avisos de dispositivos e contagem da frota (somente semanal)</value>
+    <value>Avisos de dispositivos, saúde dos servidores gerenciados e resumo da frota (somente semanal)</value>
   </data>
   <data name="Ui.EmailNotificationOptions.SecurityActivity" xml:space="preserve">
     <value>Atividade de segurança.</value>
