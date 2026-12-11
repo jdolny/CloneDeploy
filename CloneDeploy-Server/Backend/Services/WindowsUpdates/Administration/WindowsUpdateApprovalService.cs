@@ -58,14 +58,15 @@ public sealed class WindowsUpdateApprovalService(ICloneDeployDbFactory factory, 
     {
         var user = await AdminAsync();
         if (user is null) return ServiceResult.Fail(ErrorKeys.Action.Forbidden);
-        if (selections.Count is < 1 or > 1000 || selections.Any(x => x.UpdateId == Guid.Empty || x.RevisionNumber < 0) || selections.Select(x => x.UpdateId).Distinct().Count() != selections.Count)
-            return ServiceResult.Fail(ErrorKeys.Action.Validation, UiText.Get(LocKeys.Ui.WindowsUpdateApprovalService.SelectBetween1And1000DistinctUpdatesWith));
+        if (selections.Count < 1 || selections.Any(x => x.UpdateId == Guid.Empty || x.RevisionNumber < 0) || selections.Select(x => x.UpdateId).Distinct().Count() != selections.Count)
+            return ServiceResult.Fail(ErrorKeys.Action.Validation, UiText.Get(LocKeys.Ui.WindowsUpdateApprovalService.SelectDistinctUpdatesWithKnownRevisions));
         await using var db = await factory.CreateContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         await WindowsUpdateAutoApproval.LockAsync(db);
-        var ids = selections.Select(x => x.UpdateId.ToString()).ToArray();
+        var revisions = selections.ToDictionary(x => x.UpdateId, x => x.RevisionNumber);
+        var ids = revisions.Keys.Select(x => x.ToString()).ToArray();
         var updates = await db.WindowsUpdates.Where(x => x.UpdateId != null && ids.Contains(x.UpdateId.ToLower())).ToListAsync();
-        if (updates.Count != selections.Count || updates.Any(x => !selections.Any(s => s.UpdateId == Guid.Parse(x.UpdateId!) && s.RevisionNumber == x.RevisionNumber)))
+        if (updates.Count != selections.Count || updates.Any(x => (!revisions.TryGetValue(Guid.Parse(x.UpdateId!), out var revision) || revision != x.RevisionNumber)))
             return ServiceResult.Fail(ErrorKeys.Action.Validation, UiText.Get(LocKeys.Ui.WindowsUpdateApprovalService.AnUpdateRevisionChangedOrDisappearedRefreshTheList));
         foreach (var update in updates)
         {

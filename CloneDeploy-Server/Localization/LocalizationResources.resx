@@ -5809,4 +5809,6 @@ Please describe your issue:
   <data name="Ui.DeviceStatsTab.NeverEnrolled" xml:space="preserve"><value>Never enrolled</value></data>
   <data name="Ui.DeviceStatsTab.NoEnrollmentRecorded" xml:space="preserve"><value>No agent enrollment recorded</value></data>
   <data name="User.RequireEntraMfa" xml:space="preserve"><value>Require web MFA (Entra)</value></data>
+  <data name="Ui.WindowsUpdateReportTab.SelectSupportedUpdateRevisions" xml:space="preserve"><value>Select one or more supported update revisions.</value></data>
+  <data name="Ui.WindowsUpdateApprovalService.SelectDistinctUpdatesWithKnownRevisions" xml:space="preserve"><value>Select one or more distinct updates with known revisions.</value></data>
 </root>
