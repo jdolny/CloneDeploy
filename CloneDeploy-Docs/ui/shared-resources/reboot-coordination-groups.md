@@ -2,6 +2,8 @@
 
 Configure group membership and availability requirements for coordinated policy-triggered server reboots.
 
+<div class="ui-controls-spacer"></div>
+
 **Search / column filters / paging**
 
 Search names and descriptions. The list shows the group name, description, member count and minimum available peers. Select a name to open the editor.

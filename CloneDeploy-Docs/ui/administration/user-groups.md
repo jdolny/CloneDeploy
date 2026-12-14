@@ -49,9 +49,17 @@ Enter a required group name up to 200 characters.
 
 Choose Admin or User membership. Admin grants full administrator access to members; User uses the group's configured permissions.
 
-**Require web MFA / Require imaging MFA**
+**Require web MFA (AD / Local)**
 
-Set MFA requirements for members. Admin membership forces web MFA on. Imaging MFA is independent.
+Requires web MFA for members signing in with AD or local passwords. Admin membership forces this requirement on.
+
+**Require web MFA (Entra)**
+
+Requires MFA for members using Microsoft Entra sign-in.
+
+**Require imaging MFA**
+
+Sets the imaging MFA requirement for members independently of web MFA.
 
 **Create / Cancel**
 

@@ -57,9 +57,17 @@ Set the initial password. It must satisfy the server's password policy; the defa
 
 Controls whether failed sign-ins can lock this account under the configured lockout policy.
 
-**Require web MFA / Require imaging MFA**
+**Require web MFA (AD / Local)**
 
-Choose the account's MFA requirements. Web MFA is mandatory for administrators and cannot be cleared while Admin membership is selected. Imaging MFA is a separate requirement.
+Requires web MFA when the account signs in with an AD or local password. This is mandatory for administrators and cannot be cleared while Admin membership is selected.
+
+**Require web MFA (Entra)**
+
+Requires MFA when the account uses Microsoft Entra sign-in.
+
+**Require imaging MFA**
+
+Sets the account's imaging MFA requirement independently of web MFA.
 
 **Create**
 

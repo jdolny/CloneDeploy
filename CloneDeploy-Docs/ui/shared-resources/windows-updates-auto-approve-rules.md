@@ -8,6 +8,10 @@ Rules evaluate inventoried revisions on a schedule, normally every five minutes.
 
 Defines name, enabled state and criteria.
 
+**All updates**
+
+Matches all updates without severity or classification filters. Selecting this disables both selectors; the discovery delay still applies. Otherwise, select at least one severity or classification.
+
 **Severities**
 
 Selected severities must match; missing severity never matches. Empty allows any, but select a classification then.

@@ -6,13 +6,26 @@ Configure run behavior and whole-policy conditions. Use action order for depende
 
 **On completion**
 
-| Reboot behavior | When CloneDeploy requests a restart |
-| --- | --- |
-| Don't reboot | Never requests a completion restart. |
-| Reboot | After successful installation, whether or not a restart is needed. |
-| Reboot if no logins | After successful installation, only if nobody is logged in. |
-| Reboot if required | After successful installation, only when an action reported a restart requirement or Windows reports a pending restart. |
-| Reboot if required and no users logged in | The same conditional checks, plus no logged-in users, including disconnected sessions. |
+**Don't reboot**
+
+Never requests a completion restart.
+
+**Reboot**
+
+After successful installation, whether or not a restart is needed.
+
+**Reboot if no logins**
+
+After successful installation, only if nobody is logged in.
+
+**Reboot if required**
+
+After successful installation, only when an action reported a restart requirement or Windows reports a pending restart.
+
+**Reboot if required and no users logged in**
+
+The same conditional checks, plus no logged-in users, including disconnected sessions.
+
 
 Completion restarts are scheduled after the current policy batch finishes, with a 60-second countdown. Cache-only runs do not trigger completion restarts. The two new conditional options require an updated **Windows agent**; publish these policies only after updating their target agents. Older agents reject the new snapshot format, and macOS does not support these options. Existing reboot options retain their behavior.
 
@@ -75,6 +88,6 @@ Access requires Policy View permission.
 
 ## Reboot coordination
 
-For devices in a [Reboot Coordination Group](../shared-resources/reboot-coordination-groups.md), every policy reboot mode also requires a server reservation. Other members must meet the group’s availability requirement, and only one member can reboot at a time. The agent checks Windows Update activity, the policy window and applicable logged-in-user restrictions immediately before rebooting.
+For devices in a Reboot Coordination Group, every policy reboot mode also requires a server reservation. Other members must meet the group’s availability requirement, and only one member can reboot at a time. The agent checks Windows Update activity, the policy window and applicable logged-in-user restrictions immediately before rebooting.
 
 If coordination is denied or unavailable, the policy remains successful and records that its reboot was deferred, subject to the policy’s reporting settings. There is no background retry queue. A later eligible policy execution checks again; a policy configured to run only once is not automatically rerun. For repeated checks, use a recurring reboot-only policy during the desired maintenance window.
