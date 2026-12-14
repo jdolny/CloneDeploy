@@ -46,6 +46,7 @@
     </TagControls>
 </TagSearchPanel>
 
+<PermissionScope Policy="@Constants.Permissions.DeviceGroupEdit" Context="canEditGroups">
 <MudDataGrid T="DeviceGroupListItemDto" Items="@FilteredGroups" Dense="true" Elevation="0" Outlined="true" Loading="_loading" Hover="true" Class="device-list-grid mb-8"
              MultiSelection="true" @bind-SelectedItems="_selectedItems" SelectOnRowClick="false"
              RowsPerPage="@Constants.UI.DefaultPageSize" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" ColumnResizeMode="ResizeMode.Column">
@@ -55,13 +56,11 @@
         <MudSpacer/>
         <div class="grid-toolbar-actions">
             <GridSelectionCount Count="_selectedItems.Count"/>
-            <PermissionView Policy="@Constants.Permissions.DeviceGroupEdit">
-            @if (_selectedItems.Any(x => x.CanDelete))
-        {
-            <MudButton OnClick="OnDeleteSelectedClicked" Disabled="@(_deleting || _loading)" Variant="Variant.Outlined"
-                       Color="Color.Primary" StartIcon="@Icons.Material.Filled.Delete">@Loc[LocKeys.Common.DeleteSelected]</MudButton>
-        }
-            </PermissionView>
+            @if (canEditGroups && _selectedItems.Any(x => x.CanDelete))
+            {
+                <MudButton OnClick="OnDeleteSelectedClicked" Disabled="@(_deleting || _loading)" Variant="Variant.Outlined"
+                           Color="Color.Primary" StartIcon="@Icons.Material.Filled.Delete">@Loc[LocKeys.Common.DeleteSelected]</MudButton>
+            }
         </div>
     </ToolBarContent>
     <Columns>
@@ -78,21 +77,20 @@
         </PropertyColumn>
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
             <CellTemplate>
-                <PermissionView Policy="@Constants.Permissions.DeviceGroupEdit">
-                @if (context.Item.CanDelete)
+                @if (canEditGroups && context.Item.CanDelete)
                 {
                     <MudTooltip Placement="Placement.Left" Text="@($"{Loc[LocKeys.Common.Delete]} - {context.Item.Name}")">
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Primary" Disabled="@(_deleting || _loading)"
                                        OnClick="@(() => OnDeleteClicked(context.Item))" aria-label="@($"{Loc[LocKeys.Common.Delete]} {context.Item.Name}")"/>
                     </MudTooltip>
                 }
-                </PermissionView>
             </CellTemplate>
         </TemplateColumn>
     </Columns>
     <PagerContent><MudDataGridPager T="DeviceGroupListItemDto"/></PagerContent>
     <NoRecordsContent><MudText>@Loc[LocKeys.Group.NoGroups]</MudText></NoRecordsContent>
 </MudDataGrid>
+</PermissionScope>
 
 @code {
     private List<DeviceGroupListItemDto> _groups = [];

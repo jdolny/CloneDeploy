@@ -1,6 +1,7 @@
 @inject DeviceService Reports
 
 @if (_error is not null) { <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert> }
+<PermissionScope Policy="@Constants.Permissions.ReportSoftwareRemovalAll" Context="canRemoveFromAll">
 <MudDataGrid T="SoftwareReportRow" Items="_items" Loading="_loading" QuickFilter="Matches" Dense="true" Hover="true"
              Outlined="true" Elevation="0" Class="device-list-grid" HorizontalScrollbar="true" RowsPerPage="25">
     <ToolBarContent>
@@ -15,16 +16,18 @@
         <PropertyColumn Property="x => x.DeviceCount" Title="@Loc[LocKeys.Group.Devices]" />
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
             <CellTemplate><MudButton Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Devices" OnClick="@(() => ViewDevicesAsync(context.Item))">@Loc[LocKeys.Ui.SoftwareInventoryReportTab.ViewDevices]</MudButton>
-                <PermissionView Policy="@Constants.Permissions.ReportSoftwareRemovalAll">
+                @if (canRemoveFromAll)
+                {
                     <MudButton Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" Disabled="@(context.Item.DeviceCount == 0 || string.IsNullOrWhiteSpace(context.Item.Name))"
                                OnClick="@(() => UninstallAsync(context.Item))">@Loc[LocKeys.Ui.SoftwareInventoryReportTab.UninstallFromAllDevices]</MudButton>
-                </PermissionView>
+                }
             </CellTemplate>
         </TemplateColumn>
     </Columns>
     <NoRecordsContent><MudText Class="pa-4">@Loc[LocKeys.Ui.SoftwareInventoryReportTab.NoSoftwareFound]</MudText></NoRecordsContent>
     <PagerContent><MudDataGridPager T="SoftwareReportRow" /></PagerContent>
 </MudDataGrid>
+</PermissionScope>
 
 @code {
     private List<SoftwareReportRow> _items = [];

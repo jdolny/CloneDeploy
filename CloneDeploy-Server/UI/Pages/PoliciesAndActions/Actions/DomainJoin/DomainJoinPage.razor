@@ -36,6 +36,8 @@
     </TagControls>
 </TagSearchPanel>
 
+<PolicyActionEditScope Context="canEdit">
+<PermissionScope Policy="@Constants.Permissions.ActionDeploy" Context="canDeploy">
 <MudDataGrid T="DomainJoinAction" Items="FilteredItems" Loading="_loading" Dense="true" Hover="true" Elevation="0" Outlined="true" SelectOnRowClick="false" MultiSelection="true"
              @bind-SelectedItems="_selectedItems" RowsPerPage="@Constants.UI.DefaultPageSize" Filterable="true"
              FilterMode="DataGridFilterMode.ColumnFilterMenu" ColumnResizeMode="ResizeMode.Column" Class="device-list-grid mb-8">
@@ -45,10 +47,10 @@
         <MudSpacer/>
         <div class="grid-toolbar-actions">
             <GridSelectionCount Count="_selectedItems.Count"/>
-            @if (_selectedItems.Count > 0)
+            @if (canEdit && _selectedItems.Count > 0)
         {
-            <PermissionView Policy="@Constants.Permissions.PolicyEdit"><MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Archive" OnClick="OnArchiveSelectedClicked" Disabled="_busy">@Loc[LocKeys.Action.ArchiveSelected]</MudButton></PermissionView>
-            <PermissionView Policy="@Constants.Permissions.PolicyEdit"><MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Delete" OnClick="OnDeleteSelectedClicked" Disabled="_busy">@Loc[LocKeys.Common.DeleteSelected]</MudButton></PermissionView>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Archive" OnClick="OnArchiveSelectedClicked" Disabled="_busy">@Loc[LocKeys.Action.ArchiveSelected]</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Delete" OnClick="OnDeleteSelectedClicked" Disabled="_busy">@Loc[LocKeys.Common.DeleteSelected]</MudButton>
         }
         </div>
     </ToolBarContent>
@@ -61,22 +63,27 @@
         </TemplateColumn>
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
             <CellTemplate>
-                <DeployActionButton ActionGuid="context.Item.Guid" Compact="true" Disabled="_busy" Archived="@(context.Item.ActionReference?.ArchivedAtUtc is not null)" />
-                @if (context.Item.ActionReference?.ArchivedAtUtc is null)
+                <DeployActionButton CanDeploy="canDeploy" ActionGuid="context.Item.Guid" Compact="true" Disabled="_busy" Archived="@(context.Item.ActionReference?.ArchivedAtUtc is not null)" />
+                @if (canEdit && context.Item.ActionReference?.ArchivedAtUtc is null)
                 {
-                    <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ManagePoliciesPage.Archive0, (context.Item.Name)))"><PermissionView Policy="@Constants.Permissions.PolicyEdit"><MudIconButton Icon="@Icons.Material.Filled.Archive" Color="Color.Primary" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Policy.Archive), [context.Item]))" Disabled="_busy" aria-label="@Loc[LocKeys.Ui.CommandPage.ArchiveAction]" /></PermissionView></MudTooltip>
+                    <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ManagePoliciesPage.Archive0, (context.Item.Name)))"><MudIconButton Icon="@Icons.Material.Filled.Archive" Color="Color.Primary" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Policy.Archive), [context.Item]))" Disabled="_busy" aria-label="@Loc[LocKeys.Ui.CommandPage.ArchiveAction]" /></MudTooltip>
                 }
-                else
+                else if (canEdit)
                 {
-                    <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ManagePoliciesPage.Restore0, (context.Item.Name)))"><PermissionView Policy="@Constants.Permissions.PolicyEdit"><MudIconButton Icon="@Icons.Material.Filled.Restore" Color="Color.Primary" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Policy.Restore), [context.Item]))" Disabled="_busy" aria-label="@Loc[LocKeys.Ui.CommandPage.RestoreAction]" /></PermissionView></MudTooltip>
+                    <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ManagePoliciesPage.Restore0, (context.Item.Name)))"><MudIconButton Icon="@Icons.Material.Filled.Restore" Color="Color.Primary" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Policy.Restore), [context.Item]))" Disabled="_busy" aria-label="@Loc[LocKeys.Ui.CommandPage.RestoreAction]" /></MudTooltip>
                 }
-                <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ActionFiles.Delete0, (context.Item.Name)))"><PermissionView Policy="@Constants.Permissions.PolicyEdit"><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Primary" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Common.Delete), [context.Item]))" Disabled="_busy" aria-label="@Loc[LocKeys.Ui.CommandPage.DeleteAction]" /></PermissionView></MudTooltip>
+                @if (canEdit)
+                {
+                    <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ActionFiles.Delete0, (context.Item.Name)))"><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Primary" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Common.Delete), [context.Item]))" Disabled="_busy" aria-label="@Loc[LocKeys.Ui.CommandPage.DeleteAction]" /></MudTooltip>
+                }
             </CellTemplate>
         </TemplateColumn>
     </Columns>
     <PagerContent><MudDataGridPager T="DomainJoinAction" /></PagerContent>
     <NoRecordsContent><MudText>@Loc[LocKeys.Ui.DomainJoinPage.NoJoinDomainActionsFound]</MudText></NoRecordsContent>
 </MudDataGrid>
+</PermissionScope>
+</PolicyActionEditScope>
 
 @code {
     private List<Tag> _tags = [], _selectedTags = [];

@@ -1,7 +1,7 @@
 @using CloneDeploy_Server.UI.Pages.Tasks.ActionDeployments
 @inject IAuthorizationService Authorization
 @inject AuthenticationStateProvider Authentication
-@if (_canDeploy && !Archived && !IsCondition)
+@if ((CanDeploy ?? _canDeploy) && !Archived && !IsCondition)
 {
     @if (Compact)
     {
@@ -32,8 +32,11 @@
     }
     protected override async Task OnInitializedAsync()
     {
+        if (CanDeploy.HasValue) return;
         _canDeploy = (await Authorization.AuthorizeAsync((await Authentication.GetAuthenticationStateAsync()).User, Constants.Permissions.ActionDeploy)).Succeeded;
     }
+    // Grids share one authorization result across rows. Standalone buttons check it here.
+    [Parameter] public bool? CanDeploy { get; set; }
     [Parameter] public Guid ActionGuid { get; set; }
     [Parameter] public bool Archived { get; set; }
     [Parameter] public bool IsCondition { get; set; }

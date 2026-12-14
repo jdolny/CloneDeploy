@@ -2,6 +2,7 @@
 
 
 <ImagingEditScope Policy="@Constants.Permissions.ImageEdit" Context="canEditImage">
+<PermissionScope Policy="@Constants.Permissions.ImageApprove" Context="canApproveImage">
 <MudDataGrid T="ImageVersion" Items="_versions" Loading="_loading" Dense="true" Hover="true" Elevation="0" Outlined="true" Class="device-list-grid"
              RowsPerPage="@Constants.UI.DefaultPageSize"
              QuickFilter="@(x => string.IsNullOrWhiteSpace(_gridSearch0) || (x.Name).Contains(_gridSearch0.Trim(), StringComparison.OrdinalIgnoreCase))">
@@ -60,7 +61,8 @@
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
             <CellTemplate>
                 <div style="display: inline-flex; flex-wrap: nowrap; align-items: center; white-space: nowrap;">
-                    <PermissionView Policy="@Constants.Permissions.ImageApprove">
+                    @if (canApproveImage)
+                    {
                         <MudTooltip Text="@Loc[LocKeys.Ui.ImageVersionsTab.Approve]" Placement="Placement.Left"
                                     Arrow="true" Delay="200">
                             <MudIconButton Icon="@Icons.Material.Filled.DoneAll" Size="Size.Medium" Color="Color.Primary"
@@ -68,7 +70,7 @@
                                            Disabled="@(_saving || _loading || context.Item.IsApproved)"
                                            OnClick="@(() => ApproveAsync(context.Item))"/>
                         </MudTooltip>
-                    </PermissionView>
+                    }
                     <MudTooltip Text="@($"{Loc[LocKeys.Image.SetActiveVersion]} - {context.Item.Name}")" Placement="Placement.Left"
                                 Arrow="true" Delay="200">
                         <MudIconButton Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Medium" Color="Color.Primary"
@@ -88,6 +90,7 @@
     <PagerContent><MudDataGridPager T="ImageVersion"/></PagerContent>
     <NoRecordsContent><MudText>@Loc[LocKeys.Image.NoVersions]</MudText></NoRecordsContent>
 </MudDataGrid>
+</PermissionScope>
 
 
 </ImagingEditScope>

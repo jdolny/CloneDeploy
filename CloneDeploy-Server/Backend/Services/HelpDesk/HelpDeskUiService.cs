@@ -75,8 +75,8 @@ public sealed class HelpDeskUiService(
     public Task<HelpDirectoryChoice[]> SearchRoutingDirectoryAsync(ClaimsPrincipal user, DirectoryObjectKind kind, string? search, CancellationToken ct) =>
         routing.SearchDirectoryAsync(user, kind, search, ct);
 
-    public Task<HelpDirectoryChoice?> RoutingDirectoryChoiceAsync(ClaimsPrincipal user, string key) =>
-        routing.DirectoryChoiceAsync(user, key);
+    public Task<Dictionary<string, string>> RoutingDirectoryLabelsAsync(ClaimsPrincipal user, IEnumerable<string> keys) =>
+        routing.DirectoryLabelsAsync(user, keys);
 
     public Task<HelpRequesterReportRow[]> ReportRequestersAsync(ClaimsPrincipal user, HelpReportFilter filter, CancellationToken ct = default) =>
         reports.RequestersAsync(user, filter, ct);

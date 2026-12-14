@@ -1,3 +1,4 @@
+<PermissionScope Policy="@Constants.Permissions.DeviceUninstallSoftware" Context="canRemoveSoftware">
 <DeviceInventoryTable TItem="Software" Title="@Loc[LocKeys.Device.Software]"
                       Items="@(Device.Softwares.Where(x => x.Software != null).Select(x => x.Software!).OrderBy(x => x.Name))"
                       SearchText="@(item => $"{item.Name} {item.Version} {item.Major} {item.Minor} {item.Build} {item.Revision}")">
@@ -12,17 +13,19 @@
         {
             <TemplateColumn T="Software" Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
                 <CellTemplate>
-                    <PermissionView Policy="@Constants.Permissions.DeviceUninstallSoftware">
+                    @if (canRemoveSoftware)
+                    {
                         <MudTooltip Placement="Placement.Left" Text="@(CanUninstall(context.Item) ? UiText.Get(LocKeys.Ui.DeviceSoftwareTab.UninstallThisVersionFromThisDevice) : UiText.Get(LocKeys.Ui.DeviceSoftwareTab.NoUninstallCommandIsAvailableOrTheDeviceIs))">
                             <MudButton Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete"
                                        OnClick="@Snackbar.GuardAction(() => !CanUninstall(context.Item), Device.ArchivedAtUtc is not null ? UiText.Get(LocKeys.Ui.DeviceSoftwareTab.RestoreThisDeviceBeforeUninstallingSoftware) : UiText.Get(LocKeys.Ui.DeviceSoftwareTab.NoUninstallCommandIsAvailableForThisSoftware), () => OnUninstallClicked(context.Item))">@Loc[LocKeys.Ui.DeviceSoftwareTab.Uninstall]</MudButton>
                         </MudTooltip>
-                    </PermissionView>
+                    }
                 </CellTemplate>
             </TemplateColumn>
         }
     </Columns>
 </DeviceInventoryTable>
+</PermissionScope>
 
 @code {
     [Parameter, EditorRequired] public Device Device { get; set; } = null!;

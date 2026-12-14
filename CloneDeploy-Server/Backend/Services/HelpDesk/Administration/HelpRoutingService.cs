@@ -186,13 +186,28 @@ public sealed class HelpRoutingService(ICloneDeployDbFactory factory, IAuthoriza
             .Select(x => new HelpDirectoryChoice(HelpRoutingDirectory.Key(x.DirectorySourceId, x.ObjectGuid),
                 x.DirectorySource.Name + " / " + x.Name + " — " + x.DistinguishedName)).ToArrayAsync(ct);
     }
-    public async Task<HelpDirectoryChoice?> DirectoryChoiceAsync(ClaimsPrincipal user, string key)
+    public async Task<Dictionary<string, string>> DirectoryLabelsAsync(ClaimsPrincipal user, IEnumerable<string> keys)
     {
         await Admin(user);
-        if (!HelpRoutingDirectory.TryKey(key, out var source, out var guid)) return null;
+        var requested = new Dictionary<string, (int Source, Guid Guid)>();
+        foreach (var key in keys)
+            if (HelpRoutingDirectory.TryKey(key, out var source, out var guid))
+                requested[key] = (source, guid);
+        if (requested.Count == 0) return [];
+
+        var sources = requested.Values.Select(x => x.Source).Distinct().ToArray();
+        var guids = requested.Values.Select(x => x.Guid).Distinct().ToArray();
         await using var db = await factory.CreateContextAsync();
-        return await HelpRoutingDirectory.Active(db).Where(x => x.DirectorySourceId == source && x.ObjectGuid == guid)
-            .Select(x => new HelpDirectoryChoice(key, x.DirectorySource.Name + " / " + x.Name + " — " + x.DistinguishedName)).SingleOrDefaultAsync();
+        var labels = await HelpRoutingDirectory.Active(db)
+            .Where(x => sources.Contains(x.DirectorySourceId) && guids.Contains(x.ObjectGuid))
+            .Select(x => new { x.DirectorySourceId, x.ObjectGuid, Label = x.DirectorySource.Name + " / " + x.Name + " — " + x.DistinguishedName })
+            .ToDictionaryAsync(x => (x.DirectorySourceId, x.ObjectGuid), x => x.Label);
+
+        // Match exact pairs across directory sources and preserve the original key format.
+        var result = new Dictionary<string, string>();
+        foreach (var (key, identity) in requested)
+            if (labels.TryGetValue(identity, out var label)) result[key] = label;
+        return result;
     }
 
     private static string Name(string name) => !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 100

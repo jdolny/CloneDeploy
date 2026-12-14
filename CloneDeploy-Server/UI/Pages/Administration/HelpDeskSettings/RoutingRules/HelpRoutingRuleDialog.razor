@@ -34,7 +34,7 @@
                     }
                     else if (HelpDeskUiService.IsDirectoryCondition(condition.Field))
                     {
-                        <HelpDirectoryPicker Value="@condition.Value" ValueChanged="@(value => condition.Value = value ?? string.Empty)"
+                        <HelpDirectoryPicker Value="@condition.Value" SelectedLabel="@DirectoryLabels.GetValueOrDefault(condition.Value)" ValueChanged="@(value => condition.Value = value ?? string.Empty)"
                                              Kind="@(HelpDeskUiService.IsOuCondition(condition.Field) ? DirectoryObjectKind.OrganizationalUnit : DirectoryObjectKind.Group)"
                                              Label="@(HelpDeskUiService.IsOuCondition(condition.Field) ? UiText.Get(LocKeys.Ui.HelpRoutingRulesTab.OUIncludesChildOUs) : UiText.Get(LocKeys.Ui.HelpRoutingRulesTab.GroupIncludesNestedMembers))" Disabled="_busy" />
                     }
@@ -77,6 +77,7 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter] public HelpRuleStage Stage { get; set; }
     [Parameter] public HelpRoutingRule? Rule { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> DirectoryLabels { get; set; } = null!;
     private HelpRoutingSettings _settings = new([], [], []);
     private HelpRoutingRule _editing = new();
     private List<ConditionEditor> _conditions = [];

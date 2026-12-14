@@ -40,14 +40,16 @@ else
     private string? _error;
     private bool _busy;
     protected override Task OnInitializedAsync() => Run(Load);
-    private readonly Dictionary<string, string> _directoryLabels = [];
+    private Dictionary<string, string> _directoryLabels = [];
     private async Task Load()
     {
         var user = (await Authentication.GetAuthenticationStateAsync()).User;
-        _settings = await Settings.ReadRoutingAsync(user);
-        _directoryLabels.Clear();
-        foreach (var key in _settings.Rules.SelectMany(HelpDeskUiService.RoutingConditions).Where(c => HelpDeskUiService.IsDirectoryCondition(c.Field)).Select(c => c.Value).Distinct())
-            _directoryLabels[key] = (await Settings.RoutingDirectoryChoiceAsync(user, key))?.Label ?? UiText.Get(LocKeys.Ui.HelpDirectoryPicker.UnavailableDirectoryObject);
+        var settings = await Settings.ReadRoutingAsync(user);
+        var keys = settings.Rules.Where(rule => rule.Stage == Stage)
+            .SelectMany(HelpDeskUiService.RoutingConditions)
+            .Where(c => HelpDeskUiService.IsDirectoryCondition(c.Field)).Select(c => c.Value).ToArray();
+        _directoryLabels = keys.Length == 0 ? [] : await Settings.RoutingDirectoryLabelsAsync(user, keys);
+        _settings = settings;
     }
     private async Task OpenRule(HelpRoutingRule? rule)
     {
@@ -55,7 +57,8 @@ else
         var parameters = new DialogParameters<HelpRoutingRuleDialog>
         {
             { x => x.Stage, Stage },
-            { x => x.Rule, rule }
+            { x => x.Rule, rule },
+            { x => x.DirectoryLabels, _directoryLabels }
         };
         var dialog = await Dialog.ShowAsync<HelpRoutingRuleDialog>(UiText.Get(rule is null ? LocKeys.Ui.HelpRoutingRulesTab.NewRule : LocKeys.Ui.RemoteAccessSettingsTab.EditRule), parameters,
             new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Large, BackdropClick = false });
