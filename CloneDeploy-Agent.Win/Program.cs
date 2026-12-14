@@ -25,9 +25,9 @@ if (args is ["--import-enrollment", var enrollmentPath])
         using var installedStore = new AgentStore(installed.StateDirectory);
         InstallerEnrollment.ImportFile(installedStore, installed, enrollmentPath);
     }
-    catch (Exception)
+    catch (Exception ex)
     {
-        Console.Error.WriteLine("Enrollment import failed. Check the local enrollment file, its permissions, and the installation log.");
+        EnrollmentImportDiagnostics.Report(ex);
         Environment.ExitCode = ProcessExitCodes.Failure;
     }
     return;
