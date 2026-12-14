@@ -595,8 +595,10 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
         {
             read();
         }
-        catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or
+                                   Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
         {
+            // COM access denial can surface as UnauthorizedAccessException rather than COMException.
             // Optional WUA properties may be unavailable. Unknown must remain null, not false.
             logger.LogDebug(ex, "Optional Windows Update inventory detail unavailable");
         }
