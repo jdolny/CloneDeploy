@@ -46,7 +46,9 @@ Enter an administrative description for this device.
 
 **Add tag**
 
-Choose a shared tag. Remove a tag chip to remove it from the pending selection.
+Choose a shared tag to assign it directly. Remove a chip to remove the direct assignment when you save.
+
+Tags with a group icon are read-only. Hover over one to see which groups supply it. A tag can be both directly assigned and inherited. Removing the direct assignment leaves the inherited tag in place.
 
 **Save changes**
 

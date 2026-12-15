@@ -24,7 +24,7 @@ Shows or hides the tag filters. Hiding the panel keeps the selected filters appl
 
 **Tags**
 
-Find and select tags to filter the devices. Selected tags appear as chips. Remove a chip to stop filtering by that tag.
+Find and select tags to filter the devices. Both match modes include directly assigned tags and tags inherited from groups. Selected tags appear as chips. Remove a chip to stop filtering by that tag.
 
 **Match**
 

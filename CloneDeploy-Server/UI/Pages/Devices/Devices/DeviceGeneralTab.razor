@@ -49,6 +49,7 @@
                                  Disabled="_saving" OnClose="@(() => OnRemoveTag(id))">@(_tags.FirstOrDefault(x => x.Id == id)?.Name ?? id.ToString())</MudChip>
                     }
                 </MudStack>
+                @InheritedTags
                 <MudAutocomplete T="Tag" @ref="_tagPicker" Label="@Loc[LocKeys.Group.AddTag]" Variant="Variant.Outlined"
                                  SearchFunc="SearchTags" ToStringFunc="@(tag => tag?.Name ?? string.Empty)" ValueChanged="OnAddTag"
                                  Clearable="true" ResetValueOnEmptyText="true" MaxItems="20" Disabled="_saving"
@@ -73,8 +74,8 @@
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Primary">@tag.Tag!.Name</MudChip>
             }
+            @InheritedTags
     }
-    
 </section>
 
 @code {
@@ -82,6 +83,15 @@
     [Parameter] public object? SaveActionSectionId { get; set; }
     private RenderFragment SaveButton => @<MudButton OnClick="@Snackbar.GuardAction(() => _saving || _loading || _loadError is not null, UiText.Get(LocKeys.Ui.UserGroupMembersTab.ThisRecordCouldNotBeLoadedReopenThePage), OnSaveClicked)" Variant="Variant.Filled" Color="Color.Primary"
         StartIcon="@Icons.Material.Filled.Save" Disabled="@(_saving || _loading)">@Loc[LocKeys.Common.SaveChanges]</MudButton>;
+    private RenderFragment InheritedTags => @<MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mb-2">
+        @foreach (var item in InheritedDeviceTag.For(Device))
+        {
+            var tooltip = string.Join(" · ", new[] { UiText.Get(LocKeys.Ui.DeviceRelation.InheritedFromGroups) }.Concat(item.Sources.Select(s => s.Name)));
+            <MudTooltip Text="@tooltip">
+                <MudChip T="string" Icon="@Icons.Material.Filled.Groups" Color="Color.Secondary" Variant="Variant.Outlined">@item.Tag.Name</MudChip>
+            </MudTooltip>
+        }
+    </MudStack>;
     private int? _loadedDeviceId;
     private bool _canEdit;
     private string? _description;

@@ -13,6 +13,7 @@ public sealed class DeviceReportService(ICloneDeployDbFactory factory, Authentic
             return ServiceResult<List<DeviceReportRow>>.Fail("Device.Forbidden");
         await using var db = await factory.CreateContextAsync();
         var eligible = DeviceGroupMembershipQuery.AllDevices(db).Select(d => d.Id);
+        var effectiveTags = DeviceTagQuery.Effective(db);
         var rows = await db.Devices.AsNoTracking().Where(x => x.ArchivedAtUtc == null)
             .OrderBy(x => x.Name).Select(x => new DeviceReportRow
             {
@@ -25,7 +26,8 @@ public sealed class DeviceReportService(ICloneDeployDbFactory factory, Authentic
                     ? eligible.Contains(x.Id)
                     : db.DeviceGroupMemberships.Any(m => m.DeviceGroupId == g.Id && m.DeviceId == x.Id))
                     .Select(g => g.Name).ToList(),
-                Tags = x.Tags.Select(t => t.Tag!.Name).ToList()
+                Tags = db.Tags.Where(t => effectiveTags.Any(a => a.DeviceId == x.Id && a.TagId == t.Id))
+                    .OrderBy(t => t.Name).Select(t => t.Name).ToList()
             }).ToListAsync();
         return ServiceResult<List<DeviceReportRow>>.Ok(rows);
     }, logger, "Device.Failed");

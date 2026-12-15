@@ -23,6 +23,7 @@ namespace CloneDeploy_Server.Backend.Data.Models
         
         //navigation properties
         public Image? Image { get; set; }
+        public ICollection<DeviceGroupTag> Tags { get; set; } = [];
     }
 
     public sealed class DeviceGroupConfiguration : IEntityTypeConfiguration<DeviceGroup>

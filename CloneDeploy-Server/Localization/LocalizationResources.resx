@@ -5410,6 +5410,7 @@ Please describe your issue:
   <data name="Ui.DeviceDirectoryRelations.NestedMembership" xml:space="preserve"><value>Nested membership</value></data>
   <data name="Ui.DeviceDirectoryRelations.ParentOU" xml:space="preserve"><value>Parent OU</value></data>
   <data name="Ui.DeviceDirectoryRelations.AncestorOU" xml:space="preserve"><value>Ancestor OU</value></data>
+  <data name="Ui.DeviceRelation.InheritedFromGroups" xml:space="preserve"><value>Inherited from groups</value></data>
   <data name="Ui.DeviceRelation.AssignedToThisDevice" xml:space="preserve"><value>Assigned to this device</value></data>
   <data name="Ui.DeviceRelation.DeviceSDefaultImage" xml:space="preserve"><value>Device's default image</value></data>
   <data name="Ui.DeviceRelation.DeviceSDefaultDeploymentProfile" xml:space="preserve"><value>Device's default deployment profile</value></data>

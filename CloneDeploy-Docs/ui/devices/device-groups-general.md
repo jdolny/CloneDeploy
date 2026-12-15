@@ -18,7 +18,9 @@ Choose Manual for an explicit device list or Dynamic for saved matching criteria
 
 **Add tag**
 
-Choose a shared tag. Remove a chip to remove that tag from the pending selection.
+Choose a shared tag. After you save, current and future members inherit it. Dynamic groups use the latest evaluated membership. Tags on All Devices apply to enrolled, non-archived devices.
+
+Removing a tag or a member ends inheritance from this group. The device keeps the tag if assigned directly or inherited from another group.
 
 **Save changes**
 

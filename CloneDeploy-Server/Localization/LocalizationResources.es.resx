@@ -14590,6 +14590,7 @@ Por favor, describa su problema:
   <data name="Ui.DeviceDirectoryRelations.AncestorOU" xml:space="preserve">
     <value>Ancestro OU</value>
   </data>
+  <data name="Ui.DeviceRelation.InheritedFromGroups" xml:space="preserve"><value>Heredado de grupos</value></data>
   <data name="Ui.DeviceRelation.AssignedToThisDevice" xml:space="preserve">
     <value>Asignado a este dispositivo</value>
   </data>

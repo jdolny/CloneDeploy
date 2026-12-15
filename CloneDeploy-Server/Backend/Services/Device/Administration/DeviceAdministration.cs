@@ -25,7 +25,7 @@ public sealed class DeviceAdministration(
         var device = await db.Devices.AsNoTracking().AsSplitQuery()
             .Include(x => x.DirectoryObject).ThenInclude(x => x!.DirectorySource)
             .Include(x => x.Tags).ThenInclude(x => x.Tag)
-            .Include(x => x.Groups).ThenInclude(x => x.DeviceGroup)
+            .Include(x => x.Groups).ThenInclude(x => x.DeviceGroup).ThenInclude(g => g!.Tags).ThenInclude(t => t.Tag)
             .Include(x => x.Attachments).ThenInclude(x => x.Attachment)
             .Include(x => x.Certificates).ThenInclude(x => x.Certificate)
             .Include(x => x.Comment).ThenInclude(x => x.Comment)
@@ -55,8 +55,8 @@ public sealed class DeviceAdministration(
         {
             "general" => query.Include(x => x.DirectoryObject).ThenInclude(x => x!.DirectorySource)
                 .Include(x => x.Tags).ThenInclude(x => x.Tag)
-                .Include(x => x.Groups).ThenInclude(x => x.DeviceGroup),
-            "relations" => query.Include(x => x.Groups).ThenInclude(x => x.DeviceGroup)
+                .Include(x => x.Groups).ThenInclude(x => x.DeviceGroup).ThenInclude(g => g!.Tags).ThenInclude(t => t.Tag),
+            "relations" => query.Include(x => x.Groups).ThenInclude(x => x.DeviceGroup).ThenInclude(g => g!.Tags).ThenInclude(t => t.Tag)
                 .Include(x => x.Tags).ThenInclude(x => x.Tag)
                 .Include(x => x.DirectoryObject).ThenInclude(x => x!.DirectorySource)
                 .Include(x => x.Image).Include(x => x.DeploymentProfile),
@@ -87,7 +87,8 @@ public sealed class DeviceAdministration(
     private static async Task AddBuiltInGroupsAsync(CloneDeployDbContext db, Device device)
     {
         var groups = await DeviceGroupMembershipQuery.ForDevice(db, device.Id).AsNoTracking()
-            .Where(g => g.Type == DeviceGroupType.AllDevices).ToListAsync();
+            .Where(g => g.Type == DeviceGroupType.AllDevices)
+            .Include(g => g.Tags).ThenInclude(t => t.Tag).ToListAsync();
         foreach (var group in groups)
             if (!device.Groups.Any(m => m.DeviceGroupId == group.Id))
                 device.Groups.Add(new DeviceGroupMembership { DeviceId = device.Id, DeviceGroupId = group.Id, DeviceGroup = group });
@@ -282,16 +283,20 @@ public sealed class DeviceAdministration(
                         EF.Functions.ILike(x.UserName, $"%{searchText}%")) ||
                     device.CustomAttributes.Any(x =>
                         EF.Functions.ILike(x.Value, $"%{searchText}%"))
-                ) &&
-                (
-                    filter.TagIds.Count == 0 ||
-                    filter.CategoryType == "Any" ||
-                    (filter.CategoryType == "Or" &&
-                     device.Tags.Any(tag => filter.TagIds.Contains(tag.TagId))) ||
-                    (filter.CategoryType == "And" &&
-                     filter.TagIds.All(tagId =>
-                         device.Tags.Any(tag => tag.TagId == tagId)))
                 ));
+
+        if (filter.TagIds.Count > 0 && filter.CategoryType != "Any")
+        {
+            var ids = filter.TagIds.Distinct().ToArray();
+            var matches = DeviceTagQuery.Effective(db).Where(t => ids.Contains(t.TagId));
+            query = filter.CategoryType switch
+            {
+                "Or" => query.Where(d => matches.Any(t => t.DeviceId == d.Id)),
+                "And" => query.Where(d => matches.GroupBy(t => t.DeviceId)
+                    .Where(g => g.Count() == ids.Length).Select(g => g.Key).Contains(d.Id)),
+                _ => query.Where(_ => false)
+            };
+        }
 
         // PostgreSQL puts nulls first for descending timestamps unless explicitly ordered.
         query = query.OrderBy(x => x.LastCheckinAtUtc == null)
