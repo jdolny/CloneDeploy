@@ -4110,6 +4110,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("RemoveInstallCache")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("RequestAgentCheckIn")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("RunInventory")
                         .HasColumnType("boolean");
 
@@ -6847,7 +6850,7 @@ namespace CloneDeploy_Server.Migrations
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceGroupTag", b =>
                 {
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.DeviceGroup", "DeviceGroup")
-                        .WithMany()
+                        .WithMany("Tags")
                         .HasForeignKey("DeviceGroupId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -8074,6 +8077,11 @@ namespace CloneDeploy_Server.Migrations
                     b.Navigation("WindowsUpdateScan");
 
                     b.Navigation("WindowsUpdates");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceGroup", b =>
+                {
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DirectorySource", b =>

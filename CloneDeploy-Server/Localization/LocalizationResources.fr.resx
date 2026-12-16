@@ -8260,6 +8260,7 @@
   <data name="Ui.PolicyTriggers.LoginPoliciesRunThroughTheUserSCloneDeployTray" xml:space="preserve">
     <value>Les politiques de connexion passent par le plateau CloneDeploy de l'utilisateur avec leurs permissions Windows normales. En cours fonctionne une fois par logo Windows; une fois par utilisateur par ordinateur suit l'identité de chaque utilisateur Windows. La réouverture du plateau ne les renverse pas. Utilisez des politiques de machine distinctes pour l'inventaire, la mise à jour Windows, l'adhésion de domaine, les identifiants gérés et les redémarrages.</value>
   </data>
+  <data name="Ui.PolicyTriggers.RequestAgentCheckIn" xml:space="preserve"><value>Autoriser les utilisateurs à demander une synchronisation de l’agent</value></data>
   <data name="Ui.PolicyTriggers.RunAs" xml:space="preserve">
     <value>Exécuter comme</value>
   </data>

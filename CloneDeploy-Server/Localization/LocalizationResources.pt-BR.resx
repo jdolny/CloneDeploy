@@ -8260,6 +8260,7 @@
   <data name="Ui.PolicyTriggers.LoginPoliciesRunThroughTheUserSCloneDeployTray" xml:space="preserve">
     <value>As políticas de login são executadas pelo aplicativo CloneDeploy da bandeja do usuário, com suas permissões normais do Windows. O modo contínuo executa uma vez a cada login no Windows; o modo uma vez por usuário por computador acompanha a identidade Windows de cada usuário. Reabrir a bandeja não as executa novamente. Use políticas de máquina separadas para inventário, Windows Update, ingresso no domínio, credenciais gerenciadas e reinicializações.</value>
   </data>
+  <data name="Ui.PolicyTriggers.RequestAgentCheckIn" xml:space="preserve"><value>Permitir que os usuários solicitem um check-in do agente</value></data>
   <data name="Ui.PolicyTriggers.RunAs" xml:space="preserve">
     <value>Corra como</value>
   </data>

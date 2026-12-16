@@ -72,11 +72,15 @@ try
     var collector = new MacInventoryCollector();
     var inventory = new MacInventoryHandler(config, identity, store.DirectoryPath, collector.CollectAsync, stop.Token) { Activity = activity };
     var notifications = new CloneDeploy_Agent.PortalNotificationJournal(config.Options(store.DirectoryPath));
-    var policies = new MacPolicyRunner(config, identity, store.DirectoryPath, inventory) { Notifications = notifications, ExecutionGate = executionGate, Activity = activity, DeviceTools = deviceTools, LoginTracker = loginTracker };
     var workIdentity = new MacWorkIdentity(config, identity, store.DirectoryPath);
     var helpPresence = new MacHelpPresence();
     await using var remote = new MacRemoteDesktop(config, identity, store.DirectoryPath);
     await using var live = new MacRealtimeClient(config, identity, store.DirectoryPath) { DeviceTools = deviceTools, Inventory = inventory, HelpPresence = helpPresence, Remote = remote, Activity = activity, Tasks = taskSignal };
+    var policies = new MacPolicyRunner(config, identity, store.DirectoryPath, inventory)
+    {
+        Notifications = notifications, ExecutionGate = executionGate, Activity = activity, DeviceTools = deviceTools,
+        LoginTracker = loginTracker, CheckinSignal = live.CheckinSignal
+    };
     using var liveStop = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
     Task? liveTask = null;
     var taskRunner = new MacTaskRunner(config, identity, store.DirectoryPath, notifications, executionGate, activity);

@@ -22,6 +22,7 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
     public Func<uint, IMacUserActionRunner> UserRunner { get; init; } = uid => new MacUserActionRunner(uid);
     public MacDeviceTools DeviceTools { get; init; } = new();
     public MacLoginTracker? LoginTracker { get; init; }
+    public required AgentCheckinSignal CheckinSignal { get; init; }
     private bool recovered;
     private readonly SemaphoreSlim gate = new(1, 1);
     public Task RunAsync(int trigger, CancellationToken ct) => RunCoreAsync(trigger, null, null, ct);
@@ -272,6 +273,11 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
         if (settings.Number("CompletedAction") is (int)PolicyCompletedAction.Reboot or (int)PolicyCompletedAction.RebootIfNoLogins) worked = true;
         if (settings.Number("RemoteAccess") != 0 || settings.Number("CompletedAction") is < 0 or > 2)
         { Log("Ignored unsupported remote access or completion behavior."); unsupported = true; }
+        if (!failed && !unsupported && settings.Flag("RequestAgentCheckIn"))
+        {
+            Log(CheckinSignal.RequestFromPolicy(policy, manual));
+            worked = true;
+        }
         if (!collectInventory && !unsupported && !worked) { Log("No supported work in this policy."); unsupported = true; }
         return failed ? (int)PolicyRunResult.Failed : unsupported ? (int)PolicyRunResult.NotApplicable : (int)PolicyRunResult.Success;
     }

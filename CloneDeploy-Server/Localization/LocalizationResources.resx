@@ -3280,6 +3280,7 @@
   <data name="Ui.PolicyGeneral.KeepTypingToNarrowTheResults" xml:space="preserve"><value>Keep typing to narrow the results.</value></data>
   <data name="Ui.PolicyTriggers.RunWhen" xml:space="preserve"><value>Run when</value></data>
   <data name="Ui.PolicyTriggers.LoginPoliciesRunThroughTheUserSCloneDeployTray" xml:space="preserve"><value>Login policies run through the user's CloneDeploy tray with their normal Windows permissions. Ongoing runs once per Windows logon; once per user per computer tracks each user's Windows identity. Reopening the tray does not run them again. Use separate machine policies for inventory, Windows Update, domain join, managed credentials, and restarts.</value></data>
+  <data name="Ui.PolicyTriggers.RequestAgentCheckIn" xml:space="preserve"><value>Allow users to request an agent check-in</value></data>
   <data name="Ui.PolicyTriggers.RunAs" xml:space="preserve"><value>Run as</value></data>
   <data name="Ui.PolicyTriggers.SYSTEM" xml:space="preserve"><value>SYSTEM</value></data>
   <data name="Ui.PolicyTriggers.RequestingUser" xml:space="preserve"><value>Requesting user</value></data>

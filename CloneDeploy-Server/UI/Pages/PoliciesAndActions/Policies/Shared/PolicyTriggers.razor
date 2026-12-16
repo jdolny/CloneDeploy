@@ -8,6 +8,7 @@
 <MudSelectItem T="bool" Value="false">@Loc[LocKeys.Ui.PolicyTriggers.SYSTEM]</MudSelectItem>
 <MudSelectItem T="bool" Value="true">@Loc[LocKeys.Ui.PolicyTriggers.RequestingUser]</MudSelectItem>
 </MudSelect>
+<MudSwitch T="bool" @bind-Value="Model.RequestAgentCheckIn" Color="Color.Primary" Label="@Loc[LocKeys.Ui.PolicyTriggers.RequestAgentCheckIn]" />
 }
 else
 {
@@ -69,7 +70,16 @@ private void SetDay(DayOfWeek day, bool enabled)
     var flag = (PolicyWindowDays)(1 << (int)day);
     Model.StartWindowDays = enabled ? Model.StartWindowDays | flag : Model.StartWindowDays & ~flag;
 }
-private void TriggerChanged(PolicyTrigger value) { Model.Trigger = value; if (value != PolicyTrigger.SelfServiceOnly) Model.SelfServiceRunAsUser = false; if (!PolicyService.Frequencies(value).Contains(Model.Frequency)) FrequencyChanged(PolicyFrequency.Ongoing); }
+private void TriggerChanged(PolicyTrigger value)
+{
+    Model.Trigger = value;
+    if (value != PolicyTrigger.SelfServiceOnly)
+    {
+        Model.SelfServiceRunAsUser = false;
+        Model.RequestAgentCheckIn = false;
+    }
+    if (!PolicyService.Frequencies(value).Contains(Model.Frequency)) FrequencyChanged(PolicyFrequency.Ongoing);
+}
 private void FrequencyChanged(PolicyFrequency value) { Model.Frequency = value; Model.SubFrequency = value is PolicyFrequency.OncePerMonth or PolicyFrequency.EveryXdays or PolicyFrequency.EveryXhours ? 1 : 0; }
 private void DateChanged(DateTime? value) { if (value.HasValue) Model.StartDateUtc = DateTime.SpecifyKind(value.Value.Date, DateTimeKind.Utc); }
 }

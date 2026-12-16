@@ -179,7 +179,11 @@ builder.Services.AddSingleton<PolicyActionRunner>(services => new PolicyActionRu
 builder.Services.AddSingleton<AgentPolicyRunner>(sp => new(sp.GetRequiredService<AgentOptions>(), sp.GetRequiredService<AgentIdentity>(),
     sp.GetRequiredService<PolicyJournal>(), sp.GetRequiredService<PolicyCache>(), sp.GetRequiredService<PolicyActionRunner>(),
     sp.GetRequiredService<IPolicyProcess>(), sp.GetRequiredService<AgentInventoryHandler>(), sp.GetRequiredService<ILogger<AgentPolicyRunner>>(),
-    sp.GetRequiredService<AgentActivityTracker>()) { RebootCoordination = sp.GetRequiredService<AgentRebootCoordination>() });
+    sp.GetRequiredService<AgentActivityTracker>())
+{
+    RebootCoordination = sp.GetRequiredService<AgentRebootCoordination>(),
+    CheckinSignal = sp.GetRequiredService<AgentRealtimeClient>().CheckinSignal
+});
 builder.Services.AddHostedService(sp => new LoginPolicyService(sp.GetRequiredService<AgentPolicyRunner>(), sp.GetRequiredService<ILogger<LoginPolicyService>>())
 { WorkAccount = sp.GetRequiredService<AgentWorkAccount>() });
 builder.Services.AddSingleton<AgentUpdater>();

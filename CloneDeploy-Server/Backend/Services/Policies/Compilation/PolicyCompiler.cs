@@ -93,18 +93,23 @@ internal static class PolicyCompiler
             && (inventoryScripts.Contains(x.Guid) || inventoryScripts.Contains(target))))
             return (null, "Condition jumps cannot use custom inventory scripts.");
 
-        if (!(actions.Count > 0 || policy.RunInventory || policy.RunLoginTracker ||
+        if (policy.RequestAgentCheckIn && policy.ExecutionType != PolicyExecutionType.Install)
+            return (null, "Agent check-in requires Install execution.");
+        if (!(actions.Count > 0 || policy.RequestAgentCheckIn || policy.RunInventory || policy.RunLoginTracker ||
               (policy.ExecutionType == PolicyExecutionType.Install && policy.CompletedAction is
                   PolicyCompletedAction.RebootIfRequired or PolicyCompletedAction.RebootIfRequiredAndNoLogins) ||
               policy.RemoteAccess != PolicyRemoteAccess.NotConfigured))
             return (null, "Assign an action or enable a policy behavior before activation.");
-        var settings = JsonSerializer.SerializeToElement(new
+        var settingsObject = JsonSerializer.SerializeToNode(new
         {
             policy.Trigger, policy.SelfServiceRunAsUser, policy.Frequency, policy.SubFrequency, policy.StartDateUtc, policy.CompletedAction,
             RunInventory = policy.RunInventory, policy.RunLoginTracker, policy.RemoveInstallCache, policy.ExecutionType,
             policy.ErrorAction, policy.LogLevel, policy.MissedAction, policy.SkipServerResult,
             policy.ConditionFailedAction, policy.RemoteAccess, AllowedStartWindow = allowedStartWindow
-        });
+        })!.AsObject();
+        // Keep the serialized settings and hashes of existing policies unchanged.
+        if (policy.RequestAgentCheckIn) settingsObject[nameof(policy.RequestAgentCheckIn)] = true;
+        var settings = JsonSerializer.SerializeToElement(settingsObject);
         var (policyCondition, policyConditionError) = await CompileConditionAsync(db, policy.ConditionId);
         if (policyConditionError is not null) return (null, policyConditionError);
         var content = new CompiledPolicyContentDto(policy.Id, policy.Guid, policy.Name, policy.ExecutionPriority, settings,

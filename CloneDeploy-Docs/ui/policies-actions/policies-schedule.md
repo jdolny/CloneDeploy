@@ -12,6 +12,14 @@ Check-in, Startup, and Startup Or Checkin select machine triggers; Startup Or Ch
 
 Chooses SYSTEM or the requesting user. Configure an audience on Self Service.
 
+**Allow users to request an agent check-in**
+
+Available with **Self-Service Only** and **Install** execution on Windows and macOS. A policy can request a check-in without any assigned actions. Changing to another trigger clears this setting.
+
+After the policy's conditions pass and its work succeeds, the agent requests an early check-in. The agent uses its normal check-in cycle, including the usual targeting, frequency and scheduling rules for other policies. A successful portal run confirms the request, not completion of the check-in or any resulting policies.
+
+The agent accepts one self-service check-in request per device every 60 seconds, shared across users and policies. Additional requests during that interval do not queue another check-in. Scheduled check-ins and administrator requests are unaffected.
+
 **Frequency**
 
 Ongoing permits every eligible trigger; Once Per Computer stops repeating after completion unless explicitly rerun. Once Per Day/Week/Month use the selected period; Every X Hours/Days uses elapsed time since completion. Choices are restricted by trigger. Ongoing login runs once per Windows logon; reopening the tray does not retrigger it. Once-per-user-per-computer tracks the Windows identity.

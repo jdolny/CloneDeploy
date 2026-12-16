@@ -33,7 +33,7 @@ public static class PolicySelection
     {
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot.Policy.GetRawText())));
 
-        if (snapshot.SchemaVersion is not (1 or 2 or 3 or 4)
+        if (snapshot.SchemaVersion is not (1 or 2 or 3 or 4 or 5)
             || !hash.Equals(snapshot.Hash, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Policy snapshot version or SHA-256 is invalid.");
 
@@ -45,6 +45,11 @@ public static class PolicySelection
             throw new InvalidDataException("Invalid policy identity or duplicate actions.");
 
         _ = PolicyUserContext.UsesUserContext(content.Settings);
+
+        if (content.Settings.Flag("RequestAgentCheckIn") &&
+            (content.Settings.Number("Trigger") != (int)PolicyTrigger.SelfServiceOnly ||
+             content.Settings.Number("ExecutionType", -1) != (int)PolicyExecutionType.Install))
+            throw new InvalidDataException("Agent check-in requires a self-service-only install policy.");
 
         if (snapshot.SchemaVersion < PolicyUserContext.SchemaVersion(content.Settings))
             throw new InvalidDataException("The policy snapshot schema does not support its configured features.");

@@ -186,6 +186,8 @@ public sealed class PolicyAdministration(
                 db.PolicyTags.AddRange(tags.Except(existingTags.Select(x => x.TagId)).Select(x => new PolicyTag { PolicyId = input.Id, TagId = x }));
                 break;
             case "execution":
+                if (entity.RequestAgentCheckIn && input.ExecutionType != PolicyExecutionType.Install)
+                    return Invalid("Agent check-in requires Install execution.");
                 if (input.AutoArchiveType == PolicyAutoArchiveType.AfterXdays && (!int.TryParse(input.AutoArchiveSub, out var days) || days < 1)) return Invalid("Enter a positive number of archive days.");
                 if (input.ExecutionPriority < 0) return Invalid("Execution priority must be zero or greater.");
                 entity.ExecutionPriority = input.ExecutionPriority;
@@ -220,6 +222,9 @@ public sealed class PolicyAdministration(
                 }
                 entity.Trigger = input.Trigger;
                 entity.SelfServiceRunAsUser = input.SelfServiceRunAsUser;
+                if (input.RequestAgentCheckIn && entity.ExecutionType != PolicyExecutionType.Install)
+                    return Invalid("Agent check-in requires Install execution.");
+                entity.RequestAgentCheckIn = input.RequestAgentCheckIn;
                 entity.Frequency = input.Frequency;
                 entity.SubFrequency = input.SubFrequency;
                 entity.StartDateUtc = DateTime.SpecifyKind(input.StartDateUtc.Date, DateTimeKind.Utc);
@@ -297,6 +302,8 @@ public sealed class PolicyAdministration(
 
     public static string? ValidateTrigger(Policy policy)
     {
+        if (policy.RequestAgentCheckIn && policy.Trigger != PolicyTrigger.SelfServiceOnly)
+            return "Agent check-in requires the self-service-only trigger.";
         if (policy.SelfServiceRunAsUser && policy.Trigger != PolicyTrigger.SelfServiceOnly) return "Requesting-user execution requires the self-service-only trigger.";
         if (!System.Enum.IsDefined(policy.Trigger) || !Frequencies(policy.Trigger).Contains(policy.Frequency)) return "Choose a frequency supported by this trigger.";
         if (policy.Trigger == PolicyTrigger.SelfServiceOnly) return null;

@@ -33,6 +33,7 @@ public sealed class AgentPolicyRunner(
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
 
     public AgentRebootCoordination? RebootCoordination { get; init; }
+    public required AgentCheckinSignal CheckinSignal { get; init; }
     private bool recovered;
     private bool rebootScheduled;
     private readonly ConditionalPolicyReboot conditionalReboot = new(options.StateDirectory);
@@ -613,6 +614,9 @@ public sealed class AgentPolicyRunner(
             detail.Clear();
             detail.AppendLine(failed ? "Policy failed." : "Policy completed.");
         }
+
+        if (!failed && settings.Flag("RequestAgentCheckIn"))
+            detail.AppendLine(CheckinSignal.RequestFromPolicy(policy, run.SelfService));
 
         return failed ? (int)PolicyRunResult.Failed : (int)PolicyRunResult.Success;
     }

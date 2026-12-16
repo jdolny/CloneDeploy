@@ -43,6 +43,7 @@ else if (_details is not null && _targets is not null && _audience is not null)
                         <MudText Typo="Typo.body2">@(_details.Actions.FirstOrDefault(x => x.Guid == action.ActionGuid)?.Name ?? UiText.Get(LocKeys.Ui.PolicyReview.UnavailableAction))</MudText>
                     }
                     @if (_details.Policy.RunInventory) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.CollectInventory]</MudText> }
+                    @if (_details.Policy.RequestAgentCheckIn) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyTriggers.RequestAgentCheckIn]</MudText> }
                     @if (_details.Policy.RunLoginTracker) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.TrackLogins]</MudText> }
                     @if (_details.Policy.RemoteAccess != PolicyRemoteAccess.NotConfigured) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.ConfigureRemoteAccess]</MudText> }
                 </MudPaper>

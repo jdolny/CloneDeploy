@@ -8260,6 +8260,7 @@
   <data name="Ui.PolicyTriggers.LoginPoliciesRunThroughTheUserSCloneDeployTray" xml:space="preserve">
     <value>Inloggningspolicyer går igenom användarens CloneDeploy-fack med sina normala Windows-behörigheter. Pågående körs en gång per Windows-logotyp; en gång per användare per dator spårar varje användares Windows-identitet. Att öppna brickan driver dem inte igen. Använd separata maskinpolicyer för lager, Windows Update, domänanslutning, hanterade referenser och startar om.</value>
   </data>
+  <data name="Ui.PolicyTriggers.RequestAgentCheckIn" xml:space="preserve"><value>Tillåt användare att begära en agentincheckning</value></data>
   <data name="Ui.PolicyTriggers.RunAs" xml:space="preserve">
     <value>Kör som</value>
   </data>

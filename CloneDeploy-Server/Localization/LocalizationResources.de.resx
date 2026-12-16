@@ -8260,6 +8260,7 @@
   <data name="Ui.PolicyTriggers.LoginPoliciesRunThroughTheUserSCloneDeployTray" xml:space="preserve">
     <value>Anmelderichtlinien werden mit ihren normalen Windows-Berechtigungen durch das CloneDeploy-Tray des Benutzers ausgeführt. Laufende Läufe einmal pro Windows-Anmeldung; einmal pro Benutzer pro Computer verfolgt die Windows-Identität jedes Benutzers. Das Wiedereröffnen des Tabletts führt sie nicht wieder. Verwenden Sie separate Maschinenrichtlinien für Inventar, Windows Update, Domänenbeitritt, verwaltete Anmeldeinformationen und Neustarts.</value>
   </data>
+  <data name="Ui.PolicyTriggers.RequestAgentCheckIn" xml:space="preserve"><value>Benutzern erlauben, einen Agent-Check-in anzufordern</value></data>
   <data name="Ui.PolicyTriggers.RunAs" xml:space="preserve">
     <value>Laufen wie</value>
   </data>

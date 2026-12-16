@@ -25,6 +25,7 @@ namespace CloneDeploy_Server.Backend.Data.Models
         public PolicyTrigger Trigger { get; set; }
 
         public bool SelfServiceRunAsUser { get; set; }
+        public bool RequestAgentCheckIn { get; set; }
         
         public PolicyFrequency Frequency { get; set; }
         

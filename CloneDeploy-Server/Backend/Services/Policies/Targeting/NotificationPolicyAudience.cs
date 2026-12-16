@@ -11,7 +11,7 @@ internal static class NotificationPolicyAudience
 {
     internal const string ValidationMessage = "Recipient audiences require a notification-only policy: remove other actions, conditions, inventory, login tracking and completion tasks, or clear the recipient audience in Targeting.";
     internal static bool Eligible(Policy p, IEnumerable<PolicyAction> links) =>
-        !p.RunInventory && !p.RunLoginTracker && p.RemoteAccess == PolicyRemoteAccess.NotConfigured &&
+        !p.RunInventory && !p.RunLoginTracker && !p.RequestAgentCheckIn && p.RemoteAccess == PolicyRemoteAccess.NotConfigured &&
         p.CompletedAction == PolicyCompletedAction.DoNothing && p.ConditionId == null &&
         p.ExecutionType == PolicyExecutionType.Install && links.Any() &&
         links.All(x => x.ActionType == ActionType.Notification && x.ConditionId == null);
