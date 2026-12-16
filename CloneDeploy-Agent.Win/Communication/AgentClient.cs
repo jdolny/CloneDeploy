@@ -175,7 +175,7 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity) : 
             if (!readiness.Ready)
                 return new(AgentCycleStatus.WaitingForWindowsSetup, TimeSpan.FromSeconds(30))
                     { EnrollmentWaitReason = readiness.Reason };
-            identity.RefreshEnrollmentName(Environment.MachineName);
+            identity.RefreshEnrollmentName(WindowsDeviceName.Read());
             var pending = await EnrollAsync(cancellationToken);
 
             if (pending is not null)
@@ -289,7 +289,7 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity) : 
             "api/agent/v1/check-in",
             new
             {
-                ComputerName = Environment.MachineName,
+                ComputerName = WindowsDeviceName.Read(),
                 ClientVersion = typeof(AgentClient).Assembly.GetName().Version?.ToString() ?? "0.0.0",
                 Architecture = CloneDeploy_Agent.Contracts.WindowsArchitecture.Process,
                 CertificateRenewalCsr = identity.PrepareRenewal(), SupportsCertificateRenewal = true,

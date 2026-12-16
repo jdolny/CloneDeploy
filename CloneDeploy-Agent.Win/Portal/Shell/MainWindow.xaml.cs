@@ -157,7 +157,7 @@ public partial class MainWindow : Window
         BuildNavigation();
         using var user = WindowsIdentity.GetCurrent();
         IdentityText.Text = user.Name;
-        DeviceIdentityText.Text = Environment.MachineName;
+        DeviceIdentityText.Text = WindowsDeviceName.Read();
         Closed += (_, _) => stop.Cancel();
         InitializeAdminSession();
     }

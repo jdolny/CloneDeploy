@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using CloneDeploy_Agent.Contracts;
 using CloneDeploy_Server.Backend.Common;
 using CloneDeploy_Server.Backend.Data;
 using CloneDeploy_Server.Backend.Data.Models;
@@ -112,7 +113,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
                 throw new AgentEnrollmentException(409, "Create or sync the device record and wait for the agent to retry before approving enrollment.");
             var isReset = pending.State is AgentProvisioningState.PendingReset or AgentProvisioningState.ResetApproved or AgentProvisioningState.ResetDenied;
             var device = isReset
-                ? await FindResetDevice(db, pending.DeviceName, pending.InstallationId, default)
+                ? await FindResetDevice(db, pending.DeviceName, pending.InstallationId, pending.HardwareUuid, pending.MacAddresses, default)
                 : await FindEnrollmentDevice(db, pending.DeviceName, pending.InstallationId, pending, pending.HardwareUuid, pending.MacAddresses, default);
             if (isReset && device is not null && await db.AgentProvisioningRequests.AnyAsync(x =>
                 x.Id != pending.Id && x.TargetDeviceId == device.Id && x.State == AgentProvisioningState.ResetApproved))
@@ -184,13 +185,13 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
             && pending.PublicKeyHash == publicKeyHash;
         if (input.RequestReset && !completedResetRetry)
         {
-            pending = await PrepareResetRequest(db, pending, name, input.InstallationId, publicKeyHash, now.UtcDateTime, ct);
+            pending = await PrepareResetRequest(db, pending, name, input, publicKeyHash, now.UtcDateTime, ct);
             pending.LastSeenAtUtc = now.UtcDateTime;
             pending.IpAddress = remoteIp;
             SetRequestHardware(pending, input);
             if (settings.Options.AutoApproveResetRequests && pending.State == AgentProvisioningState.PendingReset)
             {
-                var target = await FindResetDevice(db, name, input.InstallationId, ct);
+                var target = await FindResetDevice(db, name, input.InstallationId, pending.HardwareUuid, pending.MacAddresses, ct);
                 if (target is not null && await db.AgentProvisioningRequests.AnyAsync(x =>
                     x.Id != pending.Id && x.TargetDeviceId == target.Id && x.State == AgentProvisioningState.ResetApproved, ct))
                     throw new AgentEnrollmentException(409, "Another reset is already approved for this device.");
@@ -323,7 +324,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
     }
 
     private static async Task<AgentProvisioningRequest> PrepareResetRequest(CloneDeployDbContext db,
-        AgentProvisioningRequest? pending, string name, Guid installationId, string publicKeyHash, DateTime now, CancellationToken ct)
+        AgentProvisioningRequest? pending, string name, AgentEnrollmentRequestDto input, string publicKeyHash, DateTime now, CancellationToken ct)
     {
         if (pending?.State is AgentProvisioningState.Denied or AgentProvisioningState.ResetDenied)
             throw new AgentEnrollmentException(403, "This request was denied. An authorized user must review it.");
@@ -336,10 +337,10 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
             return pending;
         }
 
-        var device = await FindResetDevice(db, name, installationId, ct);
+        var device = await FindResetDevice(db, name, input.InstallationId, input.HardwareUuid, input.MacAddresses, ct);
         pending ??= new AgentProvisioningRequest
         {
-            Id = Guid.NewGuid(), InstallationId = installationId, DeviceName = name,
+            Id = Guid.NewGuid(), InstallationId = input.InstallationId, DeviceName = name,
             PublicKeyHash = publicKeyHash, RequestedAtUtc = now
         };
         if (db.Entry(pending).State == EntityState.Detached) db.AgentProvisioningRequests.Add(pending);
@@ -354,21 +355,38 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
         return pending;
     }
 
-    private static async Task<Device?> FindResetDevice(CloneDeployDbContext db, string name, Guid installationId, CancellationToken ct)
+    private static async Task<Device?> FindResetDevice(CloneDeployDbContext db, string name, Guid installationId,
+        string? hardwareUuid, string[]? macAddresses, CancellationToken ct)
     {
+        const int netBiosLength = 15;
         var installation = installationId.ToString("D");
         var matches = await db.Devices.IgnoreQueryFilters()
             .Where(x => x.InstallationId == installation || x.Name.ToLower() == name.ToLower()).ToListAsync(ct);
         if (matches.Count > 1)
             throw new AgentEnrollmentException(409, "Multiple devices match this reset. Administrator recovery is required.");
         var device = matches.SingleOrDefault();
+        // A full reset can replace the installation ID before the first long-name check-in.
+        // Only a unique hardware match can link a longer name to a legacy Windows record.
+        if (name.Length > netBiosLength && (device is null || device.AgentPlatform == AgentPlatform.Windows))
+        {
+            var hardware = await FindHardwareDevice(db, hardwareUuid, macAddresses, ct);
+            if (device is not null)
+            {
+                if (hardware is not null && hardware.Id != device.Id)
+                    throw new AgentEnrollmentException(409, "The reset name and hardware identify different devices.");
+                ValidateHardwareUuid(device, hardwareUuid);
+            }
+            else if (hardware?.AgentPlatform == AgentPlatform.Windows &&
+                     hardware.Name.Equals(name[..netBiosLength], StringComparison.OrdinalIgnoreCase))
+                device = hardware;
+        }
         if (device?.ArchivedAtUtc is not null)
             throw new AgentEnrollmentException(403, "Archived devices cannot request enrollment recovery.");
         return device;
     }
 
-    private static async Task<Device?> FindEnrollmentDevice(CloneDeployDbContext db, string name, Guid installationId,
-        AgentProvisioningRequest? pending, string? hardwareUuid, string[]? macAddresses, CancellationToken ct)
+    private static async Task<Device?> FindHardwareDevice(CloneDeployDbContext db, string? hardwareUuid,
+        string[]? macAddresses, CancellationToken ct)
     {
         if (hardwareUuid?.Length > 500 || macAddresses?.Length > 64 || macAddresses?.Any(x => x is null || x.Length > 64) == true)
             throw new AgentEnrollmentException(400, "Hardware identity is too large.");
@@ -387,12 +405,28 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
         if (matches.Count > 1)
             throw new AgentEnrollmentException(409, "Hardware identifiers match multiple devices. Correct the duplicate hardware records before enrollment.");
         var candidate = matches.SingleOrDefault();
+        if (candidate is not null) ValidateHardwareUuid(candidate, hardwareUuid);
+        return candidate;
+    }
+
+    private static void ValidateHardwareUuid(Device candidate, string? hardwareUuid)
+    {
+        if (Guid.TryParse(hardwareUuid, out var parsed) && parsed != Guid.Empty && parsed != Guid.AllBitsSet &&
+            Guid.TryParse(candidate.UUID, out var stored) && stored != Guid.Empty && stored != Guid.AllBitsSet && stored != parsed)
+            throw new AgentEnrollmentException(409, "The device record belongs to a different hardware UUID.");
+    }
+
+    private static async Task<Device?> FindEnrollmentDevice(CloneDeployDbContext db, string name, Guid installationId,
+        AgentProvisioningRequest? pending, string? hardwareUuid, string[]? macAddresses, CancellationToken ct)
+    {
+        var candidate = await FindHardwareDevice(db, hardwareUuid, macAddresses, ct);
         if (pending?.TargetDeviceId is { } targetId)
         {
             var target = await db.Devices.IgnoreQueryFilters().SingleOrDefaultAsync(d => d.Id == targetId, ct)
                 ?? throw new AgentEnrollmentException(409, "The reserved enrollment device is unavailable.");
             if (candidate is not null && candidate.Id != targetId)
                 throw new AgentEnrollmentException(409, "Hardware no longer matches the reserved enrollment device.");
+            ValidateHardwareUuid(target, hardwareUuid);
             candidate = target;
         }
         if (candidate is null)
@@ -402,9 +436,6 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
                 throw new AgentEnrollmentException(409, "The unmanaged device requires matching hardware identifiers before enrollment.");
             return named;
         }
-        if (uuid is not null && Guid.TryParse(candidate.UUID, out var stored) && stored != Guid.Empty &&
-            stored != Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff") && stored != parsed)
-            throw new AgentEnrollmentException(409, "The MAC address belongs to a different hardware UUID.");
         if (await db.Devices.IgnoreQueryFilters().AnyAsync(d => d.Id != candidate.Id && d.Name.ToLower() == name.ToLower(), ct))
             throw new AgentEnrollmentException(409, "The agent hostname belongs to another device. Correct the conflicting record before enrollment.");
         // Keep the existing eligibility, certificate, archive and reservation checks.

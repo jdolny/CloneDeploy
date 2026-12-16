@@ -37,7 +37,7 @@ internal static class ImagePrepEnrollment
             ServerUrl = enrollment.ServerUrl,
             ProvisioningKey = enrollment.ProvisioningKey,
             ServerCaCertificatePath = enrollment.ServerCaCertificatePath,
-            DeviceName = Environment.MachineName
+            DeviceName = WindowsDeviceName.Read()
         });
         File.Delete(path);
     }

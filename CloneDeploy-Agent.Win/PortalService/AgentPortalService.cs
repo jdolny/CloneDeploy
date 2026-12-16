@@ -567,7 +567,7 @@ public sealed class AgentPortalService(
 
                     snapshot = new(
                         userName,
-                        Environment.MachineName,
+                        WindowsDeviceName.Read(),
                         options.GetServerUri().AbsoluteUri,
                         cachedPolicies,
                         DirectoryIdentity: cachedDirectoryIdentity)
@@ -582,7 +582,7 @@ public sealed class AgentPortalService(
                     logger.LogDebug($"Portal transport detail: {ex.GetBaseException().Message}");
                     snapshot = new(
                         userName,
-                        Environment.MachineName,
+                        WindowsDeviceName.Read(),
                         options.GetServerUri().AbsoluteUri,
                         [],
                         "Could not load policies. Check the agent's enrollment and server connection, then refresh.");

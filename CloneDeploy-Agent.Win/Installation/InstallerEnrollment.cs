@@ -50,7 +50,7 @@ public static class InstallerEnrollment
             StateDirectory = options.StateDirectory,
             ServerUrl = serverUrl,
             ProvisioningKey = provisioningKey,
-            DeviceName = store.GetSetting("DeviceName") ?? Environment.MachineName
+            DeviceName = store.GetSetting("DeviceName") ?? WindowsDeviceName.Read()
         };
         _ = enrollment.GetServerUri();
 

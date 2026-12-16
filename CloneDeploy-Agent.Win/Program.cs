@@ -20,7 +20,7 @@ if (args is ["--import-enrollment", var enrollmentPath])
         var installed = new AgentOptions
         {
             StateDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CloneDeploy", "Agent"),
-            DeviceName = Environment.MachineName
+            DeviceName = WindowsDeviceName.Read()
         };
         using var installedStore = new AgentStore(installed.StateDirectory);
         InstallerEnrollment.ImportFile(installedStore, installed, enrollmentPath);
@@ -99,7 +99,7 @@ builder.Services.AddWindowsService(settings => settings.ServiceName = AgentOptio
 var options = new AgentOptions
 {
     StateDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CloneDeploy", "Agent"),
-    DeviceName = Environment.MachineName
+    DeviceName = WindowsDeviceName.Read()
 };
 using var store = new AgentStore(options.StateDirectory);
 ImagePrepEnrollment.Import(store, options);
