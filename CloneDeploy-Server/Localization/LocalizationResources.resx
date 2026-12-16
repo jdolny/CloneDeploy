@@ -2152,6 +2152,9 @@
   <data name="Ui.PolicyAudiencesTab.Other" xml:space="preserve"><value>Other</value></data>
   <data name="Ui.PolicyAudiencesTab.PortalDisplayNameOptional" xml:space="preserve"><value>Portal display name (optional)</value></data>
   <data name="Ui.PolicyAudiencesTab.UsesThePolicyNameWhenEmpty" xml:space="preserve"><value>Uses the policy name when empty.</value></data>
+  <data name="Ui.PolicyAudiencesTab.SuccessMessage" xml:space="preserve"><value>Success message (optional)</value></data>
+  <data name="Ui.PolicyAudiencesTab.FailureMessage" xml:space="preserve"><value>Failure message (optional)</value></data>
+  <data name="Ui.PolicyAudienceService.CompletionMessageTooLong" xml:space="preserve"><value>Each completion message must be 1,000 characters or fewer.</value></data>
   <data name="Ui.PolicyAudiencesTab.PortalDescriptionOptional" xml:space="preserve"><value>Portal description (optional)</value></data>
   <data name="Ui.PolicyAudiencesTab.PortalIcon" xml:space="preserve"><value>Portal icon</value></data>
   <data name="Ui.PolicyAudiencesTab.SelectAnIconOrUploadACustomImagePNG" xml:space="preserve"><value>Select an icon or upload a custom image (PNG up to 64 KiB, 512 × 512).</value></data>

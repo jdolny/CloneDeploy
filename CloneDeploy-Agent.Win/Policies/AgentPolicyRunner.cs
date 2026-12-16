@@ -204,6 +204,7 @@ public sealed class AgentPolicyRunner(
                     journal.Save(run);
 
                     string[]? notificationRecipients = null;
+                    SelfServiceMessages? completionMessages;
                     try
                     {
                         using var response = await client.PostAsJsonAsync(
@@ -219,6 +220,7 @@ public sealed class AgentPolicyRunner(
                                       ?? throw new InvalidDataException("Missing policy receipt.");
 
                         notificationRecipients = receipt.NotificationRecipientSids;
+                        completionMessages = receipt.CompletionMessages;
                         if (receipt.RunId != run.RunId || receipt.Completed)
                             throw new InvalidDataException("Unexpected policy admission receipt.");
                     }
@@ -307,7 +309,11 @@ public sealed class AgentPolicyRunner(
                     journal.Save(run);
 
                     if (manual)
+                    {
                         login!.Result = result;
+                        try { actions.Notifications?.StoreSelfServiceResult(run, completionMessages); }
+                        catch (Exception ex) { logger.LogWarning("Could not queue self-service result for {RunId} ({Error})", run.RunId, ex.GetType().Name); }
+                    }
 
                     logger.LogInformation($"Policy {policy.Guid}: finished with result {result}");
                     if (result == (int)PolicyRunResult.Success &&

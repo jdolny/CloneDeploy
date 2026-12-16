@@ -1,3 +1,4 @@
+using CloneDeploy_Agent.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace CloneDeploy_Server.Backend.Data.Models;
@@ -16,6 +17,8 @@ public sealed class PolicyUserAccess
     public SelfServiceCategory? Category { get; set; }
     public string? DisplayName { get; set; }
     public string? Description { get; set; }
+    public string? SuccessMessage { get; set; }
+    public string? FailureMessage { get; set; }
     public string? Icon { get; set; }
     public byte[]? IconPng { get; set; }
     public string? IconHash { get; set; }
@@ -32,6 +35,8 @@ public sealed class PolicyUserAccessConfiguration : IEntityTypeConfiguration<Pol
         builder.Property(x => x.Revision).IsConcurrencyToken();
         builder.Property(x => x.DisplayName).HasMaxLength(120);
         builder.Property(x => x.Description).HasMaxLength(1000);
+        builder.Property(x => x.SuccessMessage).HasMaxLength(SelfServiceMessages.MaximumLength);
+        builder.Property(x => x.FailureMessage).HasMaxLength(SelfServiceMessages.MaximumLength);
         builder.Property(x => x.Icon).HasMaxLength(24);
         builder.Property(x => x.IconHash).HasMaxLength(64);
         builder.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.SetNull);

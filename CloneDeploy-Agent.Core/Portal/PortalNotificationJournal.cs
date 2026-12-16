@@ -60,6 +60,28 @@ public sealed class PortalNotificationJournal
     public void Enqueue(Guid runId, Guid actionId, string title, string body, int timeout)
         => Store(new($"{runId:N}:{actionId:N}", DateTimeOffset.UtcNow, title, body, timeout));
 
+    public void StoreSelfServiceResult(PolicyRunEntry run, SelfServiceMessages? messages)
+    {
+        // Store treats a missing SID as device-wide, so never fall back to an anonymous recipient.
+        if (messages is null || !run.SelfService || string.IsNullOrWhiteSpace(run.UserSid) ||
+            run.State != ExecutionState.Completed || run.FinishedAtUtc is null) return;
+
+        var body = run.Result switch
+        {
+            (int)PolicyRunResult.Success => messages.Success,
+            (int)PolicyRunResult.Failed => messages.Failure,
+            _ => null
+        };
+        if (string.IsNullOrWhiteSpace(body)) return;
+
+        var title = messages.Title.Length <= MaximumTitleCharacters ? messages.Title : messages.Title[..MaximumTitleCharacters];
+        Store(new AgentPortalNotification($"self-service:{run.RunId:N}", DateTimeOffset.UtcNow, title, body, 0)
+        {
+            Kind = run.Result == (int)PolicyRunResult.Success ? NotificationKind.Success : NotificationKind.Warning,
+            Branding = NotificationBranding.Organization
+        }, run.UserSid);
+    }
+
     public void StoreForRecipients(AgentPortalNotification message, string[]? recipients, string? userSid = null)
     {
         if (recipients is null) { Store(message, userSid); return; }

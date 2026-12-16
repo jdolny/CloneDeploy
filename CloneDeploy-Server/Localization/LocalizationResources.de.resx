@@ -4876,6 +4876,9 @@
   <data name="Ui.PolicyAudiencesTab.UsesThePolicyNameWhenEmpty" xml:space="preserve">
     <value>Verwendet den Richtliniennamen, wenn er leer ist.</value>
   </data>
+  <data name="Ui.PolicyAudiencesTab.SuccessMessage" xml:space="preserve"><value>Erfolgsmeldung (optional)</value></data>
+  <data name="Ui.PolicyAudiencesTab.FailureMessage" xml:space="preserve"><value>Fehlermeldung (optional)</value></data>
+  <data name="Ui.PolicyAudienceService.CompletionMessageTooLong" xml:space="preserve"><value>Jede Abschlussmeldung darf höchstens 1.000 Zeichen enthalten.</value></data>
   <data name="Ui.PolicyAudiencesTab.PortalDescriptionOptional" xml:space="preserve">
     <value>Portalbeschreibung (fakultativ)</value>
   </data>

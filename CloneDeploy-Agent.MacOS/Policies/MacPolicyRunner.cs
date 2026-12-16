@@ -92,6 +92,7 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
                     var run = new PolicyRunEntry(manual ? requestId : Guid.NewGuid(), device, snapshot, ExecutionState.Prepared, DateTime.UtcNow, null, null, null, false, user?.User.Name) { UserSid = user?.UserSid, SelfService = manual };
                     journal.Save(run);
                     string[]? notificationRecipients = null;
+                    SelfServiceMessages? completionMessages;
                     try
                     {
                         var admission = new AgentPolicyStart(run.RunId, policy.Id, snapshot.Hash) { UserSid = run.UserSid, UserName = run.UserName, SelfService = manual, SupportsNotificationRecipients = true };
@@ -101,6 +102,7 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
                         start.EnsureSuccessStatusCode();
                         var receipt = await start.Content.ReadFromJsonAsync<AgentPolicyReceipt>(ct) ?? throw new InvalidDataException("Missing policy receipt.");
                         notificationRecipients = receipt.NotificationRecipientSids;
+                        completionMessages = receipt.CompletionMessages;
                         if (receipt.RunId != run.RunId || receipt.Completed) throw new InvalidDataException("Unexpected policy admission receipt.");
                     }
                     catch
@@ -120,7 +122,13 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
                     }
                     catch (Exception ex) { result = (int)PolicyRunResult.Failed; detail.AppendLine($"Policy failed ({ex.GetType().Name})."); }
                     var text = detail.ToString(); if (text.Length > MaximumDetailCharacters) text = text[..MaximumDetailCharacters];
-                    journal.Save(run with { State = ExecutionState.Completed, Result = result, FinishedAtUtc = DateTime.UtcNow, Detail = text });
+                    run = run with { State = ExecutionState.Completed, Result = result, FinishedAtUtc = DateTime.UtcNow, Detail = text };
+                    journal.Save(run);
+                    if (manual)
+                    {
+                        try { Notifications?.StoreSelfServiceResult(run, completionMessages); }
+                        catch (Exception ex) { Console.Error.WriteLine($"Could not queue self-service result for {run.RunId} ({ex.GetType().Name})."); }
+                    }
                     Console.WriteLine($"{DateTimeOffset.UtcNow:O} Policy {policy.Name}: {(PolicyRunResult)result}. {text}");
                     if (result == (int)PolicyRunResult.Success && policy.Settings.Number("ExecutionType") == (int)PolicyExecutionType.Install && policy.Settings.Flag("RemoveInstallCache"))
                     {

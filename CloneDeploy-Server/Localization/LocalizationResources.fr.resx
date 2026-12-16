@@ -4876,6 +4876,9 @@
   <data name="Ui.PolicyAudiencesTab.UsesThePolicyNameWhenEmpty" xml:space="preserve">
     <value>Utilise le nom de la politique lorsque vide.</value>
   </data>
+  <data name="Ui.PolicyAudiencesTab.SuccessMessage" xml:space="preserve"><value>Message de réussite (facultatif)</value></data>
+  <data name="Ui.PolicyAudiencesTab.FailureMessage" xml:space="preserve"><value>Message d’échec (facultatif)</value></data>
+  <data name="Ui.PolicyAudienceService.CompletionMessageTooLong" xml:space="preserve"><value>Chaque message de fin doit comporter au maximum 1 000 caractères.</value></data>
   <data name="Ui.PolicyAudiencesTab.PortalDescriptionOptional" xml:space="preserve">
     <value>Description du portail (facultatif)</value>
   </data>

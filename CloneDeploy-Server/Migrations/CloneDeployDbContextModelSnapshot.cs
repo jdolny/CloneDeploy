@@ -4305,6 +4305,10 @@ namespace CloneDeploy_Server.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<string>("FailureMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Icon")
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)");
@@ -4331,6 +4335,10 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<bool>("SelfServiceEnabled")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("SuccessMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.HasKey("PolicyId");
 

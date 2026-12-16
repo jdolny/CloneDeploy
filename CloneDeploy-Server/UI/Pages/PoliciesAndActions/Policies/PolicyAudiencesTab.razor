@@ -33,6 +33,8 @@
                         </MudSelect>
                         <MudTextField T="string" @bind-Value="_state.DisplayName" Label="@Loc[LocKeys.Ui.PolicyAudiencesTab.PortalDisplayNameOptional]" HelperText="@Loc[LocKeys.Ui.PolicyAudiencesTab.UsesThePolicyNameWhenEmpty]" MaxLength="120" Disabled="Disabled" Variant="Variant.Outlined" />
                         <MudTextField T="string" @bind-Value="_state.Description" Label="@Loc[LocKeys.Ui.PolicyAudiencesTab.PortalDescriptionOptional]" Lines="3" MaxLength="1000" Disabled="Disabled" Variant="Variant.Outlined" />
+                        <MudTextField T="string" @bind-Value="_state.SuccessMessage" Label="@Loc[LocKeys.Ui.PolicyAudiencesTab.SuccessMessage]" Lines="3" MaxLength="@CloneDeploy_Agent.Contracts.SelfServiceMessages.MaximumLength" Disabled="Disabled" Variant="Variant.Outlined" />
+                        <MudTextField T="string" @bind-Value="_state.FailureMessage" Label="@Loc[LocKeys.Ui.PolicyAudiencesTab.FailureMessage]" Lines="3" MaxLength="@CloneDeploy_Agent.Contracts.SelfServiceMessages.MaximumLength" Disabled="Disabled" Variant="Variant.Outlined" />
                         <div>
                             <MudText Typo="Typo.subtitle2">@Loc[LocKeys.Ui.PolicyAudiencesTab.PortalIcon]</MudText>
                             <MudText Typo="Typo.caption">@Loc[LocKeys.Ui.PolicyAudiencesTab.SelectAnIconOrUploadACustomImagePNG]</MudText>

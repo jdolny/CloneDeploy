@@ -19,6 +19,14 @@ Makes the policy eligible for portal presentation to its saved audience.
 
 Controls portal organization and presentation. Empty display name uses the policy name.
 
+**Success message / Failure message**
+
+Enter up to 1,000 characters per message. Leave either field blank to keep the usual portal status without an extra notification for that result. The notification uses the portal display name or, if blank, the policy name.
+
+Windows and macOS agents send the matching notification only to the user who requested the run. The agent uses the final policy result, even when **On error** is set to **Continue**. Skipped, not-applicable and interrupted runs do not send a custom message. Automatic runs and requests rejected before execution do not send one either.
+
+The server captures both messages when it authorizes the request. For a check-in policy, a successful result confirms the request. Other policies may still be running.
+
 **Custom PNG / Remove custom icon**
 
 Uploads a logo up to 64 KiB and 512 by 512 pixels, or returns to the built-in icon.

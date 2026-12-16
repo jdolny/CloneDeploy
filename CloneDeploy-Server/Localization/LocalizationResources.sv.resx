@@ -4876,6 +4876,9 @@
   <data name="Ui.PolicyAudiencesTab.UsesThePolicyNameWhenEmpty" xml:space="preserve">
     <value>Använd policynamnet när det är tomt.</value>
   </data>
+  <data name="Ui.PolicyAudiencesTab.SuccessMessage" xml:space="preserve"><value>Meddelande vid lyckat resultat (valfritt)</value></data>
+  <data name="Ui.PolicyAudiencesTab.FailureMessage" xml:space="preserve"><value>Meddelande vid fel (valfritt)</value></data>
+  <data name="Ui.PolicyAudienceService.CompletionMessageTooLong" xml:space="preserve"><value>Varje slutmeddelande får innehålla högst 1 000 tecken.</value></data>
   <data name="Ui.PolicyAudiencesTab.PortalDescriptionOptional" xml:space="preserve">
     <value>Portalbeskrivning (valfritt)</value>
   </data>

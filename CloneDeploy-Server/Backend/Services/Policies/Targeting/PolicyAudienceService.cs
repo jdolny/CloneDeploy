@@ -21,6 +21,8 @@ public sealed class PolicyAudienceState
     public int? CategoryId { get; set; }
     public string? DisplayName { get; set; }
     public string? Description { get; set; }
+    public string? SuccessMessage { get; set; }
+    public string? FailureMessage { get; set; }
     public string? Icon { get; set; }
     public byte[]? IconPng { get; set; }
     public List<SelfServiceCategory> Categories { get; set; } = [];
@@ -62,6 +64,7 @@ public sealed class PolicyAudienceService(ICloneDeployDbFactory factory, Authent
         var audienceIds = new[] { access?.LoginAudienceId, access?.SelfServiceAudienceId }.OfType<int>().ToArray();
         var state = new PolicyAudienceState { PolicyId = policyId, Revision = access?.Revision ?? Guid.Empty,
             Icon = access?.Icon, IconPng = access?.IconPng, CategoryId = access?.CategoryId, DisplayName = access?.DisplayName, Description = access?.Description,
+            SuccessMessage = access?.SuccessMessage, FailureMessage = access?.FailureMessage,
             Categories = await db.Set<SelfServiceCategory>().AsNoTracking().Where(x => canViewCategories || x.Id == categoryId).OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(),
             SelfServiceEnabled = access?.SelfServiceEnabled ?? false, AnyInteractiveUser = access?.AnyInteractiveUser ?? false, RestrictSelfServiceToDeviceTargets = access?.RestrictSelfServiceToDeviceTargets ?? false,
             LoginAudienceId = access?.LoginAudienceId, SelfServiceAudienceId = access?.SelfServiceAudienceId,
@@ -91,6 +94,8 @@ public sealed class PolicyAudienceService(ICloneDeployDbFactory factory, Authent
         if (state.SelfServiceEnabled && state.AnyInteractiveUser &&
             !await db.DevicePolicies.AnyAsync(x => x.PolicyId == state.PolicyId) && !await db.GroupPolicies.AnyAsync(x => x.PolicyId == state.PolicyId) && !await db.DirectoryOuPolicies.AnyAsync(x => x.PolicyId == state.PolicyId))
             return ServiceResult.Fail("Policy.Validation", UiText.Get(LocKeys.Ui.PolicyAudienceService.SaveDeviceTargetsBeforeAllowingAnyInteractiveUser));
+        if (state.SuccessMessage?.Trim().Length > SelfServiceMessages.MaximumLength || state.FailureMessage?.Trim().Length > SelfServiceMessages.MaximumLength)
+            return ServiceResult.Fail("Policy.Validation", UiText.Get(LocKeys.Ui.PolicyAudienceService.CompletionMessageTooLong));
         if (state.DisplayName?.Trim().Length > 120 || state.Description?.Trim().Length > 1000)
             return ServiceResult.Fail("Policy.Validation", UiText.Get(LocKeys.Ui.PolicyAudienceService.PortalNameMustBeAtMost120CharactersAnd));
         if (state.CategoryId.HasValue && !await db.Set<SelfServiceCategory>().AnyAsync(x => x.Id == state.CategoryId))
@@ -108,12 +113,14 @@ public sealed class PolicyAudienceService(ICloneDeployDbFactory factory, Authent
         current.IconHash = state.IconPng is null ? null : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(state.IconPng));
         current.DisplayName = string.IsNullOrWhiteSpace(state.DisplayName) ? null : state.DisplayName.Trim();
         current.Description = string.IsNullOrWhiteSpace(state.Description) ? null : state.Description.Trim();
+        current.SuccessMessage = string.IsNullOrWhiteSpace(state.SuccessMessage) ? null : state.SuccessMessage.Trim();
+        current.FailureMessage = string.IsNullOrWhiteSpace(state.FailureMessage) ? null : state.FailureMessage.Trim();
         current.AnyInteractiveUser = state.AnyInteractiveUser;
         current.RestrictSelfServiceToDeviceTargets = state.AnyInteractiveUser || state.RestrictSelfServiceToDeviceTargets;
         state.RestrictSelfServiceToDeviceTargets = current.RestrictSelfServiceToDeviceTargets;
         db.AuditLogs.Add(new AuditLog { AppUserId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!), UserName = user.Identity?.Name ?? "",
             AuditType = AuditType.Update, ObjectType = nameof(Policy), ObjectId = policy.Id, ObjectName = policy.Guid.ToString(),
-            ObjectJson = JsonSerializer.Serialize(new { Section = "User audiences", state.SelfServiceEnabled, state.AnyInteractiveUser, state.CategoryId, state.DisplayName, state.Description, state.Icon, current.IconHash, state.RestrictSelfServiceToDeviceTargets, state.LoginAudienceId, state.SelfServiceAudienceId }) });
+            ObjectJson = JsonSerializer.Serialize(new { Section = "User audiences", state.SelfServiceEnabled, state.AnyInteractiveUser, state.CategoryId, state.DisplayName, state.Description, current.SuccessMessage, current.FailureMessage, state.Icon, current.IconHash, state.RestrictSelfServiceToDeviceTargets, state.LoginAudienceId, state.SelfServiceAudienceId }) });
         await db.SaveChangesAsync(); await tx.CommitAsync();
         state.Revision = current.Revision;
         return ServiceResult.Ok();

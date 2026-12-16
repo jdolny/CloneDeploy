@@ -99,13 +99,16 @@ public sealed class AgentPolicyExecutionService(ICloneDeployDbFactory factory, T
         var existing = await db.Set<AgentPolicyRun>().FindAsync([request.RunId], ct);
         if (existing is not null)
         {
-            var recipients = JsonSerializer.Deserialize<CompiledPolicySnapshotDto>(existing.SnapshotJson)?.NotificationRecipientSids;
+            var saved = JsonSerializer.Deserialize<CompiledPolicySnapshotDto>(existing.SnapshotJson);
+            var recipients = saved?.NotificationRecipientSids;
             if (recipients is not null && !request.SupportsNotificationRecipients)
                 return ServiceResult<AgentPolicyReceipt>.Fail(ServiceErrorCodes.Forbidden, UiText.Get(LocKeys.Ui.AgentPolicyExecutionService.UpdateTheAgentToUseNotificationRecipientAudiences));
             return existing.DeviceId == deviceId && existing.PolicyId == request.PolicyId && existing.Hash == request.Hash &&
                 existing.UserName == request.UserName && existing.SelfService == request.SelfService &&
                 (existing.UserSid == request.UserSid || existing.UserSid is null && !existing.SelfService)
-                ? ServiceResult<AgentPolicyReceipt>.Ok(new AgentPolicyReceipt(existing.Id, existing.FinishedAtUtc != null) { NotificationRecipientSids = recipients }) : ServiceResult<AgentPolicyReceipt>.Fail(ServiceErrorCodes.Conflict);
+                ? ServiceResult<AgentPolicyReceipt>.Ok(new AgentPolicyReceipt(existing.Id, existing.FinishedAtUtc != null)
+                    { NotificationRecipientSids = recipients, CompletionMessages = saved?.CompletionMessages })
+                : ServiceResult<AgentPolicyReceipt>.Fail(ServiceErrorCodes.Conflict);
         }
         if (request.SelfService && string.IsNullOrWhiteSpace(request.UserSid)) return ServiceResult<AgentPolicyReceipt>.Fail(ServiceErrorCodes.Forbidden);
         var snapshot = (await PolicyAudienceDelivery.ReadAsync(db, deviceId, request.UserSid, request.SelfService, ct))
@@ -113,8 +116,11 @@ public sealed class AgentPolicyExecutionService(ICloneDeployDbFactory factory, T
         if (snapshot is null) return ServiceResult<AgentPolicyReceipt>.Fail(ServiceErrorCodes.NotFound);
         if (!features.WinGetEnabled && AgentFeatureSettings.UsesWinGet(snapshot.Policy))
             return ServiceResult<AgentPolicyReceipt>.Fail(ServiceErrorCodes.Forbidden, AgentFeatureSettings.WinGetDisabled);
-        var recipientAudience = await db.Set<PolicyUserAccess>().Where(x => x.PolicyId == request.PolicyId).Select(x => x.LoginAudienceId).SingleOrDefaultAsync(ct);
-        if (recipientAudience is int audienceId && snapshot.Policy.Settings.GetProperty("Trigger").GetInt32() != (int)PolicyTrigger.Login)
+        var access = await db.Set<PolicyUserAccess>().Where(x => x.PolicyId == request.PolicyId)
+            .Select(x => new { x.LoginAudienceId, x.DisplayName, x.SuccessMessage, x.FailureMessage }).SingleOrDefaultAsync(ct);
+        if (request.SelfService && access is not null && (access.SuccessMessage is not null || access.FailureMessage is not null))
+            snapshot = snapshot with { CompletionMessages = new(access.DisplayName ?? snapshot.Policy.Name, access.SuccessMessage, access.FailureMessage) };
+        if (access?.LoginAudienceId is int audienceId && snapshot.Policy.Settings.GetProperty("Trigger").GetInt32() != (int)PolicyTrigger.Login)
         {
             if (!request.SupportsNotificationRecipients)
                 return ServiceResult<AgentPolicyReceipt>.Fail(ServiceErrorCodes.Forbidden, UiText.Get(LocKeys.Ui.AgentPolicyExecutionService.UpdateTheAgentToUseNotificationRecipientAudiences));
@@ -144,7 +150,8 @@ public sealed class AgentPolicyExecutionService(ICloneDeployDbFactory factory, T
             await db.SaveChangesAsync(ct);
         }
         await transaction.CommitAsync(ct);
-        return ServiceResult<AgentPolicyReceipt>.Ok(new AgentPolicyReceipt(request.RunId, false) { NotificationRecipientSids = snapshot.NotificationRecipientSids });
+        return ServiceResult<AgentPolicyReceipt>.Ok(new AgentPolicyReceipt(request.RunId, false)
+            { NotificationRecipientSids = snapshot.NotificationRecipientSids, CompletionMessages = snapshot.CompletionMessages });
     }
 
     public Task<ServiceResult> CompleteAsync(int deviceId, AgentPolicyResult request, CancellationToken ct) =>
