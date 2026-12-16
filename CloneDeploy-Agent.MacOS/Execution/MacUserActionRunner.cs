@@ -23,19 +23,21 @@ public sealed class MacUserActionRunner(uint uid) : IMacUserActionRunner
         uint.TryParse(localUser.AsSpan(6), out var value) && value is > 0 and <= int.MaxValue
         ? value : throw new InvalidDataException("Missing local Mac login identity.");
 
-    internal static ProcessStartInfo Prepare(AgentPolicyAction action, uint uid, string name, string home)
+    internal static ProcessStartInfo Prepare(AgentPolicyAction action, uint uid, string name, string home, string? stage = null)
     {
         if (uid is 0 or > int.MaxValue) throw new InvalidDataException("Login actions require a non-root user.");
-        MacScriptRunner.Validate(action);
+        MacScriptRunner.Validate(action, stage is not null);
         var shell = action.Settings.Number("ScriptType") == (int)ActionScriptType.Bash ? "/bin/bash" : "/bin/zsh";
         var work = action.Settings.Text("WorkingDirectory");
-        if (string.IsNullOrWhiteSpace(work)) work = home;
+        if (string.IsNullOrWhiteSpace(work)) work = stage ?? home;
         if (!work.StartsWith('/') || work.Contains('\0')) throw new InvalidDataException("Working directory must be absolute.");
         var start = new ProcessStartInfo("/bin/launchctl") { WorkingDirectory = "/", UseShellExecute = false,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
         start.Environment.Clear();
         foreach (var arg in new[] { "asuser", uid.ToString(), "/usr/bin/sudo", "-n", "-H", "-u", "#" + uid, "--", "/usr/bin/env", "-i",
-            "HOME=" + home, "USER=" + name, "LOGNAME=" + name, "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin", shell }) start.ArgumentList.Add(arg);
+            "HOME=" + home, "USER=" + name, "LOGNAME=" + name, "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin" }) start.ArgumentList.Add(arg);
+        if (stage is not null) start.ArgumentList.Add("CLONEDEPLOY_SCRIPT_ROOT=" + stage);
+        start.ArgumentList.Add(shell);
         foreach (var arg in shell == "/bin/bash" ? new[] { "--noprofile", "--norc", "-s", "--" } : new[] { "-f", "-s", "--" }) start.ArgumentList.Add(arg);
         foreach (var arg in MacScriptRunner.ParseArguments(action.Settings.Text("Arguments"))) start.ArgumentList.Add(arg);
         return start;
@@ -46,7 +48,10 @@ public sealed class MacUserActionRunner(uint uid) : IMacUserActionRunner
         if (!OperatingSystem.IsMacOS() || geteuid() != 0 || MacConsoleSession.Current()?.Uid != uid)
             throw new InvalidOperationException("The policy's local user is no longer the active console user.");
     }
-    public async Task<MacScriptResult> RunAsync(AgentPolicyAction action, CancellationToken ct)
+    public Task<MacScriptResult> RunAsync(AgentPolicyAction action, CancellationToken ct) =>
+        RunCoreAsync(action, null, ct);
+
+    private async Task<MacScriptResult> RunCoreAsync(AgentPolicyAction action, string? stage, CancellationToken ct)
     {
         RequireConsole();
         if (action.Type == (int)ActionType.Command) action = MacCommandRunner.Prepare(action);
@@ -59,7 +64,7 @@ public sealed class MacUserActionRunner(uint uid) : IMacUserActionRunner
             home = Marshal.PtrToStringUTF8(entry.Home) ?? throw new IOException("Missing local home directory.");
         }
         finally { Marshal.FreeHGlobal(buffer); }
-        using var process = new Process { StartInfo = Prepare(action, uid, name, home) };
+        using var process = new Process { StartInfo = Prepare(action, uid, name, home, stage) };
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromMinutes(action.Settings.Number("Timeout") is > 0 and var minutes ? minutes : 60));
         if (!process.Start()) throw new IOException("Could not start login action.");
@@ -74,7 +79,7 @@ public sealed class MacUserActionRunner(uint uid) : IMacUserActionRunner
         try
         {
             var work = action.Settings.Text("WorkingDirectory");
-            if (string.IsNullOrWhiteSpace(work)) work = home;
+            if (string.IsNullOrWhiteSpace(work)) work = stage ?? home;
             await process.StandardInput.WriteAsync(("cd -- " + Quote(work) + " || exit 1\n" + action.Settings.Text("ScriptContents").Replace("\r\n", "\n") + "\n").AsMemory(), deadline.Token);
             process.StandardInput.Close();
             var exited = process.WaitForExitAsync(deadline.Token);
@@ -105,12 +110,8 @@ public sealed class MacUserActionRunner(uint uid) : IMacUserActionRunner
     {
         if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException("Login file actions require macOS.");
         RequireConsole();
-        if (action.Type != (int)ActionType.File && !MacPackageDeployment.Supports(action)) throw new NotSupportedException("Unsupported login file action.");
-        var policy = new AgentPolicyContent(0, Guid.NewGuid(), action.Name, 0, JsonSerializer.SerializeToElement(new { }), null, null, null, [action]);
-        var snapshot = new AgentPolicySnapshot(1, hash, false, JsonSerializer.SerializeToElement(policy));
-        var run = new PolicyRunEntry(runId, device, snapshot, ExecutionState.Running, DateTime.UtcNow, null, null, null, false);
-        var cache = new PolicyCache(options);
-        await cache.DownloadAsync(client, run, policy, ct);
+        if (action.Type != (int)ActionType.File && !MacPackageDeployment.Supports(action) && !MacScriptRunner.Supports(action)) throw new NotSupportedException("Unsupported login file action.");
+        var directory = await MacFileDeployment.DownloadAsync(action, options, client, runId, device, hash, ct);
         // Root-owned staging directories cannot be replaced or redirected by the user. Only this UID can read the files.
         var stage = Path.Combine("/private/tmp", "clonedeploy-login-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -120,15 +121,15 @@ public sealed class MacUserActionRunner(uint uid) : IMacUserActionRunner
             if (MacPackageDeployment.Supports(action))
             {
                 var file = MacPackageDeployment.Validate(action);
-                var source = Path.Combine(cache.DirectoryFor(snapshot, action), file.Name);
+                var source = Path.Combine(directory, file.Name);
                 if (!await PolicyCache.MatchesAsync(source, file, ct)) throw new IOException("Cached package changed.");
                 File.Copy(source, Path.Combine(stage, file.Name));
                 script = MacPackageDeployment.InstallAction(action, Path.Combine(stage, file.Name));
             }
             else
             {
-                await MacFileDeployment.CopyAsync(action, cache.DirectoryFor(snapshot, action), stage, ct);
-                script = FileCopyAction(action, stage);
+                await MacFileDeployment.CopyAsync(action, directory, stage, ct);
+                script = MacScriptRunner.Supports(action) ? action : FileCopyAction(action, stage);
             }
             foreach (var file in Directory.GetFiles(stage, "*", SearchOption.AllDirectories))
             {
@@ -137,7 +138,7 @@ public sealed class MacUserActionRunner(uint uid) : IMacUserActionRunner
             }
             foreach (var path in Directory.GetDirectories(stage, "*", SearchOption.AllDirectories).Prepend(stage))
                 File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
-            return await RunAsync(script, ct);
+            return await RunCoreAsync(script, MacScriptRunner.Supports(action) ? stage : null, ct);
         }
         finally { Directory.Delete(stage, true); }
     }

@@ -8,6 +8,10 @@ Command, script, software and file actions can attach stored files. An attached 
 
 Policy Edit is required to manage action files.
 
+**Using attachments on macOS**
+
+Bash and Zsh scripts can find uploaded files in `$CLONEDEPLOY_SCRIPT_ROOT`. This temporary directory is the default working directory for scripts with attachments. Setting a different working directory leaves the variable unchanged. The agent removes the staged copies after execution.
+
 **Upload files**
 
 Opens file upload. Wait for upload and attachment to complete before using the file.

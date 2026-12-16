@@ -135,12 +135,17 @@ public sealed class MacTaskRunner(MacConfiguration configuration, MacIdentity id
                         throw new InvalidDataException("Invalid standalone action.");
 
                     execution.Token.ThrowIfCancellationRequested();
-                    if (action.Type == (int)ActionType.File || MacPackageDeployment.Supports(action))
+                    action = MacCommandRunner.PrepareAttachments(action);
+                    var scriptFiles = MacScriptRunner.Supports(action) && action.Files.Count > 0;
+                    if (action.Type == (int)ActionType.File || MacPackageDeployment.Supports(action) || scriptFiles)
                     {
                         client.DefaultRequestHeaders.Add("X-Task-Lease", run.LeaseToken.ToString());
                         try
                         {
-                            var result = action.Type == (int)ActionType.File
+                            var result = scriptFiles
+                                ? await MacScriptRunner.RunFilesAsync(action, options, client, run.TaskId, deviceGuid,
+                                    hash.ToLowerInvariant(), execution.Token, $"api/agent/v1/tasks/{run.TaskId}")
+                                : action.Type == (int)ActionType.File
                                 ? await new MacFileDeployment(options).RunAsync(action, client, run.TaskId, deviceGuid,
                                     hash.ToLowerInvariant(), $"api/agent/v1/tasks/{run.TaskId}", execution.Token)
                                 : await Packages.RunAsync(action, client, run.TaskId, deviceGuid,

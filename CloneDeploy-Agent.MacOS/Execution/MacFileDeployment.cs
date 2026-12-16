@@ -17,16 +17,23 @@ public sealed class MacFileDeployment(AgentOptions options)
     {
         if (action.Type != (int)ActionType.File || action.Condition is not null)
             throw new NotSupportedException("Conditional file deployments are not supported on macOS.");
-        if (hash.Length != 64 || !hash.All(Uri.IsHexDigit)) throw new InvalidDataException("Invalid file snapshot hash.");
         var destination = action.Settings.Text("Destination");
         if (!Path.IsPathFullyQualified(destination) || destination.Contains('\0')) throw new InvalidDataException("macOS file destination must be an absolute directory path.");
+        var source = await DownloadAsync(action, options, client, runId, device, hash, ct, contentPath);
+        await CopyAsync(action, source, destination, ct);
+        return new(true, $"{action.Name}: deployed {action.Files.Count} file(s) to {destination}.");
+    }
+
+    internal static async Task<string> DownloadAsync(AgentPolicyAction action, AgentOptions options, HttpClient client,
+        Guid runId, Guid device, string hash, CancellationToken ct, string? contentPath = null)
+    {
+        if (hash.Length != 64 || !hash.All(Uri.IsHexDigit)) throw new InvalidDataException("Invalid file snapshot hash.");
         var policy = new AgentPolicyContent(0, Guid.NewGuid(), action.Name, 0, JsonSerializer.SerializeToElement(new { }), null, null, null, [action]);
         var snapshot = new AgentPolicySnapshot(1, hash, false, JsonSerializer.SerializeToElement(policy));
         var run = new PolicyRunEntry(runId, device, snapshot, ExecutionState.Running, DateTime.UtcNow, null, null, null, false);
         var cache = new PolicyCache(options);
         await cache.DownloadAsync(client, run, policy, ct, contentPath);
-        await CopyAsync(action, cache.DirectoryFor(snapshot, action), destination, ct);
-        return new(true, $"{action.Name}: deployed {action.Files.Count} file(s) to {destination}.");
+        return cache.DirectoryFor(snapshot, action);
     }
 
     // macOS system paths such as /tmp and /var are aliases. Resolve only these known aliases;

@@ -8,6 +8,14 @@ Command, script, software and file actions can attach stored files. An attached 
 
 Policy Edit is required to manage action files.
 
+**Using attachments on macOS**
+
+Leave **Working directory** blank to run the command in the temporary folder containing the attachments. For example, set **Command** to `/bin/cat` and **Arguments** to `"test file.txt"` to read an attached file with that name.
+
+To run an attached executable, enter its exact filename in **Command**, such as `setup.sh` or `./setup.sh`. The agent grants execute permission to the staged copy. Use a shebang such as `#!/bin/bash` at the start of an executable script.
+
+If you set a different working directory, relative arguments resolve there. The attached executable still runs from the temporary folder. Programs can read its path from the `CLONEDEPLOY_SCRIPT_ROOT` environment variable. The agent passes arguments literally and removes staged files after execution.
+
 **Upload files**
 
 Opens file upload. Wait for upload and attachment to complete before using the file.

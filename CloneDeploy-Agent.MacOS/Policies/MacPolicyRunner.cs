@@ -177,8 +177,16 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
         var worked = false;
         var failed = false;
         void Log(string text) { if (detail.Length < MaximumActionLogCharacters) detail.AppendLine(text[..Math.Min(text.Length, MaximumActionLogCharacters - detail.Length)]); }
-        async Task<MacScriptResult> Script(AgentPolicyAction action, CancellationToken token) =>
-            await (userRunner ?? Scripts).RunAsync(action with { Condition = null }, token);
+        Task<MacScriptResult> Script(AgentPolicyAction action, CancellationToken token)
+        {
+            action = action with { Condition = null };
+            if (action.Files.Count == 0) return (userRunner ?? Scripts).RunAsync(action, token);
+            if (client is null || snapshotHash is null) throw new InvalidOperationException("Script files require an admitted run.");
+            var options = configuration.Options(directory);
+            return userRunner is null
+                ? MacScriptRunner.RunFilesAsync(action, options, client, runId, device, snapshotHash, token)
+                : userRunner.RunFilesAsync(action, options, client, runId, device, snapshotHash, token);
+        }
         static int ConditionResult(int behavior) => behavior switch
         {
             (int)PolicyConditionFailedAction.MarkNotApplicable => (int)PolicyRunResult.NotApplicable,
@@ -220,7 +228,10 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
                 MacScriptResult result;
                 try
                 {
-                    result = userRunner is not null
+                    action = MacCommandRunner.PrepareAttachments(action);
+                    result = MacScriptRunner.Supports(action)
+                        ? await Script(action, ct)
+                        : userRunner is not null
                         ? action.Type == (int)ActionType.File || MacPackageDeployment.Supports(action)
                             ? await userRunner.RunFilesAsync(action, configuration.Options(directory), client ?? throw new InvalidOperationException("Files require an admitted run."), runId, device, snapshotHash!, ct)
                             : await userRunner.RunAsync(action, ct)
@@ -231,7 +242,7 @@ public sealed class MacPolicyRunner(MacConfiguration configuration, MacIdentity 
                         : MacPackageDeployment.Supports(action)
                             ? await Packages.RunAsync(action, client ?? throw new InvalidOperationException("Package deployment requires an admitted policy run."),
                                 runId, device, snapshotHash!, $"api/agent/v1/policies/runs/{runId}", ct)
-                            : await (action.Type == (int)ActionType.Command ? Commands : Scripts).RunAsync(action, ct);
+                            : await Commands.RunAsync(action, ct);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch (Exception ex) { result = new(false, $"{action.Name}: {ex.Message}"); }

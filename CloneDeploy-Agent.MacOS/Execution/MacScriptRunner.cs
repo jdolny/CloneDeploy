@@ -22,12 +22,13 @@ public sealed class MacScriptRunner(string directory) : IMacScriptRunner
     public static bool Supports(AgentPolicyAction action) => action.Type == (int)ActionType.Script &&
         action.Settings.Number("ScriptType", -1) is (int)ActionScriptType.Bash or (int)ActionScriptType.Zsh;
 
-    internal static void Validate(AgentPolicyAction action)
+    internal static void Validate(AgentPolicyAction action, bool filesStaged = false)
     {
         if (!Supports(action)) throw new NotSupportedException("This script runtime is not supported on macOS.");
         var s = action.Settings;
-        if (action.Condition is not null || action.Files.Count != 0 || s.Number("ManagedCredentialId") != 0)
-            throw new NotSupportedException("macOS scripts do not support Run As credentials or attached files. Policy conditions are evaluated by the policy runner.");
+        if (action.Files.Count != 0 && !filesStaged) throw new InvalidDataException("Script attachments must be staged before execution.");
+        if (action.Condition is not null || s.Number("ManagedCredentialId") != 0)
+            throw new NotSupportedException("macOS scripts do not support Run As credentials. Policy conditions are evaluated by the policy runner.");
         if (string.IsNullOrWhiteSpace(s.Text("ScriptContents")) || s.Number("Timeout") < 0)
             throw new InvalidDataException("Script contents and timeout are invalid.");
         if (!s.Text("SuccessCodes", "0").Split(',').All(x => int.TryParse(x.Trim(), out _)))
@@ -36,7 +37,7 @@ public sealed class MacScriptRunner(string directory) : IMacScriptRunner
 
     internal static ProcessStartInfo Prepare(AgentPolicyAction action, string script, string work)
     {
-        Validate(action);
+        Validate(action, filesStaged: true);
         var s = action.Settings;
         var bash = s.Number("ScriptType") == (int)ActionScriptType.Bash;
         var start = new ProcessStartInfo(bash ? "/bin/bash" : "/bin/zsh")
@@ -49,6 +50,7 @@ public sealed class MacScriptRunner(string directory) : IMacScriptRunner
         start.ArgumentList.Add(script);
         foreach (var argument in ParseArguments(s.Text("Arguments"))) start.ArgumentList.Add(argument);
         start.Environment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin";
+        start.Environment["CLONEDEPLOY_SCRIPT_ROOT"] = work;
         start.Environment["HOME"] = "/var/root";
         foreach (var variable in new[] { "BASH_ENV", "ENV", "ZDOTDIR" }) start.Environment.Remove(variable);
         return start;
@@ -77,9 +79,19 @@ public sealed class MacScriptRunner(string directory) : IMacScriptRunner
         return args.ToArray();
     }
 
-    public async Task<MacScriptResult> RunAsync(AgentPolicyAction action, CancellationToken ct)
+    public Task<MacScriptResult> RunAsync(AgentPolicyAction action, CancellationToken ct) =>
+        RunCoreAsync(action, null, ct);
+
+    internal static async Task<MacScriptResult> RunFilesAsync(AgentPolicyAction action, AgentOptions options, HttpClient client,
+        Guid runId, Guid device, string hash, CancellationToken ct, string? contentPath = null)
     {
-        Validate(action);
+        var source = await MacFileDeployment.DownloadAsync(action, options, client, runId, device, hash, ct, contentPath);
+        return await new MacScriptRunner(options.StateDirectory).RunCoreAsync(action, source, ct);
+    }
+
+    private async Task<MacScriptResult> RunCoreAsync(AgentPolicyAction action, string? source, CancellationToken ct)
+    {
+        Validate(action, source is not null);
         if (!OperatingSystem.IsMacOS() || geteuid() != 0) throw new NotSupportedException("macOS scripts must run in the root agent service.");
         var root = Path.Combine(directory, "script-runs");
         // Never stage privileged scripts through a user-controlled symbolic link.
@@ -92,7 +104,8 @@ public sealed class MacScriptRunner(string directory) : IMacScriptRunner
         Directory.CreateDirectory(work, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         try
         {
-            var script = Path.Combine(work, "script.sh");
+            if (source is not null) await MacFileDeployment.CopyAsync(action, source, work, ct);
+            var script = Path.Combine(work, source is null ? "script.sh" : $"script-{Guid.NewGuid():N}.sh");
             await File.WriteAllTextAsync(script, action.Settings.Text("ScriptContents").Replace("\r\n", "\n"), new UTF8Encoding(false), ct);
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             using var process = new Process { StartInfo = Prepare(action, script, work) };
