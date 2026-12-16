@@ -135,7 +135,8 @@ builder.Services.AddSingleton<UserLoginTracker>();
 builder.Services.AddHostedService(services => services.GetRequiredService<UserLoginTracker>());
 builder.Services.AddSingleton<AgentClient>(services => new AgentClient(
     options,
-    services.GetRequiredService<AgentIdentity>())
+    services.GetRequiredService<AgentIdentity>(),
+    services.GetRequiredService<ILogger<AgentClient>>())
 {
     UserLogins = services.GetRequiredService<UserLoginJournal>(),
     LoginTracker = services.GetRequiredService<UserLoginTracker>()

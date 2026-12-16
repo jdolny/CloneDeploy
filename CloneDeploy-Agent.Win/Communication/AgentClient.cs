@@ -44,7 +44,7 @@ public sealed record AgentCycleResult(AgentCycleStatus Status, TimeSpan RetryAft
 /// <summary>
 /// Enrolls the device, checks in with the server, and submits pending user login history.
 /// </summary>
-public sealed class AgentClient(AgentOptions options, AgentIdentity identity) : IDisposable
+public sealed class AgentClient(AgentOptions options, AgentIdentity identity, ILogger<AgentClient> logger) : IDisposable
 {
     private const int MaximumMetadataResponseBytes = 64 * 1024;
     private const int MaximumContentResponseBytes = 1024 * 1024;
@@ -221,8 +221,12 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity) : 
             return RateLimited(response);
         }
 
-        if (response.StatusCode == HttpStatusCode.Conflict && !identity.State.RequestReset)
+        if (response.StatusCode == HttpStatusCode.Conflict)
         {
+            var reset = identity.State.RequestReset;
+            var message = await EnrollmentDiagnostics.ConflictAsync(response.Content, reset, cancellationToken);
+            if (reset) throw new HttpRequestException(message, null, response.StatusCode);
+            logger.LogWarning("{EnrollmentConflict}", message);
             return RequestRecovery();
         }
 

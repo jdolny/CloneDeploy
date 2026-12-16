@@ -43,6 +43,12 @@ Windows agent update installation details are stored separately:
 - `%ProgramData%\CloneDeploy\Agent\Updates\install.log` — MSI installation log for the automatic update.
 - `%ProgramData%\CloneDeploy\Agent\Updates\update-result.json` — recorded update result.
 
+### Enrollment conflicts (HTTP 409)
+
+Check the agent log for the first enrollment conflict and any subsequent reset conflict. The first can trigger recovery. A reset conflict keeps the current identity and retries. The two attempts can fail for different reasons.
+
+Search the Main App log for `Enrollment HTTP 409` and the device name at the same time. The entry includes the installation ID, whether this was a reset, the rejection reason and related device IDs when available. For a hardware conflict, compare those records' UUIDs, imaging MACs and network adapters, including shared docks and archived records. If the agent only reports a generic conflict, use the server entry to identify the cause before changing any records.
+
 ## Site Service
 
 **Windows**

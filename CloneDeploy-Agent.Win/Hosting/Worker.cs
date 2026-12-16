@@ -114,9 +114,12 @@ public class Worker(
             catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
             {
                 policies.LoginAllowed = false;
-                var reason = exception is HttpRequestException request
-                    ? $"{request.HttpRequestError}: {request.GetBaseException().Message}"
-                    : "Connection timed out";
+                var reason = exception switch
+                {
+                    HttpRequestException { StatusCode: not null } request => request.Message,
+                    HttpRequestException request => $"{request.HttpRequestError}: {request.GetBaseException().Message}",
+                    _ => "Connection timed out"
+                };
                 // Keep the inner TLS/socket error visible at the normal log level.
                 logger.LogWarning(exception, $"Agent server request failed; will retry. {reason}");
 

@@ -43,8 +43,12 @@ public sealed class MacEnrollmentClient : IDisposable
                 identity.State.RequestReset, HardwareUuid = hardwareUuid, MacAddresses = macs
             }, ct);
             if (response.StatusCode == HttpStatusCode.TooManyRequests) return RateLimited(response);
-            if (response.StatusCode == HttpStatusCode.Conflict && !identity.State.RequestReset)
+            if (response.StatusCode == HttpStatusCode.Conflict)
             {
+                var reset = identity.State.RequestReset;
+                var message = await EnrollmentDiagnostics.ConflictAsync(response.Content, reset, ct);
+                if (reset) throw new HttpRequestException(message, null, response.StatusCode);
+                Console.Error.WriteLine(message);
                 identity.ResetEnrollment();
                 http.Invalidate();
                 return new("RecoveryRequested", TimeSpan.FromSeconds(1));

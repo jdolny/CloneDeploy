@@ -81,7 +81,14 @@ public sealed class AgentController(AgentEnrollmentService enrollment, AgentChec
             Response.Headers.RetryAfter = ex.Pending.RetryAfterSeconds.ToString();
             return Accepted(ex.Pending);
         }
-        catch (AgentEnrollmentException ex) { return Problem(statusCode: ex.StatusCode, detail: ex.Message); }
+        catch (AgentEnrollmentException ex)
+        {
+            if (ex.StatusCode == StatusCodes.Status409Conflict)
+                HttpContext.RequestServices.GetRequiredService<ILogger<AgentController>>().LogWarning(
+                    "Enrollment HTTP 409 for {DeviceName}, installation {InstallationId}, reset={Reset}, related device IDs [{DeviceIds}]. {Reason}",
+                    request.DeviceName.Trim(), request.InstallationId, request.RequestReset, string.Join(", ", ex.DeviceIds), ex.Message);
+            return Problem(statusCode: ex.StatusCode, detail: ex.Message);
+        }
     }
 
     [HttpPost("check-in")]
