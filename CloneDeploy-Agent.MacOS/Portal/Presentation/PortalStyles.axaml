@@ -96,6 +96,9 @@
     <Setter Property="Background" Value="{DynamicResource PortalSurface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PortalBorder}" />
   </Style>
+  <Style Selector="PathIcon.policy-icon">
+    <Setter Property="Foreground" Value="{DynamicResource PortalAction}" />
+  </Style>
   <Style Selector="Border.card">
     <Setter Property="Background" Value="{DynamicResource PortalSurface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PortalBorder}" />

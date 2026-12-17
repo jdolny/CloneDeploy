@@ -84,33 +84,99 @@ internal sealed class PortalSelfServicePanel : UserControl
             .OrderBy(x => x.Category?.SortOrder ?? int.MaxValue).ThenBy(x => x.Priority).ThenBy(x => x.Name).ToArray();
         foreach (var policy in visible)
         {
-            var card = new StackPanel { Spacing = 8 };
-            var heading = new Grid { ColumnDefinitions = new("Auto,*") };
+            var card = new Grid { RowDefinitions = new("64,48,*,34,36") };
             Control artwork = policy.IconHash is { } hash && icons.TryGetValue(hash, out var bitmap)
-                ? new Image { Source = bitmap, Width = 36, Height = 36, Stretch = Stretch.Uniform }
-                : new PathIcon { Data = Geometry.Parse(IconPath(policy.Icon ?? policy.Category?.Icon)), Width = 28, Height = 28 };
-            artwork.Margin = new Thickness(0, 0, 12, 0); heading.Children.Add(artwork);
-            var name = new TextBlock { Text = policy.Name, FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(name, 1); heading.Children.Add(name); card.Children.Add(heading);
-            if (!string.IsNullOrWhiteSpace(policy.Description)) card.Children.Add(new TextBlock { Text = policy.Description, TextWrapping = TextWrapping.Wrap });
-            if (policy.LastRun is { } last) card.Children.Add(new TextBlock { Text = PortalText.Format("SelfService.LastRun", last.StartedAtUtc.ToLocalTime(), (last.Result is { } result ? PortalText.Get((PolicyRunResult)result switch { PolicyRunResult.Success => "Common.Completed", PolicyRunResult.Failed => "Common.Failed", PolicyRunResult.Skipped => "Common.Skipped", PolicyRunResult.NotApplicable => "Common.NotApplicable", _ => "Common.UnknownResult" }) : PortalText.Get("SelfService.Running"))), FontSize = 12, Classes = { "muted" } });
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+                ? new Image { Source = bitmap, Width = 52, Height = 52, Stretch = Stretch.Uniform }
+                : new PathIcon
+                {
+                    Data = Geometry.Parse(IconPath(policy.Icon ?? policy.Category?.Icon)),
+                    Width = 36, Height = 36, Classes = { "policy-icon" }
+                };
+            artwork.HorizontalAlignment = HorizontalAlignment.Center;
+            artwork.VerticalAlignment = VerticalAlignment.Center;
+            card.Children.Add(artwork);
+
+            var name = CardText(policy.Name, 15);
+            name.FontWeight = FontWeight.SemiBold;
+            Grid.SetRow(name, 1);
+            card.Children.Add(name);
+
             var run = new Button { Content = confirming == policy.Id ? PortalText.Get("SelfService.Confirm") : PortalText.Get("SelfService.Run"), IsEnabled = pending == Guid.Empty && enabled && token is not null, Classes = { "primary" } };
             run.Click += async (_, _) =>
             {
                 if (confirming != policy.Id) { confirming = policy.Id; Render(); }
                 else await RunAsync(policy);
             };
-            buttons.Children.Add(run);
             if (confirming == policy.Id)
             {
-                card.Children.Add(new TextBlock { Text = PortalText.Format("SelfService.ConfirmRunOnMac", policy.Name), TextWrapping = TextWrapping.Wrap });
-                var cancel = new Button { Content = PortalText.Get("Common.Cancel") }; cancel.Click += (_, _) => { confirming = null; Render(); }; buttons.Children.Add(cancel);
+                var prompt = CardText(PortalText.Format("SelfService.ConfirmRunOnMac", policy.Name), 13);
+                Grid.SetRow(prompt, 2);
+                Grid.SetRowSpan(prompt, 2);
+                card.Children.Add(prompt);
+
+                var buttons = new Grid { ColumnDefinitions = new("*,8,*") };
+                var cancel = new Button { Content = PortalText.Get("Common.Cancel") };
+                cancel.Click += (_, _) => { confirming = null; Render(); };
+                run.HorizontalAlignment = cancel.HorizontalAlignment = HorizontalAlignment.Stretch;
+                run.Padding = cancel.Padding = new Thickness(6, 5);
+                Grid.SetColumn(cancel, 2);
+                buttons.Children.Add(run);
+                buttons.Children.Add(cancel);
+                Grid.SetRow(buttons, 4);
+                card.Children.Add(buttons);
             }
-            card.Children.Add(buttons); cards.Children.Add(new Border { Classes = { "card" }, Width = 220, MinHeight = 274, Padding = new Thickness(18), VerticalAlignment = VerticalAlignment.Top, Child = card });
+            else
+            {
+                if (!string.IsNullOrWhiteSpace(policy.Description))
+                {
+                    var description = CardText(policy.Description, 12);
+                    description.Classes.Add("muted");
+                    description.Margin = new Thickness(0, 4);
+                    description.VerticalAlignment = VerticalAlignment.Top;
+                    Grid.SetRow(description, 2);
+                    card.Children.Add(description);
+                }
+                var status = CardText(RunStatus(policy), 11);
+                status.Classes.Add("muted");
+                Grid.SetRow(status, 3);
+                card.Children.Add(status);
+                Grid.SetRow(run, 4);
+                run.Padding = new Thickness(12, 5);
+                run.HorizontalAlignment = HorizontalAlignment.Left;
+                card.Children.Add(run);
+            }
+            cards.Children.Add(new Border { Classes = { "card" }, Width = 220, Height = 274, Padding = new Thickness(18), Child = card });
         }
         if (visible.Length == 0 && enabled && token is not null) cards.Children.Add(new TextBlock { Text = PortalText.Get("SelfService.NoMatchingPolicies"), TextWrapping = TextWrapping.Wrap });
     }
+    private static TextBlock CardText(string text, double size)
+    {
+        var label = new TextBlock
+        {
+            Text = text, FontSize = size, TextAlignment = TextAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        ToolTip.SetTip(label, text);
+        return label;
+    }
+
+    private static string RunStatus(AgentPortalPolicy policy)
+    {
+        if (policy.LastRun is not { } last) return PortalText.Get("Policies.NotRunYet");
+        if (last.FinishedAtUtc is not { } finished)
+            return PortalText.Format("Policies.StartedResultPending", last.StartedAtUtc.ToLocalTime());
+        var label = (PolicyRunResult?)last.Result switch
+        {
+            PolicyRunResult.Success => "Common.Completed",
+            PolicyRunResult.Failed => "Common.Failed",
+            PolicyRunResult.Skipped => "Common.Skipped",
+            PolicyRunResult.NotApplicable => "Common.NotApplicable",
+            _ => "Common.Finished"
+        };
+        return PortalText.Format("Common.LabelAndTimestamp", PortalText.Get(label), finished.ToLocalTime());
+    }
+
     private static string IconPath(string? key) => key switch
     {
         "Files & Storage" => "M2,4 H9 L11,6 H22 V20 H2 Z",
