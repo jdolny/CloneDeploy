@@ -4,7 +4,7 @@ Uploads become independent versions; select the intended one before deployment.
 
 For FFU images, **Minimum disk size** shows the required destination capacity reported by DISM during capture inspection. The Imager calculates it from the minimum sector count and sector size after the upload is flushed, before publishing the version. This is separate from the image file size. The displayed GiB value rounds up; hover over it for the exact byte count.
 
-Older versions and captures from older Imagers show **Unknown**. WIM versions do not display this field. This records capacity only; it does not resize partitions or change approval or deployment behavior.
+Image versions without recorded capacity show **Unknown**. WIM versions do not display this field. This records capacity only; it does not resize partitions or change approval or deployment behavior.
 
 <div class="ui-controls-spacer"></div>
 

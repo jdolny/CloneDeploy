@@ -2,7 +2,7 @@
 
 Rules select a ready boot environment from reported manufacturer/model. Multiple matching boot environments conflict; no match uses the ready default.
 
-A ready default configured for Native PXE also serves first-boot devices without inventory. Model rules are not required. BIOS/x64 clients use the standard default; ARM64 clients require a ready ARM64 default. EFI IA32 retains its configured boot file. Known devices with an iPXE selection, conflicting rules, or ambiguous MAC ownership do not fall back to another native image. Main-server and updated Site Service boot listeners use the same selection.
+A ready default configured for Native PXE also serves first-boot devices without inventory. Model rules are not required. BIOS/x64 clients use the standard default; ARM64 clients require a ready ARM64 default. EFI IA32 retains its configured boot file. Known devices with an iPXE selection, conflicting rules, or ambiguous MAC ownership do not fall back to another native image. The main server and Site Services use the same boot selection rules.
 
 <div class="ui-controls-spacer"></div>
 

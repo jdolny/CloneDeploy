@@ -20,18 +20,20 @@ After successful installation, only if nobody is logged in.
 
 **Reboot if required**
 
-After successful installation, only when an action reported a restart requirement or Windows reports a pending restart.
+After successful installation, only when an action or the operating system reports a pending restart.
 
 **Reboot if required and no users logged in**
 
 The same conditional checks, plus no logged-in users, including disconnected sessions.
 
 
-Completion restarts are scheduled after the current policy batch finishes, with a 60-second countdown. Cache-only runs do not trigger completion restarts. The two new conditional options require an updated **Windows agent**; publish these policies only after updating their target agents. Older agents reject the new snapshot format, and macOS does not support these options. Existing reboot options retain their behavior.
+Completion restarts are scheduled after the current policy batch finishes, with a 60-second countdown. Cache-only runs do not trigger completion restarts. Windows and Linux support both **Reboot if required** options. macOS does not support either option.
 
 **Conditional reboot checks**
 
-The conditional options recheck the policy's allowed window using the device's local time, including after a manual run. They defer if Windows Update reports installation or uninstallation in progress, if the machine/session state cannot be read, or if a policy in the batch failed or was interrupted. The no-users option also defers while any user is logged in. These checks apply even when the policy has no Windows Update action.
+On Linux, the agent checks /run/reboot-required and uses the optional needs-restarting plugin on RPM systems. The no-users option requires loginctl to confirm there are no active sessions.
+
+On Windows, the conditional options recheck the policy's allowed window using the device's local time, including after a manual run. They defer if Windows Update reports installation or uninstallation in progress, if the machine/session state cannot be read, or if a policy in the batch failed or was interrupted. The no-users option also defers while any user is logged in. These checks apply even when the policy has no Windows Update action.
 
 Restart requirements include action exit code `3010`, Windows Update's restart state, component servicing, and pending file-renaming operations. Action-reported requirements survive an agent restart and are discarded after a Windows reboot. For custom actions, include `3010` in their success codes if it means successful execution requiring a restart. Windows Update actions already accept `0` and `3010`.
 
@@ -67,7 +69,7 @@ Full includes detailed execution logging; Hidden Arguments suppresses command ar
 
 **Auto archive / Archive after days**
 
-The editor stores None, When Complete or After Xdays (with a positive number of days). Automatic archival is not implemented in the current server; use Archive from the policy actions when needed.
+The editor stores None, When Complete or After Xdays (with a positive number of days). The server does not archive policies automatically. Use Archive from the policy actions when needed.
 
 **Remove install cache**
 

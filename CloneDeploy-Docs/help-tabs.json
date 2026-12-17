@@ -562,6 +562,13 @@
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/DeviceInventoryTab.razor",
+    "tab": "@Loc[\"Device.LinuxUpdates\"]",
+    "title": "Linux Updates",
+    "href": "ui/reports/linux-updates.html",
+    "label": "Linux Updates"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/DeviceInventoryTab.razor",
     "tab": "@Loc[LocKeys.Device.WindowsUpdates]",
     "title": "Windows Updates",
     "href": "ui/devices/device-inventory-windows-updates.html",

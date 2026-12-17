@@ -2,7 +2,7 @@
 
 CloneDeploy performs background work in the Main App, endpoint agents, and optional services. This page explains what runs, what starts it, and how often it checks for work. Implementation names are included so administrators can match an entry to its log messages.
 
-The intervals below describe the current implementation. Unless a setting is named, the interval is built into the application rather than an administrator-editable schedule.
+Unless a setting is named, the interval is built into the application rather than an administrator-editable schedule.
 
 Jump to [Main App workers](#main-app-startup-and-health), [scheduled jobs](#main-app-scheduled-jobs), [separate services](#separate-services), [endpoint agents](#endpoint-agents), or [troubleshooting](#where-to-look-when-work-appears-stuck).
 

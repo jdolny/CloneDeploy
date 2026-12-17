@@ -62,7 +62,7 @@ The server checks bundled releases after startup by default. To control when a n
 
 Disabling startup preparation leaves previously prepared releases available for download and automatic updates. Use **Prepare agent release** to publish a new version manually.
 
-After a successful check-in, agents running the prepared version or a newer build can run scheduled policies. Older agents pause scheduled policies and continue checking in. With no prepared release, the version check allows policies. This behavior requires the updated agent on the device.
+After a successful check-in, agents running the prepared version or a newer build can run scheduled policies. Older agents pause scheduled policies and continue checking in. With no prepared release, the version check allows policies.
 
 Open **Administration → Agent Settings → Installer & Updates**.
 

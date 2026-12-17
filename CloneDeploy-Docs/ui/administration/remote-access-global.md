@@ -18,7 +18,7 @@ Approval requests expire after 60 seconds. An unavailable user or portal cannot 
 
 Saves the selected default for subsequent session requests. Device and group rules continue to take precedence. Access decisions, session endings and configuration changes are audited.
 
-Agents and portals must support the configured consent controls. Older agents that cannot enforce them are blocked from remote viewing.
+CloneDeploy blocks remote viewing if the agent or portal cannot enforce the configured consent controls.
 
 ## Permissions
 

@@ -38,7 +38,7 @@ Collects inventory after actions. Use an earlier inventory-only policy when a sc
 
 **Remote access**
 
-Leave Not Configured. Disabled, Enabled and Force Reinstall are retained in the editor but unsupported by the current agent; selecting them causes policy execution to fail. Use the device Connect panel for supported remote viewing.
+Leave Not Configured. Disabled, Enabled and Force Reinstall are retained in the editor but unsupported by the agent. Selecting them causes policy execution to fail. Use the device Connect panel for supported remote viewing.
 
 **Run login tracker**
 

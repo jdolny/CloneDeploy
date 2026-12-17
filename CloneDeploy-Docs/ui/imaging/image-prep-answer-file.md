@@ -86,8 +86,6 @@ After Windows finishes setup and OOBE, a SYSTEM task removes the staged answer f
 
 Password rotation takes effect on subsequent deployments without recapturing. Changing a credential's username requires recapture. Disabling or deleting the image prep profile, or removing its credential selection, prevents older captures from resolving those credentials. Credentials referenced by a profile cannot be deleted.
 
-This feature requires the updated server, agent, and Imager. Existing custom answer files retain their contents after the database migration.
-
 ## Permissions
 
 Image Prep Profile View permits viewing. Image Prep Profile Edit is required to generate or save changes.

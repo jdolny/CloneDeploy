@@ -2,7 +2,7 @@
 
 Run preparation from Administrator tools in the agent UI on the source computer. Successful preparation shuts it down, or restarts into WinPE to capture automatically when **Reboot and capture image** is enabled. Choose the destination image at launch; each successful capture creates a new version.
 
-With an updated agent and server, automatic capture reads architecture and manufacturer/model directly from the source computer; a prior inventory run is not required. WinPE selection uses model rules or the compatible ready default. Missing model information uses the default. Older agents still require stored architecture inventory or an agent update.
+Automatic capture reads the architecture, manufacturer and model directly from the source computer. No prior inventory run is required. WinPE selection uses model rules or the compatible ready default. Missing model information uses the default.
 
 Create and locate reusable preparation definitions.
 

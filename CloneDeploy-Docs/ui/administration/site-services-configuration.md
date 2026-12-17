@@ -2,7 +2,7 @@
 
 A new registration must first submit its enrollment request before configuration and approval are available.
 
-Approved Site Services always enable their service and portal HTTPS listeners. Use the individual capability switches to control agent communication, enrollment, imaging, portal sign-in, agent tools, and multicast. Windows Workers do not expose these listeners. Existing approved Site Services with listeners disabled enable them after the main server upgrade and their next successful configuration poll.
+Approved Site Services always enable their service and portal HTTPS listeners. Use the individual capability switches to control agent communication, enrollment, imaging, portal sign-in, agent tools, and multicast. Windows Workers do not expose these listeners.
 
 <div class="ui-controls-spacer"></div>
 

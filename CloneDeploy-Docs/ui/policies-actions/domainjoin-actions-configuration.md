@@ -32,7 +32,7 @@ Managed account with permission to join computers in the target OU.
 
 Saves the join settings. Joining requires a restart afterward; use policy completion behavior or restart separately for standalone actions.
 
-Naming rules require an updated agent. Restart after renaming the computer before running the join action. Failed resolution prevents the join. Rule selection and resolved OU are included in the successful action result; credentials are not logged. Rules are shared configuration, so editing them affects subsequent executions even for previously activated policies. Rule sets referenced by saved actions cannot be deleted. See OU Naming Rules.
+Restart after renaming the computer before running the join action. Failed resolution prevents the join. Rule selection and resolved OU are included in the successful action result; credentials are not logged. Rules are shared configuration, so editing them affects subsequent executions even for previously activated policies. Rule sets referenced by saved actions cannot be deleted. See OU Naming Rules.
 
 ## Permissions
 

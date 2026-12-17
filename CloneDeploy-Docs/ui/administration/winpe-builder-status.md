@@ -14,4 +14,4 @@ Restart the builder host before continuing when indicated.
 
 **Offline**
 
-Start/update the matching Windows builder; queued builds wait.
+Start the configured Windows builder. Queued builds wait until it comes online.

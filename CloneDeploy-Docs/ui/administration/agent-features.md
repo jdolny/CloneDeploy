@@ -32,8 +32,6 @@ Disabling blocks catalog imports and new WinGet execution, including scheduled, 
 
 Save changes to apply the server controls. Connected agents receive display settings through their existing heartbeat, normally within about 20 seconds including the local UI refresh. Offline agents receive them after reconnecting. WinGet execution additionally checks the server before starting and will not start if availability cannot be verified. Work already running can finish.
 
-Update the server, agent service and agent UI together to use these controls. No database schema migration is needed.
-
 ## Permissions
 
 Administrator access is required.

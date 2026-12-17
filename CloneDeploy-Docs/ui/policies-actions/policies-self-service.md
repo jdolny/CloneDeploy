@@ -10,10 +10,9 @@ Makes the policy eligible for portal presentation to its saved audience.
 
 **Offer a check-in through the portal**
 
-1. Update the Windows and macOS agents in the intended audience before activating this policy. Older agents cannot read the new policy format.
-2. Create a policy named **Check In Now**. On **Triggers & Timing**, set **Run when** to **Self Service Only**. Enable **Allow users to request an agent check-in** below **Run as** and save. Leave execution set to **Install**. No action is required.
-3. On **Self Service**, enable **Offer this policy in self service** and choose the authorized audience. To limit requests to specific devices, enable **Restrict self service to device targets** and assign those devices under **Targeting**.
-4. Save and activate the policy. Eligible users can select **Run** in the portal to request a check-in on their own device. Review requests in self-service history.
+1. Create a policy named **Check In Now**. On **Triggers & Timing**, set **Run when** to **Self Service Only**. Enable **Allow users to request an agent check-in** below **Run as** and save. Leave execution set to **Install**. No action is required.
+2. On **Self Service**, enable **Offer this policy in self service** and choose the authorized audience. To limit requests to specific devices, enable **Restrict self service to device targets** and assign those devices under **Targeting**.
+3. Save and activate the policy. Eligible users can select **Run** in the portal to request a check-in on their own device. Review requests in self-service history.
 
 **Portal category / display name / description / icon**
 

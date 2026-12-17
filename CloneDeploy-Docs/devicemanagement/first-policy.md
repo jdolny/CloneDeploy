@@ -8,7 +8,7 @@ Use an inventory policy to verify targeting, scheduling and execution on your en
 2. Enter **Collect Inventory** as the name and a description such as **Collect inventory weekly from test devices**.
 3. Create the policy and open its **Actions** tab.
 4. Enable the built-in **Run inventory** function and save the built-in functions. No separate software or command action is needed for this policy.
-5. Leave **Remote access** set to **Not Configured**. The other values in that policy control are not supported by the current agent.
+5. Leave **Remote access** set to **Not Configured**. The other values in that policy control are not supported by the agent.
 
 ## 2. Set the trigger and frequency
 

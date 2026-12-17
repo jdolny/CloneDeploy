@@ -26,7 +26,7 @@ Notifications use the email address on your application user account. There is n
 
 Subscriptions are off by default. A valid account email is required to enable daily attention reports, weekly summaries, or both. Set a delivery time, timezone, weekly day, categories, and whether to skip emails with no attention items. The top-right **Save Options** button saves appearance, language, and email preferences together. Administrators can view and manage another user's appearance, digest preferences, and delivery history from **Application Users > user > Options**. Digest categories and delivered content follow the recipient's permissions.
 
-Delivery uses the current account email, including later administrator or directory changes. Missing or invalid addresses prevent delivery; existing opt-in preferences are retained. Existing subscriptions continue using the account email after upgrade, replacing any former separate delivery address. The first delivery is the next chosen occurrence. Both digest types share the chosen delivery time.
+Delivery uses the current account email, including later administrator or directory changes. Missing or invalid addresses prevent delivery; existing opt-in preferences are retained. The first delivery is the next chosen occurrence. Both digest types share the chosen delivery time.
 
 Daily digests include selected pending enrollment/reset approvals and failed imaging, policy, action, and directory-sync jobs. Failures use a rolling 24-hour window. Weekly digests use a seven-day failure window and can add current fleet count, low disk space, reported disk warnings, stale check-ins, and stale inventory. They do not store historical trends. Each section includes a count, up to ten example names, and a link to the application.
 

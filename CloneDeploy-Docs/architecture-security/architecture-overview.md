@@ -90,7 +90,7 @@ Arrows show connection direction; traffic flows both ways. Ports shown are defau
 
 Dashed links show optional SMB storage accessed by the connected Main App or Site Service. Each share must be reachable from its owning service. This topology does not require exposing SMB to Internet agents. Direct SMB imaging access, when enabled, also requires the relevant WinPE clients to reach the share. Site storage can hold replicated content for local delivery. Local storage is also supported. The diagram focuses on client traffic and storage relationships; build services and network boot protocols are omitted.
 
-Additional Site Services do not make the Main App highly available. The current agent live-connection implementation has no multi-server backplane, so do not assume that placing multiple Main App instances behind a load balancer provides equivalent live-request behavior. Plan database, content and server recovery as part of deployment design.
+Additional Site Services do not make the Main App highly available. The live agent connection service has no multi-server backplane, so do not assume that placing multiple Main App instances behind a load balancer provides equivalent live-request behavior. Plan database, content and server recovery as part of deployment design.
 
 ## Security and access
 

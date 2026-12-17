@@ -24,8 +24,6 @@ On a policy's **Targets** tab, select an optional **Automatic login audience** a
 
 **Any interactive user on targeted devices** remains a separate self-service option. It ignores user-audience membership and exclusions, includes local Windows accounts, and requires matching device targets.
 
-Existing direct policy selections are converted into named audiences during the database migration, preserving the login/self-service purpose, OU scope and unavailable selectors.
-
 Manage login-policy user targets and the independent audience that can run a policy in the portal. Self service requires an active policy.
 
 **Offer this policy in self service**
