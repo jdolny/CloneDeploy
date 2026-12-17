@@ -5,7 +5,8 @@ using CloneDeploy_Agent.Contracts;
 
 namespace CloneDeploy_Agent.Linux;
 
-internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, CancellationToken, Task> inventory)
+internal sealed class LinuxPolicyRunner(AgentOptions options, IUnixScriptRunner scripts,
+    Func<HttpClient, CancellationToken, Func<AgentInventory, CancellationToken, Task>?, Task> inventory)
 {
     private const string Endpoint = "api/agent/v1/policies";
     private readonly PolicyJournal journal = new(options);
@@ -132,6 +133,11 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
         }
     }
 
+    private static bool IsCustom(AgentPolicyAction action) => action.Settings.Flag("AddInventoryCollection");
+
+    private static PolicyInventoryAction InventoryMode(AgentPolicyContent policy) =>
+        policy.Settings.Flag("RunInventory") ? PolicyInventoryAction.After : (PolicyInventoryAction)policy.Settings.Number("RunInventory");
+
     internal static bool Supported(AgentPolicyContent policy)
     {
         var settings = policy.Settings;
@@ -139,20 +145,53 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             settings.Number("RemoteAccess") != 0 || settings.Number("ExecutionType") is < 0 or > 1 ||
             settings.Number("CompletedAction") is < 0 or > 4 || settings.Number("RunInventory") is < 0 or > 3)
             return false;
-        static bool Script(AgentPolicyAction action) => UnixScriptRunner.Supports(action)
-            && !action.Settings.Flag("AddInventoryCollection") && action.Settings.Number("ManagedCredentialId") == 0;
-        static bool Condition(AgentPolicyAction? guard) => guard is null || (guard.Condition is null && Script(guard));
+        var custom = policy.Actions.Where(IsCustom).ToList();
+        var customIds = custom.Select(a => a.Guid).ToHashSet();
+        if (custom.Count > InventoryCustomValue.MaximumResults || customIds.Count != custom.Count ||
+            (custom.Count > 0 && InventoryMode(policy) == PolicyInventoryAction.Disabled) ||
+            custom.Any(a => !UnixScriptRunner.Supports(a) || a.ConditionNextAction != null) ||
+            policy.Actions.Any(a => a.ConditionNextAction is { } target && customIds.Contains(target)))
+            return false;
+        static bool Condition(AgentPolicyAction? guard) => guard is null ||
+            (guard.Condition is null && !IsCustom(guard) && UnixScriptRunner.Supports(guard) && guard.Settings.Number("ManagedCredentialId") == 0);
         return Condition(policy.Condition) && policy.Actions.All(a =>
-            a.Guid != Guid.Empty && Condition(a.Condition) && !a.Settings.Flag("AddInventoryCollection")
+            a.Guid != Guid.Empty && Condition(a.Condition)
             && a.Settings.Number("ManagedCredentialId") == 0 && (a.Type switch
             {
                 (int)ActionType.LinuxUpdate => a.Files.Count == 0 && LinuxUpdateRunner.ReadSettings(a.Settings) is not null,
-                (int)ActionType.Script => Script(a),
+                (int)ActionType.Script => UnixScriptRunner.Supports(a),
                 (int)ActionType.Command => a.Settings.Text("Command").StartsWith('/') ||
                     a.Files.Any(f => f.Name == a.Settings.Text("Command") || "./" + f.Name == a.Settings.Text("Command")),
                 (int)ActionType.File => a.Settings.Text("Destination").StartsWith('/') && a.Files.Count > 0,
                 _ => false
             }));
+    }
+
+    internal static async Task CollectCustomAsync(IReadOnlyList<AgentPolicyAction> custom, Guid runId, AgentInventory snapshot,
+        Func<AgentPolicyAction, CancellationToken, Task<UnixScriptResult>> execute, CancellationToken ct)
+    {
+        var results = new List<InventoryCustomValue>();
+        foreach (var script in custom)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                if (script.Condition is { } guard && !(await execute(guard, ct)).Success) continue;
+                var result = await execute(script, ct);
+                // A bounded output buffer may contain only a prefix. Never save a partial value.
+                if (!result.Success || result.Output.Length >= InventoryCustomValue.MaximumLength) continue;
+                var value = result.Output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+                    .LastOrDefault(line => !string.IsNullOrWhiteSpace(line))?.Trim();
+                if (!string.IsNullOrEmpty(value)) results.Add(new(script.Guid, value));
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                // Omit this value so the server retains the previous reading.
+            }
+        }
+        snapshot.CustomInventory = new(runId, results);
+        if (custom.Count != results.Count)
+            snapshot.Warnings.Add($"Custom inventory: {custom.Count - results.Count} script(s) unavailable; previous values retained");
     }
 
     private async Task<PolicyRunResult> ExecuteAsync(HttpClient client, PolicyRunEntry run,
@@ -171,6 +210,13 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             return PolicyRunResult.Success;
         }
         var content = $"{Endpoint}/runs/{run.RunId}";
+        Task<UnixScriptResult> Script(AgentPolicyAction action, CancellationToken token)
+        {
+            action = action with { Condition = null };
+            return action.Files.Count == 0 ? scripts.RunAsync(action, token) :
+                UnixScriptRunner.RunFilesAsync(action, options, client, run.RunId, run.DeviceGuid, run.Snapshot.Hash, token, content);
+        }
+
         async Task<bool> Execute(AgentPolicyAction action)
         {
             action = action with { Condition = null };
@@ -189,10 +235,7 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             else if (action.Type == (int)ActionType.File)
                 result = await new UnixFileDeployment(options).RunAsync(action, client, run.RunId,
                     run.DeviceGuid, run.Snapshot.Hash, content, ct);
-            else if (action.Files.Count > 0)
-                result = await UnixScriptRunner.RunFilesAsync(action, options, client, run.RunId,
-                    run.DeviceGuid, run.Snapshot.Hash, ct, content);
-            else result = await new UnixScriptRunner(options.StateDirectory).RunAsync(action, ct);
+            else result = await Script(action, ct);
             if (log.Length < 14000) log.AppendLine(result.Detail[..Math.Min(14000 - log.Length, result.Detail.Length)]);
             return result.Success;
         }
@@ -206,9 +249,13 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
         if (policy.Condition is { } condition && !await Execute(condition))
             return ConditionResult(settings.Number("ConditionFailedAction"));
 
-        var mode = settings.Flag("RunInventory") ? PolicyInventoryAction.After : (PolicyInventoryAction)settings.Number("RunInventory");
-        if (mode is PolicyInventoryAction.Before or PolicyInventoryAction.Both) await inventory(client, ct);
+        var mode = InventoryMode(policy);
         var ordered = policy.Actions.OrderBy(x => x.Order).ThenBy(x => x.Guid).ToList();
+        var custom = ordered.Where(IsCustom).ToArray();
+        ordered.RemoveAll(IsCustom);
+        Task Collect() => inventory(client, ct, custom.Length == 0 ? null :
+            (snapshot, token) => CollectCustomAsync(custom, run.RunId, snapshot, Script, token));
+        if (mode is PolicyInventoryAction.Before or PolicyInventoryAction.Both) await Collect();
         var failed = false;
         var steps = 0;
         for (var i = 0; i < ordered.Count; i++)
@@ -231,7 +278,7 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             failed = true;
             if (settings.Number("ErrorAction") != (int)PolicyErrorAction.Continue) break;
         }
-        if (mode is PolicyInventoryAction.After or PolicyInventoryAction.Both) await inventory(client, ct);
+        if (mode is PolicyInventoryAction.After or PolicyInventoryAction.Both) await Collect();
         if (mode != PolicyInventoryAction.Disabled) log.AppendLine("Inventory submitted.");
         return failed ? PolicyRunResult.Failed : PolicyRunResult.Success;
     }

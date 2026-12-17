@@ -10,6 +10,26 @@ namespace CloneDeploy_Server.Backend.Controllers.Agent;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AgentInstallerController(AgentInstallerService installers, ILogger<AgentInstallerController> logger) : ControllerBase
 {
+    [HttpGet("linux/current")]
+    public async Task<IActionResult> DownloadLinux([FromQuery] string architecture, [FromServices] LinuxAgentReleaseService releases, CancellationToken ct)
+    {
+        if (!Request.IsHttps) return Problem(statusCode: 400, detail: "Agent installer downloads require HTTPS.");
+        if (architecture is not ("x64" or "arm64")) return BadRequest();
+        try
+        {
+            var file = await installers.GenerateLinuxAsync(User, architecture, releases, ct);
+            return File(file, "application/gzip", $"CloneDeploy-Agent-Linux-{architecture}.tar.gz");
+        }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (InvalidDataException ex) { return Problem(statusCode: 409, detail: ex.Message); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            logger.LogError("Linux installer generation failed ({ExceptionType})", ex.GetType().Name);
+            return Problem(statusCode: 500, detail: "The Linux agent installer could not be generated.");
+        }
+    }
+
     [HttpGet("macos/current")]
     public async Task<IActionResult> DownloadMac([FromServices] MacAgentReleaseService releases, CancellationToken ct)
     {

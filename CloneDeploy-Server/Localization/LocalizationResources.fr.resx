@@ -9750,7 +9750,7 @@
     <value>Impossible de rafraîchir l'état de libération de l'agent. Rechargez la page pour réessayer.</value>
   </data>
   <data name="Ui.AgentInstallerTab.WindowsAndMacInstallersPreparedAgentsWithUpdateSupport" xml:space="preserve">
-    <value>Windows et Mac installateurs préparés. Les agents avec support de mise à jour recevront leur mise à jour correspondante lors de leur prochain enregistrement.</value>
+    <value>Les versions de l’agent pour Windows, Mac et Linux sont prêtes. Les agents compatibles recevront la mise à jour correspondante à leur prochaine connexion.</value>
   </data>
   <data name="Ui.AgentInstallerTab.CouldNotPrepareAgentReleasesReloadThePageTo" xml:space="preserve">
     <value>Impossible de préparer les libérations d'agents. Rechargez la page pour réessayer.</value>

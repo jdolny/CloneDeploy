@@ -9750,7 +9750,7 @@
     <value>Kunde inte uppdatera agent release status. Reload sidan för att retry.</value>
   </data>
   <data name="Ui.AgentInstallerTab.WindowsAndMacInstallersPreparedAgentsWithUpdateSupport" xml:space="preserve">
-    <value>Windows och Mac installatörer förberedda. Agenter med uppdateringsstöd kommer att få sin matchande uppdatering vid nästa incheckning.</value>
+    <value>Agentversionerna för Windows, Mac och Linux är förberedda. Agenter med stöd för uppdateringar får rätt uppdatering vid nästa incheckning.</value>
   </data>
   <data name="Ui.AgentInstallerTab.CouldNotPrepareAgentReleasesReloadThePageTo" xml:space="preserve">
     <value>Kunde inte förbereda agentutgåvor. Reload sidan för att retry.</value>

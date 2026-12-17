@@ -4,7 +4,7 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
-Type=simple
+Type=exec
 User=root
 StateDirectory=clonedeploy
 StateDirectoryMode=0700

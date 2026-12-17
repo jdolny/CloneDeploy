@@ -19,9 +19,16 @@ public sealed class AgentInstallerService(IWebHostEnvironment environment, Serve
 {
     private static readonly SemaphoreSlim Generation = new(1, 1);
 
-    public async Task<FileStream> GenerateAsync(ClaimsPrincipal user, CancellationToken ct, string architecture = "x64")
+    public Task<FileStream> GenerateAsync(ClaimsPrincipal user, CancellationToken ct, string architecture = "x64") =>
+        GenerateBundleAsync(user, architecture, null, ct);
+
+    public Task<FileStream> GenerateLinuxAsync(ClaimsPrincipal user, string architecture, LinuxAgentReleaseService releases, CancellationToken ct) =>
+        GenerateBundleAsync(user, architecture, releases, ct);
+
+    private async Task<FileStream> GenerateBundleAsync(ClaimsPrincipal user, string architecture, LinuxAgentReleaseService? linux, CancellationToken ct)
     {
-        architecture = CloneDeploy_Agent.Contracts.WindowsArchitecture.Require(architecture);
+        if (linux == null) architecture = CloneDeploy_Agent.Contracts.WindowsArchitecture.Require(architecture);
+        else if (architecture is not ("x64" or "arm64")) throw new InvalidDataException("Unsupported Linux architecture.");
         if ((!AgentReleaseStartupPrincipal.IsStartup(user) && !(await authorization.AuthorizeAsync(user, Constants.Permissions.AdminOnly)).Succeeded) ||
             !int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             throw new UnauthorizedAccessException();
@@ -37,37 +44,54 @@ public sealed class AgentInstallerService(IWebHostEnvironment environment, Serve
                 throw new InvalidDataException("Create a valid certificate authority before generating an installer.");
             var certificate = await certificates.GetPublicCertificateAsync(user, ct);
             if (!certificate.Success || certificate.Data is null) throw new InvalidDataException("The public CA certificate could not be loaded.");
-            var template = Path.Combine(environment.ContentRootPath, "Packaging", "Agent", $"CloneDeploy-Agent-{architecture}.msi");
-            if (!File.Exists(template))
-                template = Path.Combine(AppContext.BaseDirectory, "Packaging", "Agent", $"CloneDeploy-Agent-{architecture}.msi");
-            if (!File.Exists(template) && environment.IsDevelopment())
-                template = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "..", "artifacts", "agent-installer", $"CloneDeploy-Agent-{architecture}.msi"));
-            if (!File.Exists(template)) throw new InvalidDataException("Agent MSI template is missing. Run Build-AgentInstaller.ps1 and publish the server again.");
+            var enrollmentJson = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                SchemaVersion = 1, ServerUrl = url, ProvisioningKey = key,
+                CaCertificate = Convert.ToBase64String(certificate.Data)
+            });
             var folder = Directory.CreateDirectory(new ServerDataPaths(environment).AgentInstallers);
             WindowsWorkQueue.PrivateDirectory(folder.FullName);
-            path = Path.Combine(folder.FullName, Guid.NewGuid().ToString("N") + ".zip");
-            await using var metadata = File.OpenRead(template + ".json");
-            var manifest = await AgentPackageManifest.ReadAsync(metadata, architecture, ct);
-            await using var package = File.OpenRead(template);
-            await manifest.VerifyAsync(package, ct);
-            using (var bundle = ZipFile.Open(path, ZipArchiveMode.Create))
+            var extension = linux == null ? ".zip" : ".tar.gz";
+            path = Path.Combine(folder.FullName, Guid.NewGuid().ToString("N") + extension);
+            if (linux != null)
             {
-                await using (var output = bundle.CreateEntry($"CloneDeploy-Agent-{architecture}.msi", CompressionLevel.NoCompression).Open())
-                    await package.CopyToAsync(output, ct);
-                await using (var output = bundle.CreateEntry($"CloneDeploy-Agent-{architecture}.msi.json").Open())
-                    await JsonSerializer.SerializeAsync(output, manifest, cancellationToken: ct);
-                await using var configuration = bundle.CreateEntry("enrollment.json").Open();
-                await JsonSerializer.SerializeAsync(configuration, new
-                {
-                    SchemaVersion = 1, ServerUrl = url, ProvisioningKey = key,
-                    CaCertificate = Convert.ToBase64String(certificate.Data)
-                }, cancellationToken: ct);
+                var release = await linux.CurrentAsync(architecture, ct)
+                    ?? throw new InvalidDataException("Prepare the Linux agent release before downloading its installer.");
+                await using var package = await linux.OpenAsync(architecture, release.Sha256, ct)
+                    ?? throw new InvalidDataException("The prepared Linux release changed. Retry the download.");
+                var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, Options = FileOptions.Asynchronous };
+                if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                await using var output = new FileStream(path, options);
+                await LinuxInstallerBundle.WriteAsync(output, release, package, enrollmentJson, ct);
             }
+            else
+            {
+                var template = Path.Combine(environment.ContentRootPath, "Packaging", "Agent", $"CloneDeploy-Agent-{architecture}.msi");
+                if (!File.Exists(template))
+                    template = Path.Combine(AppContext.BaseDirectory, "Packaging", "Agent", $"CloneDeploy-Agent-{architecture}.msi");
+                if (!File.Exists(template) && environment.IsDevelopment())
+                    template = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "..", "artifacts", "agent-installer", $"CloneDeploy-Agent-{architecture}.msi"));
+                if (!File.Exists(template)) throw new InvalidDataException("Agent MSI template is missing. Run Build-AgentInstaller.ps1 and publish the server again.");
+                await using var metadata = File.OpenRead(template + ".json");
+                var manifest = await AgentPackageManifest.ReadAsync(metadata, architecture, ct);
+                await using var package = File.OpenRead(template);
+                await manifest.VerifyAsync(package, ct);
+                using (var bundle = ZipFile.Open(path, ZipArchiveMode.Create))
+                {
+                    await using (var output = bundle.CreateEntry($"CloneDeploy-Agent-{architecture}.msi", CompressionLevel.NoCompression).Open())
+                        await package.CopyToAsync(output, ct);
+                    await using (var output = bundle.CreateEntry($"CloneDeploy-Agent-{architecture}.msi.json").Open())
+                        await JsonSerializer.SerializeAsync(output, manifest, cancellationToken: ct);
+                    await using var configuration = bundle.CreateEntry("enrollment.json").Open();
+                    await configuration.WriteAsync(enrollmentJson, ct);
+                }
+            }
+            var platform = linux == null ? "Windows" : "Linux";
             if (!AgentReleaseStartupPrincipal.IsStartup(user)) db.AuditLogs.Add(new AuditLog
             {
                 AppUserId = userId, UserName = user.Identity?.Name ?? userId.ToString(), AuditType = AuditType.Create,
-                ObjectType = "AgentInstaller", ObjectName = $"Windows {architecture} agent installer", LoggedAtUtc = clock.GetUtcNow().UtcDateTime,
-                ObjectJson = JsonSerializer.Serialize(new { ServerUrl = url, Format = "GenericMsiWithEnrollment" })
+                ObjectType = "AgentInstaller", ObjectName = $"{platform} {architecture} agent installer", LoggedAtUtc = clock.GetUtcNow().UtcDateTime,
+                ObjectJson = JsonSerializer.Serialize(new { ServerUrl = url, Format = linux == null ? "GenericMsiWithEnrollment" : "LinuxRunWithEnrollment" })
             });
             await db.SaveChangesAsync(ct);
             ct.ThrowIfCancellationRequested();

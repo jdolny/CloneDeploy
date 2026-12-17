@@ -9750,7 +9750,7 @@
     <value>Kann den Agent-Release-Status nicht aktualisieren. Laden Sie die Seite zum erneuten Versuch neu.</value>
   </data>
   <data name="Ui.AgentInstallerTab.WindowsAndMacInstallersPreparedAgentsWithUpdateSupport" xml:space="preserve">
-    <value>Windows- und Mac-Installer vorbereitet. Agenten mit Update-Unterstützung erhalten ihr Matching-Update beim nächsten Check-in.</value>
+    <value>Die Agent-Versionen für Windows, Mac und Linux sind vorbereitet. Agenten mit Update-Unterstützung erhalten das passende Update bei der nächsten Anmeldung.</value>
   </data>
   <data name="Ui.AgentInstallerTab.CouldNotPrepareAgentReleasesReloadThePageTo" xml:space="preserve">
     <value>Konnte keine Agentenfreigaben vorbereiten. Laden Sie die Seite zum erneuten Versuch neu.</value>

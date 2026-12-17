@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <SigningDirectory Condition="'$(SigningDirectory)' == ''">C:\Microsoft Trusted Signing\Microsoft.Trusted.Signing.Client\bin\x64</SigningDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../CloneDeploy-Agent.Linux/Updates/LinuxRelease.cs" Link="LinuxRelease.cs" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <Reference Include="$(SigningDirectory)/Azure*.dll;$(SigningDirectory)/Microsoft*.dll;$(SigningDirectory)/System*.dll" Exclude="$(SigningDirectory)/Azure.CodeSigning.Dlib*.dll" />
+  </ItemGroup>
+</Project>

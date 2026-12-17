@@ -10,8 +10,8 @@ public static class ScriptTypeLabels
         ActionScriptType.Powershell => "Windows PowerShell 5.1",
         ActionScriptType.Powershell7 => "PowerShell 7",
         ActionScriptType.Batch => "Batch",
-        ActionScriptType.Bash => "Bash (macOS)",
-        ActionScriptType.Zsh => "Zsh (macOS)",
+        ActionScriptType.Bash => "Bash (macOS, Linux)",
+        ActionScriptType.Zsh => "Zsh (macOS, Linux)",
         _ => type.ToString()
     });
 }

@@ -9750,7 +9750,7 @@
     <value>No podía refrescar el estado de liberación del agente. Recargar la página para reingresar.</value>
   </data>
   <data name="Ui.AgentInstallerTab.WindowsAndMacInstallersPreparedAgentsWithUpdateSupport" xml:space="preserve">
-    <value>Windows e instaladores Mac preparados. Los agentes con soporte de actualización recibirán su actualización coincidente en su próximo check-in.</value>
+    <value>Se han preparado las versiones del agente para Windows, Mac y Linux. Los agentes compatibles recibirán la actualización correspondiente en su próxima conexión.</value>
   </data>
   <data name="Ui.AgentInstallerTab.CouldNotPrepareAgentReleasesReloadThePageTo" xml:space="preserve">
     <value>No podía preparar liberaciones de agentes. Recargar la página para reingresar.</value>

@@ -10,11 +10,15 @@
 
 @if (Bucket.StartsWith("agent-", StringComparison.Ordinal) )
 {
-    <MudText Typo="Typo.body2" Class="mb-3">Windows: @(Version ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value) · macOS: @(MacVersion ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value)</MudText>
+    <DashboardAgentTargets Windows="@Version" Mac="@MacVersion" Linux="@LinuxVersion" LinuxArm64="@LinuxArm64Version" Inline="true" />
 }
 <MudDataGrid T="DashboardFleetDeviceDto" Items="_devices" Loading="_loading" Dense="true" Hover="true" RowsPerPage="25" Filterable="true">
     <Columns>
         <TemplateColumn Title="@Loc[LocKeys.Common.Name]"><CellTemplate><MudLink Href="@($"/devices/manage/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate></TemplateColumn>
+        @if (Bucket.StartsWith("agent-", StringComparison.Ordinal))
+        {
+            <PropertyColumn Property="x => x.Platform" Title="@Loc[LocKeys.Ui.DeviceGeneralTab.AgentPlatform]" />
+        }
         <PropertyColumn Property="x => x.AgentVersion" Title="@Loc[LocKeys.Dashboard.AgentVersion]" />
         <TemplateColumn Title="@Loc[LocKeys.Dashboard.LastCheckin]"><CellTemplate>@(context.Item.LastCheckin?.ToLocalTime().ToString("g") ?? Loc[LocKeys.Dashboard.Never].Value)</CellTemplate></TemplateColumn>
         @if (Bucket.StartsWith("updates-", StringComparison.Ordinal))
@@ -30,6 +34,8 @@
     [SupplyParameterFromQuery] public string? AsOf { get; set; }
     [SupplyParameterFromQuery] public string? Version { get; set; }
     [SupplyParameterFromQuery] public string? MacVersion { get; set; }
+    [SupplyParameterFromQuery] public string? LinuxVersion { get; set; }
+    [SupplyParameterFromQuery] public string? LinuxArm64Version { get; set; }
     private List<DashboardFleetDeviceDto> _devices = [];
     private bool _loading;
     private int _loadVersion;
@@ -38,7 +44,7 @@
         var request = ++_loadVersion;
         _loading = true;
         var asOf = DateTime.TryParse(AsOf, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed) ? parsed : Clock.GetUtcNow().UtcDateTime;
-        var result = await DashboardService.GetFleetDevicesAsync(Bucket, asOf, Version, MacVersion);
+        var result = await DashboardService.GetFleetDevicesAsync(Bucket, asOf, Version, MacVersion, LinuxVersion, LinuxArm64Version);
         if (request != _loadVersion) return;
         _devices = result.Data ?? [];
         if (!result.Success) Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);

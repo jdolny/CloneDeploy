@@ -1,0 +1,23 @@
+<MudStack Row="@Inline" Wrap="Wrap.Wrap" Spacing="1" Class="mb-2">
+    <MudText Typo="Typo.body2">Windows: @Display(Windows)</MudText>
+    <MudText Typo="Typo.body2">macOS: @Display(Mac)</MudText>
+    @if (string.Equals(Linux, LinuxArm64, StringComparison.Ordinal))
+    {
+        <MudText Typo="Typo.body2">Linux: @Display(Linux)</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.body2">Linux x64: @Display(Linux)</MudText>
+        <MudText Typo="Typo.body2">Linux ARM64: @Display(LinuxArm64)</MudText>
+    }
+</MudStack>
+
+@code {
+    [Parameter] public string? Windows { get; set; }
+    [Parameter] public string? Mac { get; set; }
+    [Parameter] public string? Linux { get; set; }
+    [Parameter] public string? LinuxArm64 { get; set; }
+    [Parameter] public bool Inline { get; set; }
+
+    private string Display(string? version) => string.IsNullOrEmpty(version) ? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value : version;
+}

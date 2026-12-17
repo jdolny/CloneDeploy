@@ -22,7 +22,7 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
 
     private sealed record Enrollment(int SchemaVersion, Guid DeviceGuid, string CertificatePem, string CaCertificatePem);
     private sealed record Pending(int SchemaVersion, Guid RequestId, string Status, int RetryAfterSeconds);
-    protected sealed record Checkin(int SchemaVersion, Guid DeviceGuid, int CheckinIntervalSeconds, string? Platform = null, AgentUpdateOffer? MacUpdate = null, string? BrandingVersion = null, AgentFeatures? Features = null, bool UserLoginsSubmitted = false, AgentCertificateRenewal? CertificateRenewal = null, string? LinuxReleaseVersion = null);
+    protected sealed record Checkin(int SchemaVersion, Guid DeviceGuid, int CheckinIntervalSeconds, string? Platform = null, AgentUpdateOffer? MacUpdate = null, string? BrandingVersion = null, AgentFeatures? Features = null, bool UserLoginsSubmitted = false, AgentCertificateRenewal? CertificateRenewal = null, string? LinuxReleaseVersion = null, System.Text.Json.JsonElement? LinuxUpdate = null);
     public async Task<UnixCycleResult> RunOnceAsync(CancellationToken ct)
     {
         if (identity.State.CertificatePem is null)
@@ -68,6 +68,7 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
             ComputerName = Environment.MachineName,
             ClientVersion = clientVersion, Architecture = architecture, Platform = platform,
             UserLogins = logins, CertificateRenewalCsr = identity.PrepareRenewal(),
+            SupportsLinuxPackageUpdates = platform == AgentPlatform.Linux,
             SupportsCertificateRenewal = true, SupportsMacPackageUpdates = platform == AgentPlatform.MacOS
         }, ct);
         if (checkin.StatusCode == HttpStatusCode.TooManyRequests) return RateLimited(checkin);

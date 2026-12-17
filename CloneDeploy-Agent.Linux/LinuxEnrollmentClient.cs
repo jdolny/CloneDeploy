@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using CloneDeploy_Agent.Contracts;
 
 namespace CloneDeploy_Agent.Linux;
@@ -9,7 +10,7 @@ public sealed class LinuxEnrollmentClient(UnixConfiguration configuration, UnixI
 {
     internal static Version InstalledVersion { get; } = typeof(LinuxEnrollmentClient).Assembly.GetName().Version!;
 
-    // Linux uses its own version series, independent of Windows and macOS package manifests.
+    // Release N is packaged as 2.0.N.0, matching the other agent assemblies.
     internal static bool CanRunPolicies(Version installed, string? prepared)
     {
         if (prepared is null) return true;
@@ -19,12 +20,14 @@ public sealed class LinuxEnrollmentClient(UnixConfiguration configuration, UnixI
         return Normalize(installed) >= Normalize(version);
     }
 
+    internal LinuxRelease? Update { get; private set; }
     private bool clearProvisioningKey = configuration.ProvisioningKey.Length > 0;
     private readonly UnixConfiguration enrolledConfiguration = configuration with { ProvisioningKey = "" };
 
     protected override Task AfterCheckinAsync(HttpClient authenticated, Checkin result,
         IReadOnlyList<AgentUserLogin>? logins, CancellationToken ct)
     {
+        Update = result.LinuxUpdate?.Deserialize<LinuxRelease>(JsonSerializerOptions.Web);
         // Only remove the bootstrap secret after the persisted identity has authenticated.
         if (clearProvisioningKey)
         {
@@ -34,7 +37,7 @@ public sealed class LinuxEnrollmentClient(UnixConfiguration configuration, UnixI
         return Task.CompletedTask;
     }
 
-    private static string GetArchitecture() => RuntimeInformation.ProcessArchitecture switch
+    internal static string GetArchitecture() => RuntimeInformation.ProcessArchitecture switch
     {
         Architecture.X64 => "x64",
         Architecture.Arm64 => "arm64",

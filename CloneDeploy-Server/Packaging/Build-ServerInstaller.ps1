@@ -47,7 +47,7 @@ if (!$SkipPublish) {
         if ($resolved -ne [IO.Path]::GetFullPath($payload) -or (Get-Item -LiteralPath $payload).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected staging directory.' }
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
-    & dotnet publish (Join-Path $repo 'CloneDeploy-Server/CloneDeploy-Server.csproj') -c Release -r win-x64 --self-contained false "-p:Version=$Version" -p:DebugType=None -o $payload
+    & dotnet publish (Join-Path $repo 'CloneDeploy-Server/CloneDeploy-Server.csproj') -c Release -r win-x64 --self-contained false "-p:Version=$Version" -p:DebugType=None "-p:SkipLinuxAgentUpdates=$($SkipSigning.IsPresent)" -o $payload
     if ($LASTEXITCODE) { throw 'Server publish failed.' }
     & dotnet publish (Join-Path $repo 'CloneDeploy-SiteService/CloneDeploy-SiteService.csproj') -c Release -r win-x64 --self-contained false "-p:Version=$Version" -p:DebugType=None -o (Join-Path $payload 'SiteService')
     if ($LASTEXITCODE) { throw 'SiteService publish failed.' }
@@ -56,6 +56,17 @@ if (!$SkipPublish) {
     $builderOutput = Join-Path $payload 'PeBuilder'
     & dotnet publish (Join-Path $repo 'CloneDeploy-WinPeBuilder/CloneDeploy-WinPeBuilder.csproj') -c Release -r win-x64 --self-contained false "-p:Version=$Version" -p:DebugType=None -o $builderOutput
     if ($LASTEXITCODE) { throw 'WinPE builder publish failed.' }
+}
+foreach ($arch in 'x64','arm64') {
+    foreach ($extension in '.run','.run.sig') {
+        $linuxFile = Join-Path $payload "Packaging/Agent/CloneDeploy-Agent-Linux-$arch$extension"
+        if ($SkipSigning) {
+            # Never reuse signed releases left in an incremental development build.
+            if (Test-Path -LiteralPath $linuxFile) { Remove-Item -LiteralPath $linuxFile -Force }
+        } elseif (!(Test-Path -LiteralPath $linuxFile -PathType Leaf)) {
+            throw "Missing signed Linux release file: $linuxFile"
+        }
+    }
 }
 # Older staging directories may still contain the redundant standalone payload.
 $oldMacArchive = Join-Path $payload 'Packaging/Agent/CloneDeploy-Agent-macOS-arm64.tar.gz'

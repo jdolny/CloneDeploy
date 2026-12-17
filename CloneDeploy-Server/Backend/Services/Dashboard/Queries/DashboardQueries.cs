@@ -19,7 +19,8 @@ public sealed class DashboardQueries(
     StorageMountCoordinator? storage = null,
     AgentReleaseService? releases = null,
     CertificateExpiryNotices? certificateNotices = null,
-    MacAgentReleaseService? macReleases = null)
+    MacAgentReleaseService? macReleases = null,
+    LinuxAgentReleaseService? linuxReleases = null)
 {
     public async Task<ServiceResult<DashboardSnapshotDto>> GetAsync(int days)
     {
@@ -93,7 +94,10 @@ public sealed class DashboardQueries(
         if (result.CanViewDevices || result.CanViewUpdates)
         {
             var macRelease = result.CanViewDevices && macReleases is not null ? await macReleases.ReadinessAsync(default) : null;
-            var fleet = await DashboardFleetQueries.ReadAsync(db, result.AsOfUtc, release?.PreparedVersion, macRelease?.PreparedVersion);
+            var linux = result.CanViewDevices && linuxReleases != null ? await linuxReleases.CurrentAsync("x64", default) : null;
+            var arm64 = result.CanViewDevices && linuxReleases != null ? await linuxReleases.CurrentAsync("arm64", default) : null;
+            var fleet = await DashboardFleetQueries.ReadAsync(db, result.AsOfUtc, release?.PreparedVersion,
+                macRelease?.PreparedVersion, linux?.Version, arm64?.Version);
             result.Fleet = fleet with { Updates = result.CanViewUpdates ? fleet.Updates : [], Agents = result.CanViewDevices ? fleet.Agents : [], PreparedVersion = result.CanViewDevices ? fleet.PreparedVersion : null };
         }
         await DashboardAttentionQueries.PopulateAsync(db, result,
@@ -143,7 +147,7 @@ public sealed class DashboardQueries(
             .Select(x => new DashboardTaskDto(x.DeploymentId, x.Deployment.ActionName, x.DeviceName, x.Status, x.FinishedAtUtc, x.Result) { DeviceId = db.Devices.Where(d => d.Id == x.DeviceId && d.Guid == x.DeviceGuid).Select(d => (int?)d.Id).FirstOrDefault() }).ToListAsync());
     }
 
-    public async Task<ServiceResult<List<DashboardFleetDeviceDto>>> GetFleetDevicesAsync(string bucket, DateTime asOf, string? version, string? macVersion)
+    public async Task<ServiceResult<List<DashboardFleetDeviceDto>>> GetFleetDevicesAsync(string bucket, DateTime asOf, string? version, string? macVersion, string? linuxVersion = null, string? linuxArm64Version = null)
     {
         if (!await CanViewAsync(DashboardFleetQueries.UpdateBuckets.Contains(bucket) ? Constants.Permissions.ReportWindowsUpdates : Constants.Permissions.DeviceView))
             return ServiceResult<List<DashboardFleetDeviceDto>>.Fail("Dashboard.Forbidden");
@@ -151,10 +155,12 @@ public sealed class DashboardQueries(
             (!DashboardFleetQueries.UpdateBuckets.Contains(bucket) && !DashboardFleetQueries.AgentBuckets.Contains(bucket)) ||
             (DashboardFleetQueries.AgentBuckets.Contains(bucket) &&
              ((!string.IsNullOrEmpty(version) && DashboardFleetQueries.VersionOf(version) is null) ||
+              (!string.IsNullOrEmpty(linuxVersion) && DashboardFleetQueries.VersionOf(linuxVersion) is null) ||
+              (!string.IsNullOrEmpty(linuxArm64Version) && DashboardFleetQueries.VersionOf(linuxArm64Version) is null) ||
               (!string.IsNullOrEmpty(macVersion) && DashboardFleetQueries.VersionOf(macVersion) is null))))
             return ServiceResult<List<DashboardFleetDeviceDto>>.Fail("Dashboard.Validation");
         await using var db = await factory.CreateContextAsync();
-        return ServiceResult<List<DashboardFleetDeviceDto>>.Ok(await DashboardFleetQueries.DevicesAsync(db, bucket, asOf, version, macVersion));
+        return ServiceResult<List<DashboardFleetDeviceDto>>.Ok(await DashboardFleetQueries.DevicesAsync(db, bucket, asOf, version, macVersion, linuxVersion, linuxArm64Version));
     }
 
     private async Task<bool> CanViewAsync(string policy)

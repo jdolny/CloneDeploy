@@ -9750,7 +9750,7 @@
     <value>Não foi possível atualizar o status de liberação do agente. Recarregue a página para tentar novamente.</value>
   </data>
   <data name="Ui.AgentInstallerTab.WindowsAndMacInstallersPreparedAgentsWithUpdateSupport" xml:space="preserve">
-    <value>Instaladores de Windows e Mac preparados. Agentes com suporte de atualização receberão a atualização correspondente no próximo check-in.</value>
+    <value>As versões do agente para Windows, Mac e Linux estão prontas. Os agentes compatíveis receberão a atualização correspondente na próxima comunicação.</value>
   </data>
   <data name="Ui.AgentInstallerTab.CouldNotPrepareAgentReleasesReloadThePageTo" xml:space="preserve">
     <value>Não foi possível preparar a liberação do agente. Recarregue a página para tentar novamente.</value>

@@ -14,6 +14,13 @@
                 <MudMenuItem OnClick="@Snackbar.GuardAction(() => !_releases.ContainsKey(architecture), UiText.Get(LocKeys.Ui.AgentInstallerTab.PrepareTheAgentReleaseBeforeDownloadingItsInstaller), () => Navigation.NavigateTo(DownloadUrl(architecture), forceLoad: true))"
                              Disabled="_busy" Icon="@Icons.Material.Filled.Download">@UiText.Get(LocKeys.Ui.AgentInstallerTab.Download01, (Label(architecture)), ((architecture == "mac" ? "installer" : UiText.Get(LocKeys.Ui.AgentInstallerTab.DeploymentZIP))))</MudMenuItem>
             }
+            @foreach (var arch in LinuxArchitectures)
+            {
+                var key = $"linux-{arch}";
+                var url = $"api/ui/administration/agent/general/installer/linux/current?architecture={arch}";
+                <MudMenuItem OnClick="@Snackbar.GuardAction(() => _readiness.GetValueOrDefault(key)?.PreparedVersion is null, UiText.Get(LocKeys.Ui.AgentInstallerTab.PrepareTheAgentReleaseBeforeDownloadingItsInstaller), () => Navigation.NavigateTo(url, forceLoad: true))"
+                             Disabled="_busy" Icon="@Icons.Material.Filled.Download">@UiText.Get(LocKeys.Ui.AgentInstallerTab.Download01, LinuxLabel(arch), ".tar.gz")</MudMenuItem>
+            }
         </MudMenu>
     </MudButtonGroup>
 </div>
@@ -27,17 +34,28 @@
                 <MudText Typo="Typo.body2">@UiText.Get(LocKeys.Ui.AgentInstallerTab.CurrentPreparedVersion0, (CloneDeploy_Agent.Contracts.AgentUpdateOffer.DisplayVersion(_releases.GetValueOrDefault(architecture)?.Version)))</MudText>
             </div>
         }
+        @foreach (var arch in LinuxArchitectures)
+        {
+            var release = _readiness.GetValueOrDefault($"linux-{arch}");
+            <div>
+                <MudText Typo="Typo.subtitle1">@LinuxLabel(arch)</MudText>
+                <MudText Typo="Typo.body2">@UiText.Get(LocKeys.Ui.AgentInstallerTab.AvailableAgentVersion0, CloneDeploy_Agent.Contracts.AgentUpdateOffer.DisplayVersion(release?.BuiltVersion))</MudText>
+                <MudText Typo="Typo.body2">@UiText.Get(LocKeys.Ui.AgentInstallerTab.CurrentPreparedVersion0, CloneDeploy_Agent.Contracts.AgentUpdateOffer.DisplayVersion(release?.PreparedVersion))</MudText>
+            </div>
+        }
         @if (_busy) { <MudProgressLinear Indeterminate="true" /> }
         @if (_error is not null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
     </MudStack>
 </MudPaper>
 
 @code {
+    private static readonly string[] LinuxArchitectures = ["x64", "arm64"];
     private static readonly string[] Architectures = ["x64", "arm64", "mac"];
     private readonly Dictionary<string, CloneDeploy_Agent.Contracts.AgentUpdateOffer> _releases = [];
     private readonly Dictionary<string, AgentReleaseReadiness> _readiness = [];
     private bool _busy;
     private string? _error;
+    private static string LinuxLabel(string architecture) => architecture == "arm64" ? "Linux ARM64" : "Linux x64";
     private static string Label(string architecture) => architecture switch { "mac" => UiText.Get(LocKeys.Ui.AgentInstallerTab.MacOSAppleSilicon), "arm64" => UiText.Get(LocKeys.Ui.AgentInstallerTab.WindowsARM64), _ => UiText.Get(LocKeys.Ui.AgentInstallerTab.WindowsX64) };
     private static string DownloadUrl(string architecture) => architecture == "mac" ? "api/ui/administration/agent/general/installer/macos/current" : $"api/ui/administration/agent/general/installer/current?architecture={architecture}";
 
@@ -51,6 +69,8 @@
 
     private async Task LoadAsync()
     {
+        foreach (var arch in LinuxArchitectures)
+            _readiness[$"linux-{arch}"] = await Releases.ReadLinuxReleaseAsync(arch, default);
         foreach (var architecture in Architectures)
         {
             var release = architecture == "mac" ? await MacReleases.MacReleaseCurrentAsync(default) : await Releases.WindowsReleaseCurrentAsync(default, architecture);
@@ -73,6 +93,12 @@
                 try { _releases[architecture] = architecture == "mac" ? await MacReleases.PublishMacReleaseAsync(user, default) : await Releases.PublishWindowsReleaseAsync(user, default, architecture); }
                 catch (InvalidDataException ex) { errors.Add($"{Label(architecture)}: {ex.Message}"); }
                 catch { errors.Add(UiText.Get(LocKeys.Ui.AgentInstallerTab.Text0CouldNotPrepareTheReleaseCheckTheBuilt, (Label(architecture)))); }
+            }
+            foreach (var arch in LinuxArchitectures)
+            {
+                try { await Releases.PublishLinuxReleaseAsync(user, arch, default); }
+                catch (InvalidDataException ex) { errors.Add($"Linux {arch}: {ex.Message}"); }
+                catch { errors.Add(UiText.Get(LocKeys.Ui.AgentInstallerTab.Text0CouldNotPrepareTheReleaseCheckTheBuilt, $"Linux {arch}")); }
             }
             try { await LoadAsync(); }
             catch { errors.Add(UiText.Get(LocKeys.Ui.AgentInstallerTab.CouldNotRefreshAgentReleaseStatusReloadThePage)); }

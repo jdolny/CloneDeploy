@@ -29,6 +29,8 @@ public sealed class AgentService(
     AgentImagingBootService imagingBoot,
     AgentReleaseService windowsRelease,
     MacAgentReleaseService macRelease,
+    LinuxAgentReleaseService linuxRelease,
+    IAuthorizationService authorization,
     AgentWakeService wake,
     RemoteAccessRules remoteAccess,
     RemoteDesktopService desktop,
@@ -112,6 +114,26 @@ public sealed class AgentService(
 
     public Task<AgentUpdateOffer> PublishWindowsReleaseAsync(ClaimsPrincipal user, CancellationToken ct, string architecture = "x64") =>
         windowsRelease.PublishAsync(user, ct, architecture);
+
+    public async Task<AgentReleaseReadiness> ReadLinuxReleaseAsync(string architecture, CancellationToken ct)
+    {
+        var current = await linuxRelease.CurrentAsync(architecture, ct);
+        try
+        {
+            var built = await linuxRelease.BuiltVersionAsync(architecture, ct);
+            return new(built is null ? "Unavailable" : current != null && Version.Parse(current.Version) >= Version.Parse(built)
+                ? "Ready" : "NeedsPreparation", built, current?.Version);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
+        { return new("Unavailable", PreparedVersion: current?.Version); }
+    }
+
+    public async Task PublishLinuxReleaseAsync(ClaimsPrincipal user, string architecture, CancellationToken ct)
+    {
+        if (!(await authorization.AuthorizeAsync(user, Constants.Permissions.AdminOnly)).Succeeded)
+            throw new UnauthorizedAccessException();
+        await linuxRelease.PrepareAsync(architecture, ct);
+    }
 
     public Task<AgentUpdateOffer?> MacReleaseCurrentAsync(CancellationToken ct) =>
         macRelease.CurrentAsync(ct);

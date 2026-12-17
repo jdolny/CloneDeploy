@@ -1,4 +1,4 @@
-function Get-AgentInputFingerprint([string]$Repo, [string]$SdkVersion, [ValidateSet('Windows', 'Mac')][string]$Platform = 'Windows') {
+function Get-AgentInputFingerprint([string]$Repo, [string]$SdkVersion, [ValidateSet('Windows', 'Mac', 'Linux')][string]$Platform = 'Windows') {
     # Keep generated output and local configuration out of the release identity.
     function Get-InputFiles([string]$Directory) {
         foreach ($item in Get-ChildItem -LiteralPath $Directory -Force) {
@@ -11,12 +11,14 @@ function Get-AgentInputFingerprint([string]$Repo, [string]$SdkVersion, [Validate
     }
     $files = @(
         $directories = if ($Platform -eq 'Mac') { @('CloneDeploy-Agent.MacOS', 'CloneDeploy-Agent.Core', 'CloneDeploy-Agent.Contracts') }
+            elseif ($Platform -eq 'Linux') { @('CloneDeploy-Agent.Linux', 'CloneDeploy-Agent.Core', 'CloneDeploy-Agent.Contracts') }
             else { @('CloneDeploy-Agent.Win', 'CloneDeploy-Agent.Core', 'CloneDeploy-Agent.Contracts') }
         foreach ($directory in $directories) {
             Get-InputFiles (Join-Path $Repo $directory)
         }
         # Both Portal applications compile the shared localized UI resources.
-        Get-InputFiles (Join-Path $Repo 'CloneDeploy-Agent.Localization')
+        if ($Platform -eq 'Linux') { Get-Item -LiteralPath (Join-Path $Repo 'Build/Build-LinuxAgent.ps1') }
+        else { Get-InputFiles (Join-Path $Repo 'CloneDeploy-Agent.Localization') }
         if ($Platform -eq 'Mac') {
             # Follow the source links actually compiled into the Mac project, not the whole Windows service.
             [xml]$macProject = Get-Content -LiteralPath (Join-Path $Repo 'CloneDeploy-Agent.MacOS/CloneDeploy-Agent.MacOS.csproj') -Raw
@@ -48,7 +50,7 @@ function Get-AgentInputFingerprint([string]$Repo, [string]$SdkVersion, [Validate
                 if ($relative -eq 'CloneDeploy-Agent.Win/AgentVersion.props') {
                     $content = $content -replace '<AgentReleaseNumber>\d+</AgentReleaseNumber>', '<AgentReleaseNumber>AUTO</AgentReleaseNumber>'
                 }
-                if ($relative -in @('CloneDeploy-Agent.MacOS/AgentVersion.props', 'Directory.Build.props')) {
+                if ($relative -in @('CloneDeploy-Agent.MacOS/AgentVersion.props', 'CloneDeploy-Agent.Linux/AgentVersion.props', 'Directory.Build.props')) {
                     $content = $content -replace '<Version>[^<]+</Version>', '<Version>AUTO</Version>'
                 }
                 $bytes = [Text.Encoding]::UTF8.GetBytes($content)

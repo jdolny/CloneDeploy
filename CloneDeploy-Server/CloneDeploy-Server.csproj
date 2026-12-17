@@ -66,6 +66,8 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Compile Include="../CloneDeploy-Agent.Linux/Updates/LinuxRelease.cs" Link="Backend/Services/Agents/Installation/LinuxRelease.cs" />
+      <Content Condition="'$(SkipLinuxAgentUpdates)' != 'true'" Include="../artifacts/linux-agent/signed/CloneDeploy-Agent-Linux-*.run;../artifacts/linux-agent/signed/CloneDeploy-Agent-Linux-*.run.sig" Link="Packaging/Agent/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <Content Include="../artifacts/mac-agent/CloneDeploy-Agent-macOS-arm64.pkg.json" Condition="Exists('../artifacts/mac-agent/CloneDeploy-Agent-macOS-arm64.pkg.json')" Link="Packaging/Agent/CloneDeploy-Agent-macOS-arm64.pkg.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <Content Include="../artifacts/mac-agent/CloneDeploy-Agent-macOS-arm64.pkg" Condition="Exists('../artifacts/mac-agent/CloneDeploy-Agent-macOS-arm64.pkg')" Link="Packaging/Agent/CloneDeploy-Agent-macOS-arm64.pkg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <Content Include="../artifacts/agent-installer/CloneDeploy-Agent-x64.msi" Condition="Exists('../artifacts/agent-installer/CloneDeploy-Agent-x64.msi')" Link="Packaging/Agent/CloneDeploy-Agent-x64.msi" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

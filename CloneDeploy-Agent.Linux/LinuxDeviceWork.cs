@@ -12,6 +12,8 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
             && value is >= 0 and <= 10080 ? value : 360;
 
     private LinuxPolicyRunner? policies;
+    internal IUnixScriptRunner Scripts { get; init; } = new UnixScriptRunner(options.StateDirectory);
+    internal bool UpdateStarted { get; private set; }
     internal LinuxUpdateRunner Updates { get; init; } = new(LinuxUpdateRunner.Detect(), LinuxTools.PackageAsync);
 
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -23,7 +25,7 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         if (request.RequestId == Guid.Empty || request.DeviceGuid != identity.State.DeviceGuid ||
             request.ExpiresAtUtc <= now || request.ExpiresAtUtc > now.AddMinutes(10))
             return new(request.RequestId, false, "Invalid or expired inventory request.");
-        if (!await gate.WaitAsync(0, ct)) return new(request.RequestId, false, "Device work already in progress.");
+        if (UpdateStarted || !await gate.WaitAsync(0, ct)) return new(request.RequestId, false, "Device work already in progress.");
         try
         {
             if (completed.TryGetValue(request.RequestId, out var receipt)) return receipt;
@@ -39,10 +41,10 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         finally { gate.Release(); }
     }
 
-    public async Task RunAsync(bool inventoryOnly, CancellationToken ct, string? preparedVersion = null)
+    public async Task RunAsync(bool inventoryOnly, CancellationToken ct, string? preparedVersion = null, LinuxRelease? offer = null)
     {
         await gate.WaitAsync(ct);
-        try { await RunCoreAsync(inventoryOnly, ct, preparedVersion); }
+        try { await RunCoreAsync(inventoryOnly, ct, preparedVersion, offer); }
         finally { gate.Release(); }
     }
 
@@ -81,7 +83,7 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         }
     }
 
-    private async Task RunCoreAsync(bool inventoryOnly, CancellationToken ct, string? preparedVersion = null)
+    private async Task RunCoreAsync(bool inventoryOnly, CancellationToken ct, string? preparedVersion = null, LinuxRelease? offer = null)
     {
         var device = identity.State.DeviceGuid ?? throw new InvalidOperationException("Missing device identity.");
         using var certificate = identity.GetClientCertificate() ?? throw new InvalidOperationException("Missing certificate.");
@@ -94,11 +96,13 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
             MaxResponseContentBufferSize = ServerSignatures.MaximumControlBytes
         };
 
-        async Task SubmitAsync(HttpClient http, CancellationToken token)
+        async Task SubmitAsync(HttpClient http, CancellationToken token,
+            Func<AgentInventory, CancellationToken, Task>? collectCustom = null)
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromMinutes(3));
             var snapshot = await collect(deadline.Token);
+            if (collectCustom != null) await collectCustom(snapshot, token);
             // Bound the optional scan independently so a slow repository cannot cancel the upload.
             await CollectUpdatesAsync(snapshot, token);
             using var upload = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -124,10 +128,15 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         { Console.Error.WriteLine($"Inventory failed ({ex.GetType().Name}). Retrying on next check-in."); }
         if (!LinuxEnrollmentClient.CanRunPolicies(LinuxEnrollmentClient.InstalledVersion, preparedVersion))
         {
+            if (offer != null && preparedVersion != null)
+            {
+                UpdateStarted = await new LinuxAgentUpdater(store).TryInstallAsync(client, offer, preparedVersion, ct);
+                if (UpdateStarted) return;
+            }
             Console.Error.WriteLine($"Policies paused. Installed Linux agent {LinuxEnrollmentClient.InstalledVersion} is older than the prepared release or the release version is invalid.");
             return;
         }
-        policies ??= new LinuxPolicyRunner(options, SubmitAsync) { Updates = Updates };
+        policies ??= new LinuxPolicyRunner(options, Scripts, SubmitAsync) { Updates = Updates };
         await policies.RunAsync(client, device, ct);
     }
 }

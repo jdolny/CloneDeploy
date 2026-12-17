@@ -6,11 +6,13 @@ Store a script used for execution, a condition, or custom inventory. A script ha
 
 **Script type**
 
-Choose Windows PowerShell, PowerShell 7, or Batch for Windows; Bash or Zsh for macOS. PowerShell 7 requires PowerShell 7 to be installed on that device.
+Choose Windows PowerShell, PowerShell 7, or Batch for Windows. Choose Bash or Zsh for macOS and Linux. The selected interpreter must be installed on the device.
 
 **Purpose**
 
-Choose ordinary execution, condition or inventory. Conditions influence whether work proceeds; inventory scripts contribute data only when assigned to inventory collection.
+Choose ordinary execution, condition or inventory. Conditions determine whether work proceeds.
+
+For custom inventory, assign the script to a device policy with **Collect inventory** enabled. The agent records the last nonempty line of standard output at the configured inventory times. On Linux, a Bash script containing `uname -r` records the kernel release. Find the result under **Device → Inventory → Custom Inventory**. A failed condition, unsuccessful exit, blank output or output of 4,000 characters or more preserves the previous value.
 
 **Script contents**
 
@@ -18,7 +20,7 @@ Edit the script body in the code editor; save the action configuration to retain
 
 **Working directory / Arguments**
 
-Controls the script’s starting directory and supplied parameters on the device.
+Controls the scriptâ€™s starting directory and supplied parameters on the device.
 
 **Timeout / Success exit codes**
 

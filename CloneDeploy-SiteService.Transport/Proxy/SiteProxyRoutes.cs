@@ -54,6 +54,7 @@ public static class SiteProxyRoutes
         GET /api/agent/v1/imaging-boot/{id:guid}
         GET /api/agent/v1/imaging-boot/{id:guid}/files/{name}
         GET /api/agent/v1/live
+        GET /api/agent/v1/linux-updates/{architecture}/{hash}
         GET /api/agent/v1/mac-updates/{hash}
         GET /api/agent/v1/policies
         GET /api/agent/v1/policies/runs/{runId:guid}/credentials/{credentialId:int}

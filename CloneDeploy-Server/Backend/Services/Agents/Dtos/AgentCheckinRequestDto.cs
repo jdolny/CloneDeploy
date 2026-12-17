@@ -8,6 +8,7 @@ public sealed record AgentCheckinRequestDto([Required, StringLength(64)] string 
 {
     [StringLength(128)] public string? ComputerName { get; init; }
     public bool SupportsCertificateRenewal { get; init; }
+    public bool SupportsLinuxPackageUpdates { get; init; }
     public bool SupportsMacPackageUpdates { get; init; }
     [StringLength(16384)] public string? CertificateRenewalCsr { get; init; }
     [Required, RegularExpression("^(Windows|macOS|Linux)$")] public string Platform { get; init; } = AgentPlatform.Windows;

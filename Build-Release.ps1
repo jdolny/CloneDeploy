@@ -9,6 +9,7 @@ param(
     [string]$SignTool = 'C:\Microsoft Trusted Signing\Microsoft.Windows.SDK.BuildTools\bin\10.0.22621.0\x64\signtool.exe',
     [string]$SigningDll = 'C:\Microsoft Trusted Signing\Microsoft.Trusted.Signing.Client\bin\x64\Azure.CodeSigning.Dlib.dll',
     [string]$SigningProfile = 'C:\Microsoft Trusted Signing\profile.json',
+    [switch]$InteractiveLinuxSigning,
     [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
@@ -57,6 +58,14 @@ try {
     if (!$state.MacAgentFingerprint) { Write-Host 'No previous Mac fingerprint: selecting a new Mac release to establish the baseline.' }
     Write-Host "Server version: $($plan.ServerVersion); agent version: $($plan.AgentVersion); agent inputs changed: $($plan.AgentChanged)"
     if (!$state.AgentFingerprint) { Write-Host 'No previous agent fingerprint: selecting a new release to establish the baseline.' }
+    $linuxVersionFile = Join-Path $PSScriptRoot 'CloneDeploy-Agent.Linux/AgentVersion.props'
+    $linuxFingerprint = Get-AgentInputFingerprint $PSScriptRoot "$sdk" -Platform Linux
+    $linuxVersion = [version][string]([xml](Get-Content -LiteralPath $linuxVersionFile -Raw)).Project.PropertyGroup.Version
+    if ($state.LinuxAgentFingerprint -and $state.LinuxAgentFingerprint -ne $linuxFingerprint -and $linuxVersion -le [version]$state.LinuxAgentVersion) {
+        $previous = [version]$state.LinuxAgentVersion
+        $linuxVersion = [version]::new($previous.Major, $previous.Minor, ($previous.Build + 1), 0)
+    }
+    Write-Host "Linux agent version: $linuxVersion"
     if ($Preview) { return }
     $signing = @{ SignTool = $SignTool; SigningDll = $SigningDll; SigningProfile = $SigningProfile }
     if (!$SkipSigning) {
@@ -69,6 +78,7 @@ try {
     # Save the initial baseline before any installer overwrites its old release manifest.
     # Failed builds then retry the same versions, even if the server installer completed.
     if (!(Test-Path -LiteralPath $statePath)) { Save-ReleaseState $statePath $state }
+    & (Join-Path $PSScriptRoot 'Build/Build-LinuxAgent.ps1') -Version $linuxVersion -Interactive:$InteractiveLinuxSigning -SkipSigning:$SkipSigning -SigningDll $SigningDll -SigningProfile $SigningProfile
     $agent = @{ Version = [string]$plan.AgentVersion; NoUpdateVersionFile = $true; SkipSigning = $SkipSigning; SignTool = $SignTool; SigningDll = $SigningDll; SigningProfile = $SigningProfile }
     & (Join-Path $PSScriptRoot 'CloneDeploy-Agent.Win/Packaging/Build-AgentInstaller.ps1') @agent
     & (Join-Path $PSScriptRoot 'CloneDeploy-Agent.Win/Packaging/Build-AgentInstaller.ps1') @agent -Architecture arm64
@@ -106,7 +116,10 @@ try {
     }
     # All builds and checks use generic names. Rename distributables only after they pass.
     & (Join-Path $PSScriptRoot 'Build/Rename-ReleasePackages.ps1') -Version $plan.ServerVersion
-    Save-ReleaseState $statePath ([ordered]@{ ServerVersion = $plan.ServerVersion; AgentVersion = $plan.AgentVersion; AgentFingerprint = $fingerprint; MacAgentVersion = $macPlan.MacAgentVersion; MacAgentFingerprint = $macFingerprint })
+    if ((Get-AgentInputFingerprint $PSScriptRoot "$sdk" -Platform Linux) -ne $linuxFingerprint) {
+        throw 'Linux agent inputs changed during the build.'
+    }
+    Save-ReleaseState $statePath ([ordered]@{ LinuxAgentVersion = "$linuxVersion"; LinuxAgentFingerprint = $linuxFingerprint; ServerVersion = $plan.ServerVersion; AgentVersion = $plan.AgentVersion; AgentFingerprint = $fingerprint; MacAgentVersion = $macPlan.MacAgentVersion; MacAgentFingerprint = $macFingerprint })
     $content = [IO.File]::ReadAllText($versionFile) -replace '<AgentReleaseNumber>\d+</AgentReleaseNumber>', "<AgentReleaseNumber>$($plan.AgentVersion)</AgentReleaseNumber>"
     [IO.File]::WriteAllText($versionFile, $content)
     $productVersionFile = Join-Path $PSScriptRoot 'Directory.Build.props'
@@ -117,9 +130,11 @@ try {
     $macContent = [IO.File]::ReadAllText($macVersionFile) -replace '<Version>[^<]+</Version>', "<Version>2.0.$($macPlan.MacAgentVersion).0</Version>"
     [IO.File]::WriteAllText($macVersionFile, $macContent)
     Save-ReleaseState (Join-Path $PSScriptRoot 'artifacts/mac-agent/release.json') ([ordered]@{ Version = "2.0.$($macPlan.MacAgentVersion).0" })
-    Write-Host 'Release complete. Commit Release-VersionState.json, Directory.Build.props and both agent version files with the release.'
+    $linuxContent = [IO.File]::ReadAllText($linuxVersionFile) -replace '<Version>[^<]+</Version>', "<Version>$linuxVersion</Version>"
+    [IO.File]::WriteAllText($linuxVersionFile, $linuxContent)
+    Write-Host 'Release complete. Commit Release-VersionState.json, Directory.Build.props and all agent version files with the release.'
     if ($SkipSigning) { Write-Host 'Signing skipped. Packages are for development testing.' }
-    else { Write-Host 'Windows products are signed and verified. The Mac package is signed, notarized and stapled.' }
+    else { Write-Host 'Windows products and Linux agents are signed and verified. The Mac package is signed, notarized and stapled.' }
 } finally {
     if ($buildLock) { $buildLock.Dispose() }
 }

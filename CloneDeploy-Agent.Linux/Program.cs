@@ -3,6 +3,15 @@ using CloneDeploy_Agent;
 using CloneDeploy_Agent.Linux;
 
 const string directory = "/var/lib/clonedeploy";
+if (args is ["--verify-installer" or "--verify-upgrade", var installer])
+{
+    try
+    {
+        await LinuxAgentUpdater.VerifyInstallerAsync(installer, args[0] == "--verify-upgrade", default);
+        return 0;
+    }
+    catch (Exception ex) { Report(ex); return 1; }
+}
 if (!OperatingSystem.IsLinux() || geteuid() != 0)
 {
     Console.Error.WriteLine("Run the CloneDeploy Linux agent as root on Linux.");
@@ -59,7 +68,12 @@ try
             if (result.Status == "CheckedIn")
             {
                 live.Start();
-                try { await work.RunAsync(inventoryOnly: false, stop.Token, result.LinuxReleaseVersion); }
+                try
+                {
+                    await work.RunAsync(inventoryOnly: false, stop.Token, result.LinuxReleaseVersion, client.Update);
+                    // Allow the transient installer to stop us. Resume polling if it failed before the stop.
+                    if (work.UpdateStarted) delay = TimeSpan.FromMinutes(2);
+                }
                 catch (Exception ex) when (!stop.IsCancellationRequested) { Report(ex); }
             }
         }

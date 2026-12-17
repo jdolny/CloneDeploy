@@ -27,15 +27,18 @@ public sealed class AgentReleaseStartup(IServiceScopeFactory scopes, IHostApplic
             var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             using var registration = lifetime.ApplicationStarted.Register(() => started.TrySetResult());
             await started.Task.WaitAsync(stoppingToken);
-            foreach (var architecture in new[] { "x64", "arm64", "mac" })
+            foreach (var architecture in new[] { "x64", "arm64", "mac", "linux-x64", "linux-arm64" })
             {
                 stoppingToken.ThrowIfCancellationRequested();
                 try
                 {
                     await using var scope = scopes.CreateAsyncScope();
-                    var prepared = architecture == "mac"
-                        ? await scope.ServiceProvider.GetRequiredService<MacAgentReleaseService>().PrepareAtStartupAsync(stoppingToken)
-                        : await scope.ServiceProvider.GetRequiredService<AgentReleaseService>().PrepareAtStartupAsync(architecture, stoppingToken);
+                    var prepared = architecture switch
+                    {
+                        "linux-x64" or "linux-arm64" => await scope.ServiceProvider.GetRequiredService<LinuxAgentReleaseService>().PrepareAsync(architecture[6..], stoppingToken),
+                        "mac" => await scope.ServiceProvider.GetRequiredService<MacAgentReleaseService>().PrepareAtStartupAsync(stoppingToken),
+                        _ => await scope.ServiceProvider.GetRequiredService<AgentReleaseService>().PrepareAtStartupAsync(architecture, stoppingToken)
+                    };
                     logger.LogInformation("Agent release startup preparation for {Architecture}: {Result}", architecture, prepared ? "prepared successfully" : "already current or newer; skipped");
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { throw; }

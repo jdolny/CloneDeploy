@@ -30,7 +30,7 @@
                     <MudText Typo="Typo.h6" Class="connection-device-name">@Device.Name</MudText>
                     <MudText Typo="Typo.caption" Class="connection-device-meta">@(Device.LastKnownIp ?? Loc[LocKeys.Device.IPAddressUnavailable].Value)</MudText>
                     <MudText Typo="Typo.caption" Class="connection-device-meta">@Loc[LocKeys.Device.LastCheckin, Device.LastCheckinAtUtc?.ToLocalTime().ToString("g") ?? Loc[LocKeys.Device.Never].Value]</MudText>
-                    @if (_open && _canView)
+                    @if (_open && _canView && !IsLinux)
                     {
                         <AgentSystemStatusPanel DeviceId="Device.Id" @key="Device.Id" />
                     }
@@ -57,7 +57,7 @@
                                     </MudMenuItem>
                                 }
                                 @if (_canActions) { <MudMenuItem Icon="@Icons.Material.Filled.PlaylistPlay" OnClick="OnDeployActionsClicked">@Loc[LocKeys.Ui.DeviceConnectionPanel.DeployActionsNow]</MudMenuItem> }
-                                @if (_canImage && !IsMac) { <MudMenuItem Icon="@Icons.Material.Filled.InstallDesktop" OnClick="OnDeployThroughAgentClicked">@Loc[LocKeys.Ui.DeviceConnectionPanel.DeployImageThroughAgent]</MudMenuItem> }
+                                @if (_canImage) { <MudMenuItem Icon="@Icons.Material.Filled.InstallDesktop" OnClick="OnDeployThroughAgentClicked">@Loc[LocKeys.Ui.DeviceConnectionPanel.DeployImageThroughAgent]</MudMenuItem> }
                                 @if (_canPower) { <MudDivider /><SectionOutlet SectionId="_powerActionsSection" /> }
                             </MudMenu>
                         }
@@ -107,91 +107,94 @@
             </section>
         }
 
-        <div class="connection-workspace">
-            <MudTabs @bind-ActivePanelIndex="_activeTab" Elevation="0" KeepPanelsAlive="true" MinimumTabWidth="110px" Class="device-subtabs"
-                     TabPanelsClass="connection-tab-content" AlwaysShowScrollButtons="false">
-                <MudTabPanel Text="@Loc[LocKeys.Ui.DeviceConnectionPanel.AgentLog]" Icon="@Icons.Material.Filled.Article">
-                    <TabHelp Href="ui/devices/device-connect-client-log.html" Title="@Loc[LocKeys.Ui.DeviceConnectionPanel.AgentLog]" />
-                    @if (_canView)
-                    {
-                            @if (_open && _activeTab == 0)
-                            {
-                                <AgentLogTab DeviceId="Device.Id" @key="Device.Id"/>
-                            }
-
-                    }
-                    else
-                    {
-                            <MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.DeviceViewingPermissionIsRequiredToViewAgentLogs]</MudText>
-
-                    }
-                </MudTabPanel>
-                <MudTabPanel Text="@Loc[LocKeys.Device.Terminal]" Icon="@Icons.Material.Filled.Terminal">
-                    <TabHelp Href="ui/devices/device-connect-terminal.html" Title="@Loc[LocKeys.Device.Terminal]" />
-                    @if (_canTerminal)
-                    {
-                        @if (_open && _activeTab == 1)
+        @if (!IsLinux)
+        {
+            <div class="connection-workspace">
+                <MudTabs @bind-ActivePanelIndex="_activeTab" Elevation="0" KeepPanelsAlive="true" MinimumTabWidth="110px" Class="device-subtabs"
+                         TabPanelsClass="connection-tab-content" AlwaysShowScrollButtons="false">
+                    <MudTabPanel Text="@Loc[LocKeys.Ui.DeviceConnectionPanel.AgentLog]" Icon="@Icons.Material.Filled.Article">
+                        <TabHelp Href="ui/devices/device-connect-client-log.html" Title="@Loc[LocKeys.Ui.DeviceConnectionPanel.AgentLog]" />
+                        @if (_canView)
                         {
-                            <RemoteTerminalTab DeviceId="Device.Id" IsMac="IsMac" @key="Device.Id" />
+                                @if (_open && _activeTab == 0)
+                                {
+                                    <AgentLogTab DeviceId="Device.Id" @key="Device.Id"/>
+                                }
+
                         }
-                    }
-                    else
-                    {
-                        <MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredToUseTheTerminal]</MudText>
-                    }
-                </MudTabPanel>
-                @if (!IsMac)
-                {
-                <MudTabPanel Text="@Loc[LocKeys.Device.Services]" Icon="@Icons.Material.Filled.MiscellaneousServices">
-                    <TabHelp Href="ui/devices/device-connect-services.html" Title="@Loc[LocKeys.Device.Services]" />
-                    @if (_canServices)
-                    {
-                            @if (_open && _activeTab == 2)
+                        else
+                        {
+                                <MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.DeviceViewingPermissionIsRequiredToViewAgentLogs]</MudText>
+
+                        }
+                    </MudTabPanel>
+                    <MudTabPanel Text="@Loc[LocKeys.Device.Terminal]" Icon="@Icons.Material.Filled.Terminal">
+                        <TabHelp Href="ui/devices/device-connect-terminal.html" Title="@Loc[LocKeys.Device.Terminal]" />
+                        @if (_canTerminal)
+                        {
+                            @if (_open && _activeTab == 1)
                             {
-                                <AgentDeviceToolsTab DeviceId="Device.Id" @key="Device.Id"/>
+                                <RemoteTerminalTab DeviceId="Device.Id" IsMac="IsMac" @key="Device.Id" />
                             }
-
-                    }
-                    else
-                    {<MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredToManageServices]</MudText>
-                    }
-                </MudTabPanel>
-                <MudTabPanel Text="@Loc[LocKeys.Device.Processes]" Icon="@Icons.Material.Filled.Memory">
-                    <TabHelp Href="ui/devices/device-connect-processes.html" Title="@Loc[LocKeys.Device.Processes]" />
-                    @if (_canProcesses)
+                        }
+                        else
+                        {
+                            <MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredToUseTheTerminal]</MudText>
+                        }
+                    </MudTabPanel>
+                    @if (!IsMac)
                     {
-                            @if (_open && _activeTab == 3)
-                            {
-                                <AgentDeviceToolsTab DeviceId="Device.Id" Processes="true" @key="Device.Id"/>
-                            }
+                    <MudTabPanel Text="@Loc[LocKeys.Device.Services]" Icon="@Icons.Material.Filled.MiscellaneousServices">
+                        <TabHelp Href="ui/devices/device-connect-services.html" Title="@Loc[LocKeys.Device.Services]" />
+                        @if (_canServices)
+                        {
+                                @if (_open && _activeTab == 2)
+                                {
+                                    <AgentDeviceToolsTab DeviceId="Device.Id" @key="Device.Id"/>
+                                }
 
-                    }
-                    else
-                    {<MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredToManageProcesses]</MudText>
-                    }
-                </MudTabPanel>
-                }
-                <MudTabPanel Text="@Loc[LocKeys.Ui.DeviceConnectionPanel.RemoteViewing]" Icon="@Icons.Material.Filled.DesktopWindows">
-                    <TabHelp Href="ui/devices/device-connect-remote-viewing.html" Title="@Loc[LocKeys.Ui.DeviceConnectionPanel.RemoteViewing]" />
-                    @if (_canRemote)
-                    {
-                            @if (_open && _activeTab == (IsMac ? 2 : 4))
-                            {
-                                <RemoteDesktopTab DeviceId="Device.Id" IsMac="IsMac" @key="Device.Id"/>
-                            }
+                        }
+                        else
+                        {<MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredToManageServices]</MudText>
+                        }
+                    </MudTabPanel>
+                    <MudTabPanel Text="@Loc[LocKeys.Device.Processes]" Icon="@Icons.Material.Filled.Memory">
+                        <TabHelp Href="ui/devices/device-connect-processes.html" Title="@Loc[LocKeys.Device.Processes]" />
+                        @if (_canProcesses)
+                        {
+                                @if (_open && _activeTab == 3)
+                                {
+                                    <AgentDeviceToolsTab DeviceId="Device.Id" Processes="true" @key="Device.Id"/>
+                                }
 
+                        }
+                        else
+                        {<MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredToManageProcesses]</MudText>
+                        }
+                    </MudTabPanel>
                     }
-                    else
-                    {<MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredForRemoteViewing]</MudText>
-                    }
-                </MudTabPanel>
-            </MudTabs>
-        </div>
+                    <MudTabPanel Text="@Loc[LocKeys.Ui.DeviceConnectionPanel.RemoteViewing]" Icon="@Icons.Material.Filled.DesktopWindows">
+                        <TabHelp Href="ui/devices/device-connect-remote-viewing.html" Title="@Loc[LocKeys.Ui.DeviceConnectionPanel.RemoteViewing]" />
+                        @if (_canRemote)
+                        {
+                                @if (_open && _activeTab == (IsMac ? 2 : 4))
+                                {
+                                    <RemoteDesktopTab DeviceId="Device.Id" IsMac="IsMac" @key="Device.Id"/>
+                                }
 
+                        }
+                        else
+                        {<MudText>@Loc[LocKeys.Ui.DeviceConnectionPanel.PermissionIsRequiredForRemoteViewing]</MudText>
+                        }
+                    </MudTabPanel>
+                </MudTabs>
+            </div>
+        }
     </div>
 </MudDrawer>
 
 @code {
+    private bool IsLinux => Device.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.Linux;
     private bool IsMac => Device.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.MacOS;
     private bool _disposed;
     public void Dispose() => _disposed = true;
@@ -288,9 +291,9 @@
         _canServices = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceServices)).Succeeded;
         _canProcesses = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceProcesses)).Succeeded;
         _canRemote = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceRemoteView)).Succeeded;
-        _canActions = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceDeployActions)).Succeeded;
-        _canImage = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceDeployImageThroughAgent)).Succeeded;
-        _canPower = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceReboot)).Succeeded || (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceShutdown)).Succeeded;
+        _canActions = !IsLinux && (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceDeployActions)).Succeeded;
+        _canImage = !IsLinux && !IsMac && (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceDeployImageThroughAgent)).Succeeded;
+        _canPower = !IsLinux && ((await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceReboot)).Succeeded || (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceShutdown)).Succeeded);
         _canCheckIn = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceCheckIn)).Succeeded;
         _canInventory = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceInventory)).Succeeded;
     }

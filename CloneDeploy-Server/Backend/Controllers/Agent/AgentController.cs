@@ -36,6 +36,14 @@ public sealed class AgentController(AgentEnrollmentService enrollment, AgentChec
         return Ok(await BrandingSettings.ReadAsync(db, ct));
     }
 
+    [HttpGet("linux-updates/{architecture}/{hash}"), Authorize(Policy = AgentCertificateAuthentication.PolicyName)]
+    public async Task<IActionResult> LinuxUpdate(string architecture, string hash, [FromServices] LinuxAgentReleaseService releases, CancellationToken ct)
+    {
+        if (!Request.IsHttps || architecture is not ("x64" or "arm64") || hash.Length != Sha256HexLength || !hash.All(Uri.IsHexDigit)) return BadRequest();
+        var file = await releases.OpenAsync(architecture, hash, ct);
+        return file is null ? NotFound() : File(file, "application/octet-stream");
+    }
+
     [HttpGet("mac-updates/{hash}"), Authorize(Policy = AgentCertificateAuthentication.PolicyName)]
     public async Task<IActionResult> MacUpdate(string hash, [FromServices] MacAgentReleaseService releases, CancellationToken ct)
     {
@@ -96,7 +104,7 @@ public sealed class AgentController(AgentEnrollmentService enrollment, AgentChec
     [RequestSizeLimit(CheckInRequestBytes)]
     public async Task<ActionResult<AgentCheckinResponseDto>> CheckIn(AgentCheckinRequestDto request, CancellationToken ct,
         [FromServices] AgentReleaseService releases, [FromServices] CloneDeploy_Server.Backend.Data.ICloneDeployDbFactory factory,
-        [FromServices] MacAgentReleaseService macReleases)
+        [FromServices] MacAgentReleaseService macReleases, [FromServices] LinuxAgentReleaseService linuxReleases)
     {
         if (!Request.IsHttps) return Problem(statusCode: StatusCodes.Status400BadRequest, detail: "HTTPS is required.");
         var deviceId = int.Parse(User.FindFirstValue(AgentCertificateAuthentication.DeviceIdClaim)!);
@@ -119,7 +127,13 @@ public sealed class AgentController(AgentEnrollmentService enrollment, AgentChec
             }
             await using var db = await factory.CreateContextAsync();
             var branding = await BrandingSettings.ReadAsync(db, ct);
-            return Ok(result.Data! with { CertificateRenewal = renewal, Update = request.Platform == AgentPlatform.Windows ? await releases.CurrentAsync(ct, request.Architecture) : null, MacUpdate = request.Platform == AgentPlatform.MacOS && request.SupportsMacPackageUpdates ? await macReleases.CurrentAsync(ct) : null, Platform = request.Platform, BrandingVersion = branding.Version, Features = await AgentFeatureSettings.FeaturesAsync(db, ct) });
+            var linux = request.Platform == AgentPlatform.Linux && request.SupportsLinuxPackageUpdates
+                ? await linuxReleases.CurrentAsync(request.Architecture, ct) : null;
+            return Ok(result.Data! with {
+                LinuxReleaseVersion = linux?.Version,
+                LinuxUpdate = linux != null && Version.TryParse(request.ClientVersion, out var installed) &&
+                    installed < Version.Parse(linux.Version) ? linux : null,
+                CertificateRenewal = renewal, Update = request.Platform == AgentPlatform.Windows ? await releases.CurrentAsync(ct, request.Architecture) : null, MacUpdate = request.Platform == AgentPlatform.MacOS && request.SupportsMacPackageUpdates ? await macReleases.CurrentAsync(ct) : null, Platform = request.Platform, BrandingVersion = branding.Version, Features = await AgentFeatureSettings.FeaturesAsync(db, ct) });
         }
         var status = result.Error.Code switch
         {

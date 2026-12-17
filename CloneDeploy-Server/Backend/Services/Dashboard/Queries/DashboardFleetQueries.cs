@@ -26,6 +26,7 @@ internal static class DashboardFleetQueries
     }
     private static IQueryable<Device> Updates(IQueryable<Device> devices, string bucket, DateTime asOf)
     {
+        devices = devices.Where(d => d.AgentPlatform == AgentPlatform.Windows);
         var cutoff = asOf.AddDays(-7);
         return bucket switch
         {
@@ -40,37 +41,80 @@ internal static class DashboardFleetQueries
             _ => throw new ArgumentException("Invalid update bucket.")
         };
     }
-    internal static async Task<DashboardFleetDto> ReadAsync(CloneDeployDbContext db, DateTime asOf, string? preparedVersion, string? macVersion)
+    // Use the same platform/architecture selection for the card and its filtered device list.
+    // Before first inventory the Linux target is known only if both builds match.
+    private sealed class FleetMember
+    {
+        public required Device Device { get; init; }
+        public required string Platform { get; init; }
+    }
+
+    private static IQueryable<FleetMember> Members(IQueryable<Device> devices) => devices.Select(d => new FleetMember
+    {
+        Device = d,
+        Platform = d.AgentPlatform != AgentPlatform.Linux ? d.AgentPlatform :
+            d.Os != null && d.Os.NativeArchitecture == "arm64" ? "linux-arm64" :
+            d.Os != null && d.Os.NativeArchitecture == "x64" ? "linux-x64" : AgentPlatform.Linux
+    });
+
+    private sealed record Targets(Version? Windows, Version? Mac, Version? Linux, Version? Arm64)
+    {
+        public Version? For(string platform) => platform switch
+        {
+            AgentPlatform.Windows => Windows,
+            AgentPlatform.MacOS => Mac,
+            "linux-x64" => Linux,
+            "linux-arm64" => Arm64,
+            AgentPlatform.Linux when Linux == Arm64 => Linux,
+            _ => null
+        };
+    }
+
+    internal static async Task<DashboardFleetDto> ReadAsync(CloneDeployDbContext db, DateTime asOf, string? preparedVersion,
+        string? macVersion, string? linuxVersion = null, string? linuxArm64Version = null)
     {
         var devices = Managed(db);
         var updates = new List<DashboardFleetCount>();
         foreach (var bucket in UpdateBuckets) updates.Add(new(bucket, await Updates(devices, bucket, asOf).CountAsync()));
-        var versions = await devices.GroupBy(d => new { d.AgentPlatform, d.ClientVersion }).Select(g => new { Platform = g.Key.AgentPlatform, Version = g.Key.ClientVersion, Count = g.Count() }).ToListAsync();
-        var target = VersionOf(preparedVersion);
-        var macTarget = VersionOf(macVersion);
+        var versions = await Members(devices).GroupBy(d => new { d.Platform, d.Device.ClientVersion })
+            .Select(g => new { g.Key.Platform, g.Key.ClientVersion, Count = g.Count() }).ToListAsync();
+        var targets = new Targets(VersionOf(preparedVersion), VersionOf(macVersion), VersionOf(linuxVersion), VersionOf(linuxArm64Version));
         var agents = AgentBuckets.Select(bucket => new DashboardFleetCount(bucket,
-            versions.Where(v => AgentBucket(v.Version, v.Platform == AgentPlatform.Windows ? target : v.Platform == AgentPlatform.MacOS ? macTarget : null) == bucket).Sum(v => v.Count))).ToList();
-        return new(versions.Sum(v => v.Count), target?.ToString(), updates, agents) { MacPreparedVersion = macTarget?.ToString() };
+            versions.Where(v => AgentBucket(v.ClientVersion, targets.For(v.Platform)) == bucket).Sum(v => v.Count))).ToList();
+        return new(versions.Sum(v => v.Count), targets.Windows?.ToString(), updates, agents)
+        {
+            WindowsDevices = versions.Where(v => v.Platform == AgentPlatform.Windows).Sum(v => v.Count),
+            MacPreparedVersion = targets.Mac?.ToString(),
+            LinuxPreparedVersion = targets.Linux?.ToString(),
+            LinuxArm64PreparedVersion = targets.Arm64?.ToString()
+        };
     }
-    internal static async Task<List<DashboardFleetDeviceDto>> DevicesAsync(CloneDeployDbContext db, string bucket, DateTime asOf, string? targetVersion, string? macVersion)
+
+    internal static async Task<List<DashboardFleetDeviceDto>> DevicesAsync(CloneDeployDbContext db, string bucket, DateTime asOf,
+        string? targetVersion, string? macVersion, string? linuxVersion = null, string? linuxArm64Version = null)
     {
         var devices = Managed(db);
         if (UpdateBuckets.Contains(bucket)) devices = Updates(devices, bucket, asOf);
         else
         {
-            var target = VersionOf(targetVersion);
-            var macTarget = VersionOf(macVersion);
-            var reported = await devices.Select(d => new { d.AgentPlatform, d.ClientVersion }).Distinct().ToListAsync();
-            var windows = reported.Where(v => v.AgentPlatform == AgentPlatform.Windows && AgentBucket(v.ClientVersion, target) == bucket).Select(v => v.ClientVersion).ToArray();
-            var mac = reported.Where(v => v.AgentPlatform == AgentPlatform.MacOS && AgentBucket(v.ClientVersion, macTarget) == bucket).Select(v => v.ClientVersion).ToArray();
-            devices = devices.Where(d =>
-                (d.AgentPlatform == AgentPlatform.Windows && windows.Contains(d.ClientVersion)) ||
-                (d.AgentPlatform == AgentPlatform.MacOS && mac.Contains(d.ClientVersion)) ||
-                (bucket == "agent-unknown" && d.AgentPlatform != AgentPlatform.Windows && d.AgentPlatform != AgentPlatform.MacOS));
+            var targets = new Targets(VersionOf(targetVersion), VersionOf(macVersion), VersionOf(linuxVersion), VersionOf(linuxArm64Version));
+            var members = Members(devices);
+            var reported = await members.Select(m => new { m.Platform, m.Device.ClientVersion }).Distinct().ToListAsync();
+            var matches = reported.Where(v => AgentBucket(v.ClientVersion, targets.For(v.Platform)) == bucket)
+                .GroupBy(v => v.Platform).ToList();
+            if (matches.Count == 0) return [];
+            // Keep version parsing in memory on distinct versions, and filtering and paging in SQL.
+            devices = matches.Select(group =>
+            {
+                var platform = group.Key;
+                var versions = group.Select(v => v.ClientVersion).ToArray();
+                return members.Where(m => m.Platform == platform && versions.Contains(m.Device.ClientVersion))
+                    .Select(m => m.Device);
+            }).Aggregate((a, b) => a.Concat(b));
         }
         return await devices.OrderBy(d => d.Name).ThenBy(d => d.Id).Take(200)
             .Select(d => new DashboardFleetDeviceDto(d.Id, d.Name, d.ClientVersion, d.LastCheckinAtUtc,
                 d.WindowsUpdateScan == null ? null : (DateTime?)d.WindowsUpdateScan.CollectedAtUtc,
-                d.WindowsUpdateScan == null ? null : d.WindowsUpdateScan.RebootRequired)).ToListAsync();
+                d.WindowsUpdateScan == null ? null : d.WindowsUpdateScan.RebootRequired, d.AgentPlatform)).ToListAsync();
     }
 }

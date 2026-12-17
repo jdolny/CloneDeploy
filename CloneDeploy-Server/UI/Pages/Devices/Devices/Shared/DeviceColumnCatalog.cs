@@ -93,6 +93,7 @@ public static class DeviceColumnCatalog
                         var platform = context.Item.AgentPlatform;
                         var icon = platform == CloneDeploy_Agent.Contracts.AgentPlatform.MacOS ? Icons.Custom.Brands.Apple
                             : platform == CloneDeploy_Agent.Contracts.AgentPlatform.Windows ? Icons.Custom.Brands.MicrosoftWindows
+                            : platform == CloneDeploy_Agent.Contracts.AgentPlatform.Linux ? Icons.Custom.Brands.Linux
                             : Icons.Material.Outlined.Computer;
                         cell.OpenComponent<MudIcon>(0);
                         cell.AddAttribute(1, "Icon", icon);

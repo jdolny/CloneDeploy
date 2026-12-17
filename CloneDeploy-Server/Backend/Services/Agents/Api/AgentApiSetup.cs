@@ -33,6 +33,11 @@ public static class AgentApiSetup
         builder.Services.AddScoped<AgentEnrollmentService>();
         builder.Services.AddHostedService<AgentEnrollmentRequestCleanup>();
         builder.Services.AddScoped<MacAgentReleaseService>();
+        var root = builder.Environment.ContentRootPath;
+        List<string> sources = [Path.Combine(root, "Packaging", "Agent"), Path.Combine(AppContext.BaseDirectory, "Packaging", "Agent")];
+        if (builder.Environment.IsDevelopment()) sources.Insert(0, Path.Combine(root, "..", "artifacts", "linux-agent", "signed"));
+        builder.Services.AddSingleton(new LinuxAgentReleaseService(
+            Path.Combine(new ServerDataPaths(builder.Environment).AgentInstallers, "LinuxReleases"), sources));
         builder.Services.AddSingleton<AgentEnrollmentRateSettings>();
         builder.Services.AddHostedService(provider => provider.GetRequiredService<AgentEnrollmentRateSettings>());
         builder.Services.AddSingleton<AgentAdminSessions>();

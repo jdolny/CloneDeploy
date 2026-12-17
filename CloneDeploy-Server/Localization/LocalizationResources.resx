@@ -3780,7 +3780,7 @@
   <data name="Ui.AgentInstallerTab.WindowsX64" xml:space="preserve"><value>Windows x64</value></data>
   <data name="Ui.AgentInstallerTab.CouldNotLoadAgentReleaseStatusReloadThePage" xml:space="preserve"><value>Could not load agent release status. Reload the page to retry.</value></data>
   <data name="Ui.AgentInstallerTab.CouldNotRefreshAgentReleaseStatusReloadThePage" xml:space="preserve"><value>Could not refresh agent release status. Reload the page to retry.</value></data>
-  <data name="Ui.AgentInstallerTab.WindowsAndMacInstallersPreparedAgentsWithUpdateSupport" xml:space="preserve"><value>Windows and Mac installers prepared. Agents with update support will receive their matching update at their next check-in.</value></data>
+  <data name="Ui.AgentInstallerTab.WindowsAndMacInstallersPreparedAgentsWithUpdateSupport" xml:space="preserve"><value>Windows, Mac and Linux agent releases prepared. Agents with update support will receive their matching update at their next check-in.</value></data>
   <data name="Ui.AgentInstallerTab.CouldNotPrepareAgentReleasesReloadThePageTo" xml:space="preserve"><value>Could not prepare agent releases. Reload the page to retry.</value></data>
   <data name="Ui.RemoteAccessRuleDialog.CreateRemoteAccessRule" xml:space="preserve"><value>Create remote access rule</value></data>
   <data name="Ui.RemoteAccessRuleDialog.EditRemoteAccessRule" xml:space="preserve"><value>Edit remote access rule</value></data>

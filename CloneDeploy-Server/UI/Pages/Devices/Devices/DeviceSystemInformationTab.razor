@@ -34,13 +34,13 @@
             <DeviceDetailField Plain="true" Label="@Loc[LocKeys.Device.Build]" Value="@(Device.Os.BuildNumber)"/>
             <DeviceDetailField Plain="true" Label="@Loc[LocKeys.Device.Architecture]" Value="@(Device.Os.NativeArchitecture ?? Device.Os.OSArchitecture)"/>
             <DeviceDetailField Plain="true" Label="@Loc[LocKeys.Device.Release]" Value="@(Device.Os.ReleaseId)"/>
-            @if (!IsMac)
+            @if (IsWindows)
             {
                 <DeviceDetailField Plain="true" Label="@Loc[LocKeys.Device.UACStatus]" Value="@(Device.Os.UacStatus)"/>
             }
 
             <DeviceDetailField Plain="true" Label="@Loc[LocKeys.Device.TimeZone]" Value="@(Device.Os.LocalTimeZone)"/>
-            @if (!IsMac)
+            @if (IsWindows)
             {
                 <DeviceDetailField Plain="true" Label="@Loc[LocKeys.Device.UpdateServer]" Value="@(Device.Os.UpdateServer)"/>
             }
@@ -49,7 +49,7 @@
     }
 </section>
 
-@if (!IsMac)
+@if (IsWindows)
 {
     <DeviceWindowsUpdateConfiguration Device="Device" />
 }
@@ -101,7 +101,7 @@
     }
 </section>
 
-@if (!IsMac)
+@if (IsWindows)
 {
     <section>
         <DeviceInventoryHeading Title="@Loc[LocKeys.Device.Antivirus]" Icon="@Icons.Material.Outlined.VerifiedUser" />
@@ -182,7 +182,7 @@
     </Columns>
 </DeviceInventoryTable>
 
-@if (!IsMac)
+@if (IsWindows)
 {
     <DeviceInventoryTable Pageable="false" Filterable="false" TItem="DevicePrinter" TitleIcon="@Icons.Material.Outlined.Print" Title="@Loc[LocKeys.Device.Printers]" Items="Device.Printers">
         <Columns>
@@ -199,7 +199,7 @@
 </MudStack>
 
 @code {
-    private bool IsMac => Device.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.MacOS;
+    private bool IsWindows => Device.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.Windows;
 
     [Parameter, EditorRequired] public Device Device { get; set; } = null!;
 }

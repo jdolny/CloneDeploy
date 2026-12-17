@@ -7,7 +7,7 @@
             <MudText Typo="Typo.h6">@Loc[LocKeys.Dashboard.Fleet.Updates]</MudText>
             <MudLink Href="/reports/windowsupdates">@Loc[LocKeys.Dashboard.Fleet.ReviewUpdates]</MudLink>
         </MudStack>
-        <MudText Typo="Typo.caption" Class="d-block mb-2">@Loc[LocKeys.Dashboard.Fleet.Scope, Summary.Devices]</MudText>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">@Loc[LocKeys.Dashboard.Fleet.Scope, Summary.WindowsDevices]</MudText>
         @foreach (var row in Summary.Updates)
         {
             <a class="fleet-row" href="@Link(row.Bucket)" aria-label="@($"{Loc[$"Dashboard.Fleet.{row.Bucket}"]}: {row.Count:N0}")">
@@ -28,8 +28,8 @@
             @if (IsAdmin) { <MudLink Href="/administration/agent/general">@Loc[LocKeys.Dashboard.Fleet.AgentSettings]</MudLink> }
         </MudStack>
         <MudText Typo="Typo.caption" Class="d-block mb-2">@Loc[LocKeys.Dashboard.Fleet.Scope, Summary.Devices]</MudText>
-        <MudText Typo="Typo.body2" Class="mb-2">Windows: @(Summary.PreparedVersion ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value)</MudText>
-        <MudText Typo="Typo.body2" Class="mb-2">macOS: @(Summary.MacPreparedVersion ?? Loc[LocKeys.Dashboard.Fleet.NoRelease].Value)</MudText>
+        <DashboardAgentTargets Windows="@Summary.PreparedVersion" Mac="@Summary.MacPreparedVersion"
+                               Linux="@Summary.LinuxPreparedVersion" LinuxArm64="@Summary.LinuxArm64PreparedVersion" />
         @foreach (var row in Summary.Agents)
         {
             <a class="fleet-row" href="@Link(row.Bucket)" aria-label="@($"{Loc[$"Dashboard.Fleet.{row.Bucket}"]}: {row.Count:N0}")">
@@ -48,5 +48,6 @@
     [Parameter, EditorRequired] public DashboardFleetDto Summary { get; set; } = null!;
     [Parameter] public DateTime AsOf { get; set; }
     private string Link(string bucket) => $"/dashboard/fleet/{bucket}?asOf={Uri.EscapeDataString(AsOf.ToString("O", CultureInfo.InvariantCulture))}" +
-        (bucket.StartsWith("agent-", StringComparison.Ordinal) ? $"&version={Uri.EscapeDataString(Summary.PreparedVersion ?? "")}&macVersion={Uri.EscapeDataString(Summary.MacPreparedVersion ?? "")}" : "");
+        (bucket.StartsWith("agent-", StringComparison.Ordinal) ? $"&version={Uri.EscapeDataString(Summary.PreparedVersion ?? "")}&macVersion={Uri.EscapeDataString(Summary.MacPreparedVersion ?? "")}" +
+            $"&linuxVersion={Uri.EscapeDataString(Summary.LinuxPreparedVersion ?? "")}&linuxArm64Version={Uri.EscapeDataString(Summary.LinuxArm64PreparedVersion ?? "")}" : "");
 }

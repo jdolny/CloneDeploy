@@ -42,7 +42,7 @@ else
     <DeviceConnectionPanel Device="_device" @key="_device.Id" InventorySaved="RefreshInventoryAsync" ViewInventory="ShowInventoryAsync">
         <HeaderActions Context="connect">
             <DeviceDetailActions DeviceId="_device.Id" Archived="_device.ArchivedAtUtc.HasValue" Busy="_actionBusy"
-                                 ShowImaging="@(!IsMac)" Connect="connect" Rename="OnRenameClicked" Deploy="OnDeployImageClicked"
+                                 ShowImaging="@IsWindows" Connect="connect" Rename="OnRenameClicked" Deploy="OnDeployImageClicked"
                                  Archive="@(() => OnArchiveOrDeleteClicked(false))" Delete="@(() => OnArchiveOrDeleteClicked(true))" />
         </HeaderActions>
     </DeviceConnectionPanel>
@@ -54,8 +54,8 @@ else
         </div>
     </SectionContent>
     <div class="device-detail device-workspace">
-        <ResponsiveTabs PanelOrder="@(IsMac ? new int[] { 1, 0, 2, 3, 4 } : new int[] { 4, 1, 0, 2, 3, 5 })" @bind-ActivePanelIndex="_activePanelIndex" KeepPanelsAlive="true" Class="device-primary-tabs" TabPanelsClass="device-section-content">
-            @if (!IsMac)
+        <ResponsiveTabs PanelOrder="@(IsWindows ? new int[] { 4, 1, 0, 2, 3, 5 } : new int[] { 1, 0, 2, 3, 4 })" @bind-ActivePanelIndex="_activePanelIndex" KeepPanelsAlive="true" Class="device-primary-tabs" TabPanelsClass="device-section-content">
+            @if (IsWindows)
             {
                 <MudTabPanel Text="@Loc[LocKeys.Device.Imaging]" Icon="@Icons.Material.Outlined.Storage">
                     <TabHelp Href="ui/devices/device-details-imaging.html" Title="@Loc[LocKeys.Device.Imaging]" />
@@ -80,7 +80,7 @@ else
             </MudTabPanel>
             <MudTabPanel Text="@Loc[LocKeys.Device.Relations]" Icon="@Icons.Material.Outlined.AccountTree">
                 <TabHelp Href="ui/devices/device-details-relations.html" Title="@Loc[LocKeys.Device.Relations]" />
-                @if (_activePanelIndex == (IsMac ? 4 : 5))
+                @if (_activePanelIndex == (IsWindows ? 5 : 4))
                 {
                     <MudStack Class="stack-full pt-4">
                         <DeviceRelationsTab Device="_device" @key="_device.Id"/>
@@ -126,7 +126,7 @@ else
 
     private int _activePanelIndex;
     private Device? _device;
-    private bool IsMac => _device?.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.MacOS;
+    private bool IsWindows => _device?.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.Windows;
     private DeviceInventoryTab? _inventoryTabs;
     private bool _isLoading = true;
     private bool _actionBusy;
@@ -149,7 +149,7 @@ else
 
     private async Task OnDeployImageClicked()
     {
-        if (_actionBusy || _device is null || IsMac || _device.ArchivedAtUtc.HasValue) return;
+        if (_actionBusy || _device is null || !IsWindows || _device.ArchivedAtUtc.HasValue) return;
         _actionBusy = true;
         try
         {

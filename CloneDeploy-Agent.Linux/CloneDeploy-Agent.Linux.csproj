@@ -10,6 +10,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Updates/apt_updates.py" LogicalName="apt_updates.py" />
     <InternalsVisibleTo Include="LinuxAgent" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <ProjectReference Include="../CloneDeploy-Agent.Core/CloneDeploy-Agent.Core.csproj" />
     <None Update="Packaging/clonedeploy-agent.service" CopyToPublishDirectory="PreserveNewest" />
