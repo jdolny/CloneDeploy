@@ -10,6 +10,7 @@ internal sealed class PortalNotifications
 {
     internal AgentFeatures Features { get; private set; } = new();
     internal event Action<AgentFeatures>? FeaturesChanged;
+    internal event Action<string?>? ServiceVersionReceived;
     internal AgentBranding Branding { get; private set; } = new();
     internal event Action<AgentBranding>? BrandingChanged;
     internal ObservableCollection<AgentPortalNotification> History { get; } = [];
@@ -56,6 +57,8 @@ internal sealed class PortalNotifications
             {
                 var revision = workAccountRevision;
                 var snapshot = await PortalClient.ReadNotificationSnapshotAsync(ct);
+                ServiceVersionReceived?.Invoke(snapshot.AgentVersion);
+                if (ct.IsCancellationRequested) break;
                 if (revision != workAccountRevision) continue;
                 if (Features != snapshot.Features)
                 {

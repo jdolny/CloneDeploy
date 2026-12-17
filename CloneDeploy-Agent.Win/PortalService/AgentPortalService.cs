@@ -477,7 +477,11 @@ public sealed class AgentPortalService(
                     var notices = command == PortalCommand.NotificationSnapshot
                         ? JsonSerializer.SerializeToUtf8Bytes(new AgentNotificationSnapshot(
                             messages,
-                            new AgentBrandingCache(options).Read()) { Features = new AgentFeatureCache(options).Read() })
+                            new AgentBrandingCache(options).Read())
+                            {
+                                Features = new AgentFeatureCache(options).Read(),
+                                AgentVersion = typeof(AgentPortalService).Assembly.GetName().Version?.ToString()
+                            })
                         : JsonSerializer.SerializeToUtf8Bytes(messages);
 
                     if (notices.Length > MaximumResponseBytes)

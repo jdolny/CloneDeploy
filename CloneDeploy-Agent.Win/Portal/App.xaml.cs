@@ -34,6 +34,16 @@ public partial class App : Application
         base.OnStartup(e);
         using var identity = WindowsIdentity.GetCurrent();
         using var process = Process.GetCurrentProcess();
+        // A replacement must wait for the old instance to release its session event.
+        if (e.Args is ["--replace", var previous, ..] && int.TryParse(previous, out var pid) && pid > 0)
+        {
+            try
+            {
+                using var old = Process.GetProcessById(pid);
+                if (old.SessionId == process.SessionId) old.WaitForExit(10000);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        }
         // The event carries only an activation signal, never privileged requests or identity.
         var name = $@"Local\CloneDeploy-Portal-{identity.User!.Value}-{process.SessionId}";
         openRequested = new EventWaitHandle(false, EventResetMode.AutoReset, name, out var firstInstance);
@@ -45,6 +55,10 @@ public partial class App : Application
         }
 
         updateRestart = new PortalUpdateRestart(() => { exiting = true; Shutdown(); });
+        Notifications.ServiceVersionReceived += version =>
+        {
+            if (!exiting) updateRestart.CheckVersion(version, portalWindow?.IsVisible == true);
+        };
         menu = new Forms.ContextMenuStrip();
         menu.Items.Add(PortalText.Get("Common.Open"), null, (_, _) => ShowPortal());
         using (var iconStream = GetResourceStream(new Uri("pack://application:,,,/CloneDeploy-Agent.UI;component/Assets/CloneDeploy.ico")).Stream)

@@ -1,6 +1,17 @@
 using CloneDeploy_Agent;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
+if (args is ["--restore-portal", var session] && uint.TryParse(session, out var sessionId))
+{
+    try { PortalUpdate.Restore(sessionId); }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Portal restore failed: {ex.Message}");
+        Environment.ExitCode = ProcessExitCodes.Failure;
+    }
+    return;
+}
+
 // Isolated printer RPCs inherit the calling policy's identity. This mode does
 // not start the service, load enrollment state, or request elevated credentials.
 if (args is ["--printer-action", var printerRequest])

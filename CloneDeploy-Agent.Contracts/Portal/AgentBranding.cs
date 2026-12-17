@@ -67,5 +67,6 @@ public sealed record AgentBranding
 }
 public sealed record AgentNotificationSnapshot(AgentPortalNotification[] Notifications, AgentBranding Branding)
 {
+    public string? AgentVersion { get; init; }
     public AgentFeatures Features { get; init; } = new();
 }

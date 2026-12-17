@@ -41,7 +41,9 @@ sudo tail -n 100 /Library/Logs/CloneDeploy/agent.log
 Windows agent update installation details are stored separately:
 
 - `%ProgramData%\CloneDeploy\Agent\Updates\install.log` — MSI installation log for the automatic update.
-- `%ProgramData%\CloneDeploy\Agent\Updates\update-result.json` — recorded update result.
+- `%ProgramData%\CloneDeploy\Agent\Updates\update-result.json` — recorded update result. Check `PortalUpdates` for session IDs, clean or forced exits, launch attempts, and errors. An empty list is normal if no portal was running. Older updaters omit this field.
+
+If the portal stops responding after an upgrade, check `RebootRequired` first. Windows may need a restart to finish replacing files. Otherwise, end `CloneDeploy-Agent.UI.exe` in the affected user's session and reopen **CloneDeploy Portal** from Start. Closing the portal window alone leaves it running in the system tray.
 
 ### Enrollment conflicts (HTTP 409)
 
