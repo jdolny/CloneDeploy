@@ -59,7 +59,7 @@ try
             if (result.Status == "CheckedIn")
             {
                 live.Start();
-                try { await work.RunAsync(inventoryOnly: false, stop.Token); }
+                try { await work.RunAsync(inventoryOnly: false, stop.Token, result.LinuxReleaseVersion); }
                 catch (Exception ex) when (!stop.IsCancellationRequested) { Report(ex); }
             }
         }

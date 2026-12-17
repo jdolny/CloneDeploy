@@ -126,14 +126,14 @@ try
                 retry = result.RetryAfter;
                 if (result.Status == "CheckedIn")
                 {
-                    if (result.Update is null || CloneDeploy_Agent.Contracts.AgentUpdateOffer.ParseVersion(result.Update.Version) == CloneDeploy_Agent.Contracts.AgentUpdateOffer.ParseVersion(MacUpdater.InstalledVersion))
+                    if (result.Update is null || !result.Update.IsNewerThan(MacUpdater.InstalledVersion))
                     {
                         await policies.RunAsync((int)(startup ? CloneDeploy_Agent.Contracts.PolicyTrigger.Startup : CloneDeploy_Agent.Contracts.PolicyTrigger.Checkin), stop.Token);
                         startup = false;
                     }
                     else
                     {
-                        Console.WriteLine($"Policies are waiting for the installed agent ({MacUpdater.InstalledVersion}) to match the prepared Mac release ({result.Update.Version}).");
+                        Console.WriteLine($"Policies paused. Installed agent {MacUpdater.InstalledVersion} is older than prepared Mac release {result.Update.Version}.");
                         retry = TimeSpan.FromSeconds(Math.Min(60, retry.TotalSeconds));
                     }
                 }

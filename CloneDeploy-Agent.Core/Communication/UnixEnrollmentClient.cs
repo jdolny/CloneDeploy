@@ -4,7 +4,7 @@ using System.Net.NetworkInformation;
 using CloneDeploy_Agent.Contracts;
 namespace CloneDeploy_Agent;
 
-public sealed record UnixCycleResult(string Status, TimeSpan RetryAfter, Guid? DeviceGuid = null, AgentUpdateOffer? Update = null);
+public sealed record UnixCycleResult(string Status, TimeSpan RetryAfter, Guid? DeviceGuid = null, AgentUpdateOffer? Update = null, string? LinuxReleaseVersion = null);
 
 public abstract class UnixEnrollmentClient(UnixConfiguration configuration, UnixIdentity identity, string directory,
     string platform, string architecture, string clientVersion, string? hardwareUuid) : IDisposable
@@ -22,7 +22,7 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
 
     private sealed record Enrollment(int SchemaVersion, Guid DeviceGuid, string CertificatePem, string CaCertificatePem);
     private sealed record Pending(int SchemaVersion, Guid RequestId, string Status, int RetryAfterSeconds);
-    protected sealed record Checkin(int SchemaVersion, Guid DeviceGuid, int CheckinIntervalSeconds, string? Platform = null, AgentUpdateOffer? MacUpdate = null, string? BrandingVersion = null, AgentFeatures? Features = null, bool UserLoginsSubmitted = false, AgentCertificateRenewal? CertificateRenewal = null);
+    protected sealed record Checkin(int SchemaVersion, Guid DeviceGuid, int CheckinIntervalSeconds, string? Platform = null, AgentUpdateOffer? MacUpdate = null, string? BrandingVersion = null, AgentFeatures? Features = null, bool UserLoginsSubmitted = false, AgentCertificateRenewal? CertificateRenewal = null, string? LinuxReleaseVersion = null);
     public async Task<UnixCycleResult> RunOnceAsync(CancellationToken ct)
     {
         if (identity.State.CertificatePem is null)
@@ -84,7 +84,9 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
             http.Invalidate();
         }
         await AfterCheckinAsync(authenticated, result, logins, ct);
-        return new("CheckedIn", TimeSpan.FromSeconds(Math.Clamp(result.CheckinIntervalSeconds, MinimumRetrySeconds, MaximumCheckinSeconds)), result.DeviceGuid, platform == AgentPlatform.MacOS ? result.MacUpdate : null);
+        return new("CheckedIn", TimeSpan.FromSeconds(Math.Clamp(result.CheckinIntervalSeconds, MinimumRetrySeconds, MaximumCheckinSeconds)), result.DeviceGuid,
+            platform == AgentPlatform.MacOS ? result.MacUpdate : null,
+            platform == AgentPlatform.Linux ? result.LinuxReleaseVersion : null);
     }
     private static UnixCycleResult RateLimited(HttpResponseMessage response)
     {

@@ -11,11 +11,17 @@ internal sealed class AgentReleaseStartupPrincipal : ClaimsPrincipal
     internal static bool IsStartup(ClaimsPrincipal user) => ReferenceEquals(user, Instance);
 }
 
-public sealed class AgentReleaseStartup(IServiceScopeFactory scopes, IHostApplicationLifetime lifetime,
+public sealed class AgentReleaseStartup(IServiceScopeFactory scopes, IHostApplicationLifetime lifetime, IConfiguration configuration,
     ILogger<AgentReleaseStartup> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (!configuration.GetValue("PrepareAgentUpdatesOnStartup", true))
+        {
+            logger.LogInformation("Automatic agent release preparation is disabled at startup.");
+            return;
+        }
+
         try
         {
             var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

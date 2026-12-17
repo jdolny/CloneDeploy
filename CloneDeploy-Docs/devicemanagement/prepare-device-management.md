@@ -58,6 +58,12 @@ New agents use this key when enrolling. Treat the key and prepared enrollment bu
 
 ## 6. Prepare and download the agent release
 
+The server checks bundled releases after startup by default. To control when a new release is offered, set the top-level `PrepareAgentUpdatesOnStartup` value in `server.json` to `false` and restart the server. New installations use `true`. Omitting the setting also enables startup preparation.
+
+Disabling startup preparation leaves previously prepared releases available for download and automatic updates. Use **Prepare agent release** to publish a new version manually.
+
+After a successful check-in, agents running the prepared version or a newer build can run scheduled policies. Older agents pause scheduled policies and continue checking in. With no prepared release, the version check allows policies. This behavior requires the updated agent on the device.
+
 Open **Administration → Agent Settings → Installer & Updates**.
 
 1. If a release has not been prepared, select **Prepare agent release** and wait for it to complete.

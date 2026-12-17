@@ -5,8 +5,20 @@ namespace CloneDeploy_Agent.Linux;
 
 public sealed class LinuxEnrollmentClient(UnixConfiguration configuration, UnixIdentity identity, UnixStateStore store)
     : UnixEnrollmentClient(configuration, identity, store.DirectoryPath, AgentPlatform.Linux, GetArchitecture(),
-        typeof(LinuxEnrollmentClient).Assembly.GetName().Version!.ToString(), ReadHardwareUuid())
+        InstalledVersion.ToString(), ReadHardwareUuid())
 {
+    internal static Version InstalledVersion { get; } = typeof(LinuxEnrollmentClient).Assembly.GetName().Version!;
+
+    // Linux uses its own version series, independent of Windows and macOS package manifests.
+    internal static bool CanRunPolicies(Version installed, string? prepared)
+    {
+        if (prepared is null) return true;
+        if (!Version.TryParse(prepared, out var version) || version.Build < 0) return false;
+        static Version Normalize(Version value) => value.Revision < 0
+            ? new Version(value.Major, value.Minor, value.Build, 0) : value;
+        return Normalize(installed) >= Normalize(version);
+    }
+
     private bool clearProvisioningKey = configuration.ProvisioningKey.Length > 0;
     private readonly UnixConfiguration enrolledConfiguration = configuration with { ProvisioningKey = "" };
 

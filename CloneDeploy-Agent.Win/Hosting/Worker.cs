@@ -56,7 +56,7 @@ public class Worker(
 
                     if (result.CanRunPolicies(installedVersion))
                     {
-                        logger.LogInformation("Check-in accepted and agent version matches; checking assigned policies");
+                        logger.LogInformation("Check-in accepted. Checking assigned policies");
                         var execution = policies.RunAsync(
                             startup ? (int)PolicyTrigger.Startup : (int)PolicyTrigger.Checkin,
                             stoppingToken);
@@ -82,7 +82,7 @@ public class Worker(
                     else
                     {
                         logger.LogWarning(
-                            $"Policies paused: installed agent {installedVersion} must match prepared release {result.Update!.Version}. Check-ins and update attempts will continue");
+                            $"Policies paused: installed agent {installedVersion} is older than prepared release {result.Update!.Version}. Check-ins and update attempts will continue");
                         // Recheck promptly after a deferred upgrade instead of waiting the normal hourly interval.
                         delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds, DeferredUpdateRetrySeconds));
                     }

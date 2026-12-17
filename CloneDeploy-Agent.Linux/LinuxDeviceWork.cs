@@ -39,10 +39,10 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         finally { gate.Release(); }
     }
 
-    public async Task RunAsync(bool inventoryOnly, CancellationToken ct)
+    public async Task RunAsync(bool inventoryOnly, CancellationToken ct, string? preparedVersion = null)
     {
         await gate.WaitAsync(ct);
-        try { await RunCoreAsync(inventoryOnly, ct); }
+        try { await RunCoreAsync(inventoryOnly, ct, preparedVersion); }
         finally { gate.Release(); }
     }
 
@@ -81,7 +81,7 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         }
     }
 
-    private async Task RunCoreAsync(bool inventoryOnly, CancellationToken ct)
+    private async Task RunCoreAsync(bool inventoryOnly, CancellationToken ct, string? preparedVersion = null)
     {
         var device = identity.State.DeviceGuid ?? throw new InvalidOperationException("Missing device identity.");
         using var certificate = identity.GetClientCertificate() ?? throw new InvalidOperationException("Missing certificate.");
@@ -122,6 +122,11 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         { Console.Error.WriteLine($"Inventory failed ({ex.GetType().Name}). Retrying on next check-in."); }
+        if (!LinuxEnrollmentClient.CanRunPolicies(LinuxEnrollmentClient.InstalledVersion, preparedVersion))
+        {
+            Console.Error.WriteLine($"Policies paused. Installed Linux agent {LinuxEnrollmentClient.InstalledVersion} is older than the prepared release or the release version is invalid.");
+            return;
+        }
         policies ??= new LinuxPolicyRunner(options, SubmitAsync) { Updates = Updates };
         await policies.RunAsync(client, device, ct);
     }

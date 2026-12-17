@@ -1,4 +1,5 @@
 {
+  "PrepareAgentUpdatesOnStartup": true,
   "LinuxDataRoot": "/var/lib/clonedeploy/server",
   "Serilog": {
     "MinimumLevel": {

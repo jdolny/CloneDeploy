@@ -45,7 +45,7 @@ public sealed class MacUpdater(MacConfiguration configuration, MacIdentity ident
         if (!offer.IsNewerThan(InstalledVersion))
         {
             if (AgentUpdateOffer.ParseVersion(offer.Version) < AgentUpdateOffer.ParseVersion(InstalledVersion))
-                Console.WriteLine($"Mac update skipped: installed {InstalledVersion} is newer than prepared {offer.Version}; automatic downgrades are disabled. Prepare a matching or newer Mac release on the server.");
+                Console.WriteLine($"Mac update skipped: installed {InstalledVersion} is newer than prepared {offer.Version}. Automatic downgrades are disabled.");
             return;
         }
         if (!OperatingSystem.IsMacOS() || store.DirectoryPath != MacStateStore.DefaultDirectory ||

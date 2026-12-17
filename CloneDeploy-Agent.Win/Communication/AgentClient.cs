@@ -32,12 +32,7 @@ public sealed record AgentCycleResult(AgentCycleStatus Status, TimeSpan RetryAft
         if (Status != AgentCycleStatus.CheckedIn)
             return false;
 
-        if (Update is null)
-            return true; // No release has been prepared on this server.
-        Update.Validate();
-
-        return CloneDeploy_Agent.Contracts.AgentUpdateOffer.ParseVersion(Update.Version) ==
-               CloneDeploy_Agent.Contracts.AgentUpdateOffer.ParseVersion(installedVersion);
+        return Update is null || !Update.IsNewerThan(installedVersion);
     }
 }
 
