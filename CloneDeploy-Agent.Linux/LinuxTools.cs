@@ -5,10 +5,11 @@ namespace CloneDeploy_Agent.Linux;
 
 internal static class LinuxTools
 {
-    internal sealed class ToolExitException(int code, string output) : IOException($"Tool exited with {code}.")
+    internal sealed class ToolExitException(int code, string output, string error = "") : IOException($"Tool exited with {code}.")
     {
         public int Code => code;
         public string Output => output;
+        public string Error => error;
     }
 
     public static async Task<string> RunAsync(string path, CancellationToken ct, params string[] args)
@@ -16,6 +17,20 @@ internal static class LinuxTools
 
     public static Task<string> PackageAsync(string path, string[] args, bool transaction, CancellationToken ct) =>
         ExecuteAsync(path, args, transaction, ct, Timeout.InfiniteTimeSpan);
+
+    private static async Task<string> ReadErrorAsync(StreamReader reader, CancellationToken ct)
+    {
+        // Drain the pipe even when a package script writes more than we keep.
+        var tail = new StringBuilder();
+        var buffer = new char[2048];
+        int count;
+        while ((count = await reader.ReadAsync(buffer.AsMemory(), ct)) > 0)
+        {
+            tail.Append(buffer, 0, count);
+            if (tail.Length > 2048) tail.Remove(0, tail.Length - 2048);
+        }
+        return tail.ToString();
+    }
 
     private static async Task<string> ExecuteAsync(string path, string[] args, bool transaction, CancellationToken ct, TimeSpan timeout)
     {
@@ -36,7 +51,7 @@ internal static class LinuxTools
         deadline.CancelAfter(timeout);
         try
         {
-            var errors = process.StandardError.BaseStream.CopyToAsync(Stream.Null, deadline.Token);
+            var errors = ReadErrorAsync(process.StandardError, deadline.Token);
             var output = new StringBuilder();
             var buffer = new char[4096];
             int n;
@@ -47,9 +62,10 @@ internal static class LinuxTools
                 output.Append(buffer, 0, n);
             }
             await process.WaitForExitAsync(deadline.Token);
-            await errors;
-            if (process.ExitCode != 0) throw new ToolExitException(process.ExitCode, output.ToString());
-            ct.ThrowIfCancellationRequested();
+            var error = await errors;
+            if (process.ExitCode != 0) throw new ToolExitException(process.ExitCode, output.ToString(), error);
+            // Let the caller distinguish a successful transaction from a verification timeout.
+            if (!transaction) ct.ThrowIfCancellationRequested();
             return output.ToString();
         }
         finally

@@ -29,5 +29,6 @@ public sealed record LinuxPackageUpdate(string Name, string Architecture, string
 public sealed record LinuxUpdateReport(string Manager, List<LinuxPackageUpdate>? Pending, bool? RebootRequired,
     bool Success, string Detail, List<LinuxPackageUpdate> Installed)
 {
+    public bool VerificationFailed { get; init; }
     public DateTime CollectedAtUtc { get; init; } = DateTime.UtcNow;
 }
