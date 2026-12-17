@@ -195,6 +195,32 @@ public sealed class AgentPolicyExecutionService(ICloneDeployDbFactory factory, T
         return ServiceResult.Ok();
     }
 
+    public Task<ServiceResult> LinuxUpdatesAsync(int deviceId, Guid runId, Guid actionGuid, LinuxUpdateReport report, CancellationToken ct) =>
+        ServiceOperations.RunAsync(async () =>
+        {
+            if (!LinuxUpdateStorage.Valid(report)) return ServiceResult.Fail(ServiceErrorCodes.Invalid);
+            await using var db = await factory.CreateContextAsync();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(682947233, {deviceId})", ct);
+            var snapshot = await ReadRunAsync(db, deviceId, runId, ct);
+            var action = snapshot?.Policy.Actions.FirstOrDefault(x => x.Guid == actionGuid && x.Type == ActionType.LinuxUpdate);
+            if (action is null || !await db.Devices.AnyAsync(d => d.Id == deviceId && d.AgentPlatform == AgentPlatform.Linux && d.ArchivedAtUtc == null, ct))
+                return ServiceResult.Fail(ServiceErrorCodes.NotFound);
+            var mode = action.Settings.Deserialize<LinuxUpdateSettings>()!.Mode;
+            var state = await LinuxUpdateStorage.GetAsync(db, deviceId, ct);
+            var history = JsonSerializer.Deserialize<List<LinuxUpdateEvent>>(state.HistoryJson)!;
+            if (history.Any(x => x.RunId == runId && x.ActionGuid == actionGuid)) return ServiceResult.Ok();
+            var now = LinuxUpdateStorage.ApplyScan(state, report, clock.GetUtcNow().UtcDateTime);
+            if (history.Count == 0 || now >= history[0].AtUtc) state.Success = report.Success;
+            if (report.Installed.Count > 0 && report.Success && (state.LastInstallUtc is null || now > state.LastInstallUtc))
+                state.LastInstallUtc = now;
+            history.Insert(0, new(runId, actionGuid, now, mode, report.Success, report.Detail, report.Installed));
+            state.HistoryJson = JsonSerializer.Serialize(history.OrderByDescending(x => x.AtUtc).Take(20));
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return ServiceResult.Ok();
+        }, logger);
+
     public Task<ServiceResult<List<WindowsUpdateIdentity>>> WindowsUpdatesAsync(int deviceId, Guid runId, Guid actionGuid, CancellationToken ct) =>
         ServiceOperations.RunAsync(async () =>
         {

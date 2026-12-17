@@ -1879,6 +1879,46 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("DeviceImagingLogs");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceLinuxUpdates", b =>
+                {
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Available")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HistoryJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("LastInstallUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastScanUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Manager")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PendingJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool?>("RebootRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Security")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Success")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("DeviceId");
+
+                    b.ToTable("LinuxUpdateStates");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceLogicalVolume", b =>
                 {
                     b.Property<int>("Id")
@@ -3805,6 +3845,49 @@ namespace CloneDeploy_Server.Migrations
                     b.HasIndex("ManagedCredentialId");
 
                     b.ToTable("LdapDirectorySettings");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.LinuxUpdateAction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Exclusions")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Guid")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Packages")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Refresh")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Timeout")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Guid")
+                        .IsUnique();
+
+                    b.ToTable("LinuxUpdateActions");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ManagedCredential", b =>
@@ -6896,6 +6979,17 @@ namespace CloneDeploy_Server.Migrations
                     b.Navigation("Device");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceLinuxUpdates", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceLogicalVolume", b =>
                 {
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
@@ -7523,6 +7617,17 @@ namespace CloneDeploy_Server.Migrations
                         .HasForeignKey("ManagedCredentialId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.LinuxUpdateAction", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.ActionReference", "ActionReference")
+                        .WithOne()
+                        .HasForeignKey("CloneDeploy_Server.Backend.Data.Models.LinuxUpdateAction", "Guid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ActionReference");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MulticastSession", b =>

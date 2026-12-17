@@ -42,6 +42,9 @@ public sealed class AgentInventoryService(ICloneDeployDbFactory factory, TimePro
                     || string.IsNullOrWhiteSpace(x.Value) || x.Value.Length > InventoryCustomValue.MaximumLength)
                 || customValidation.Results.Select(x => x.ScriptGuid).Distinct().Count() != customValidation.Results.Count))
             throw new ArgumentException("Invalid custom inventory results.");
+        if (inventory.LinuxUpdateScan is { } linuxScan &&
+            (!LinuxUpdateStorage.Valid(linuxScan) || linuxScan.Installed.Count != 0 || linuxScan.Success != (linuxScan.Pending is not null)))
+            throw new ArgumentException("Invalid Linux update inventory.");
         if (inventory.WindowsUpdate?.Any(x => x.RevisionNumber < 0 || x.KBArticleIds?.Length > 128
             || x.KBArticleIds?.Any(id => id is null || id.Length > 64) == true
             || x.Categories?.Count > 128 || x.Categories?.Any(c => c is null
@@ -89,6 +92,15 @@ public sealed class AgentInventoryService(ICloneDeployDbFactory factory, TimePro
         var device = await devices.SingleOrDefaultAsync(x => x.Id == deviceId && x.ArchivedAtUtc == null
             && x.ProvisionStatus == DeviceProvisionStatus.Provisioned, ct);
         if (device is null) return false;
+        if (inventory.LinuxUpdateScan is { } report)
+        {
+            if (device.AgentPlatform != AgentPlatform.Linux) throw new ArgumentException("Linux update inventory requires a Linux device.");
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(682947233, {deviceId})", ct);
+            var state = await LinuxUpdateStorage.GetAsync(db, deviceId, ct);
+            LinuxUpdateStorage.ApplyScan(state, report, clock.GetUtcNow().UtcDateTime);
+            // Inventory must not clear the outcome of the last installation policy.
+            if (state.HistoryJson == "[]") state.Success = report.Success;
+        }
         if (inventory.CustomInventory is { } customInventory)
         {
             var run = await db.Set<AgentPolicyRun>().AsNoTracking()

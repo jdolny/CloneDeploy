@@ -111,8 +111,8 @@ public static class DeviceQueryCompiler
         var property = DeviceQueryCatalog.Property(scope, field);
         if (!DeviceQueryCatalog.Operators(scope, field).Contains(node.Operator)) throw new InvalidOperationException("This operator is not valid for the selected field.");
         var value = node.Value ?? "";
-        if (scope == "" && field == "AgentPlatform" && value is not (CloneDeploy_Agent.Contracts.AgentPlatform.Windows or CloneDeploy_Agent.Contracts.AgentPlatform.MacOS))
-            throw new InvalidOperationException("Select Windows or macOS for Platform.");
+        if (scope == "" && field == "AgentPlatform" && value is not (CloneDeploy_Agent.Contracts.AgentPlatform.Windows or CloneDeploy_Agent.Contracts.AgentPlatform.MacOS or CloneDeploy_Agent.Contracts.AgentPlatform.Linux))
+            throw new InvalidOperationException("Select Windows, macOS or Linux for Platform.");
         if (value.Length > 1000) throw new InvalidOperationException("Condition values must be at most 1000 characters.");
         if (scope == "" && field is "IsAdSync" or "AdDisabled")
         {

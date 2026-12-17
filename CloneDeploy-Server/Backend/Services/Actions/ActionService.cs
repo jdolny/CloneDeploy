@@ -22,6 +22,7 @@ public sealed class ActionService(
     NotificationActionService message,
     DomainJoinActionService domainJoin,
     WindowsUpdateActionService windowsUpdate,
+    LinuxUpdateActionService linuxUpdate,
     AuthenticationStateProvider authentication,
     IAuthorizationService authorization,
     ILogger<ActionService> logger)
@@ -75,12 +76,19 @@ public sealed class ActionService(
     public Task<ServiceResult<List<Policy>>> GetUsedByDomainJoinAsync(Guid guid) => ExecuteAsync(() => domainJoin.GetUsedByAsync(guid));
     public Task<ServiceResult<List<AuditLog>>> GetAuditDomainJoinAsync(Guid guid) => ExecuteAsync(() => domainJoin.GetAuditAsync(guid));
     public Task<ServiceResult<List<WindowsUpdateAction>>> GetWindowsUpdateActionsAsync(string? searchText = null, bool includeArchived = false) => ExecuteAsync(() => windowsUpdate.GetAsync(searchText, includeArchived));
+    public Task<ServiceResult<List<LinuxUpdateAction>>> GetLinuxUpdateActionsAsync(string? searchText = null, bool includeArchived = false) => ExecuteAsync(() => linuxUpdate.GetAsync(searchText, includeArchived));
     public Task<ServiceResult<WindowsUpdateAction>> GetWindowsUpdateAsync(int id) => ExecuteAsync(() => windowsUpdate.GetByIdAsync(id));
+    public Task<ServiceResult<LinuxUpdateAction>> GetLinuxUpdateAsync(int id) => ExecuteAsync(() => linuxUpdate.GetByIdAsync(id));
     public Task<ServiceResult<WindowsUpdateAction>> CreateWindowsUpdateAsync(string name, string? description) => ExecuteAsync(() => windowsUpdate.CreateAsync(name, description));
+    public Task<ServiceResult<LinuxUpdateAction>> CreateLinuxUpdateAsync(string name, string? description) => ExecuteAsync(() => linuxUpdate.CreateAsync(name, description));
     public Task<ServiceResult> UpdateGeneralWindowsUpdateAsync(WindowsUpdateAction action) => ExecuteAsync(() => windowsUpdate.UpdateGeneralAsync(action));
+    public Task<ServiceResult> UpdateGeneralLinuxUpdateAsync(LinuxUpdateAction action) => ExecuteAsync(() => linuxUpdate.UpdateGeneralAsync(action));
     public Task<ServiceResult> UpdateWindowsUpdateAsync(WindowsUpdateAction action) => ExecuteAsync(() => windowsUpdate.UpdateAsync(action));
+    public Task<ServiceResult> UpdateLinuxUpdateAsync(LinuxUpdateAction action) => ExecuteAsync(() => linuxUpdate.UpdateAsync(action));
     public Task<ServiceResult<List<Policy>>> GetUsedByWindowsUpdateAsync(Guid guid) => ExecuteAsync(() => windowsUpdate.GetUsedByAsync(guid));
+    public Task<ServiceResult<List<Policy>>> GetUsedByLinuxUpdateAsync(Guid guid) => ExecuteAsync(() => linuxUpdate.GetUsedByAsync(guid));
     public Task<ServiceResult<List<AuditLog>>> GetAuditWindowsUpdateAsync(Guid guid) => ExecuteAsync(() => windowsUpdate.GetAuditAsync(guid));
+    public Task<ServiceResult<List<AuditLog>>> GetAuditLinuxUpdateAsync(Guid guid) => ExecuteAsync(() => linuxUpdate.GetAuditAsync(guid));
     public Task<ServiceResult<List<NotificationAction>>> GetNotificationActionsAsync(string? searchText = null, bool includeArchived = false) => ExecuteAsync(() => message.GetAsync(searchText, includeArchived));
     public Task<ServiceResult<NotificationAction>> GetNotificationAsync(int id) => ExecuteAsync(() => message.GetByIdAsync(id));
     public Task<ServiceResult<NotificationAction>> CreateNotificationAsync(string name, string? description) => ExecuteAsync(() => message.CreateAsync(name, description));
@@ -144,9 +152,13 @@ public sealed class ActionService(
             nameof(GetUsedByDomainJoinAsync) => Constants.Permissions.PolicyView,
             nameof(GetAuditDomainJoinAsync) => Constants.Permissions.PolicyView,
             nameof(GetWindowsUpdateActionsAsync) => Constants.Permissions.PolicyView,
+            nameof(GetLinuxUpdateActionsAsync) => Constants.Permissions.PolicyView,
             nameof(GetWindowsUpdateAsync) => Constants.Permissions.PolicyView,
+            nameof(GetLinuxUpdateAsync) => Constants.Permissions.PolicyView,
             nameof(GetUsedByWindowsUpdateAsync) => Constants.Permissions.PolicyView,
+            nameof(GetUsedByLinuxUpdateAsync) => Constants.Permissions.PolicyView,
             nameof(GetAuditWindowsUpdateAsync) => Constants.Permissions.PolicyView,
+            nameof(GetAuditLinuxUpdateAsync) => Constants.Permissions.PolicyView,
             nameof(GetNotificationActionsAsync) => Constants.Permissions.PolicyView,
             nameof(GetNotificationAsync) => Constants.Permissions.PolicyView,
             nameof(GetUsedByNotificationAsync) => Constants.Permissions.PolicyView,

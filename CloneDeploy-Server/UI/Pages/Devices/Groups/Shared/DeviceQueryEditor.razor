@@ -25,6 +25,7 @@
                         <select @bind="Node.Value" @bind:after="Notify">
                             <option value="@CloneDeploy_Agent.Contracts.AgentPlatform.Windows">Windows</option>
                             <option value="@CloneDeploy_Agent.Contracts.AgentPlatform.MacOS">macOS</option>
+                            <option value="@CloneDeploy_Agent.Contracts.AgentPlatform.Linux">Linux</option>
                         </select>
                     }
                     else if (Node.Field is "CustomAttributeId" or "ScriptActionId")

@@ -1,4 +1,14 @@
 [
+  {
+    "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/LinuxUpdateActionDialog.razor",
+    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": [
+      "Cancel",
+      "Create"
+    ]
+  },
 {
   "source": "CloneDeploy-Server/UI/Pages/SharedResources/RebootCoordination/RebootCoordinationDialog.razor",
   "href": "ui/shared-resources/reboot-coordination-groups.html",

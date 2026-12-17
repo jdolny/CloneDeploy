@@ -18,7 +18,17 @@
             </MudStack>
         }
     </MudTabPanel>
-    @if (Device.AgentPlatform != CloneDeploy_Agent.Contracts.AgentPlatform.MacOS)
+    @if (Device.AgentPlatform == CloneDeploy_Agent.Contracts.AgentPlatform.Linux)
+    {
+        <MudTabPanel Text="@Loc["Device.LinuxUpdates"]">
+            <TabHelp Href="ui/reports/linux-updates.html" Title="@Loc["Device.LinuxUpdates"]" />
+            @if (IsActive)
+            {
+                <MudStack Class="stack-full"><DeviceLinuxUpdatesTab DeviceId="Device.Id" /></MudStack>
+            }
+        </MudTabPanel>
+    }
+    else if (Device.AgentPlatform != CloneDeploy_Agent.Contracts.AgentPlatform.MacOS)
     {
         <MudTabPanel Text="@Loc[LocKeys.Device.WindowsUpdates]">
             <TabHelp Href="ui/devices/device-inventory-windows-updates.html" Title="@Loc[LocKeys.Device.WindowsUpdates]" />

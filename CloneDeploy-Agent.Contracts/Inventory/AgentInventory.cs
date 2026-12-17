@@ -23,6 +23,8 @@ public sealed class AgentInventory
     public List<InventoryPrinter>? Printers { get; set; }
     public List<InventorySoftware>? Software { get; set; }
     public List<InventoryCertificate>? Certificate { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LinuxUpdateReport? LinuxUpdateScan { get; set; }
     public List<InventoryWindowsUpdate>? WindowsUpdate { get; set; }
     public InventoryWindowsUpdateScan? WindowsUpdateScan { get; set; }
     public InventoryCustomCollection? CustomInventory { get; set; }

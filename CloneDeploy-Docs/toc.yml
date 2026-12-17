@@ -290,6 +290,8 @@
             href: ui/policies-actions/action-history-deployments.md
         - name: "Relations"
           href: ui/policies-actions/software-actions-used-by.md
+      - name: "Linux Updates"
+        href: ui/policies-actions/linuxupdate-actions.md
       - name: "Windows Updates"
         href: ui/policies-actions/windowsupdate-actions.md
         items:
@@ -476,6 +478,8 @@
         href: ui/reports/user-reports-self-service.md
       - name: "Login History"
         href: ui/reports/user-reports-login-history.md
+    - name: "Linux Updates"
+      href: ui/reports/linux-updates.md
     - name: "Windows Updates"
       href: ui/shared-resources/windows-updates.md
       items:

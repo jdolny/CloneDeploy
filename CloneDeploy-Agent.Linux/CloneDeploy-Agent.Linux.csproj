@@ -8,6 +8,7 @@
     <PublishSelfContained>true</PublishSelfContained>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Updates/apt_updates.py" LogicalName="apt_updates.py" />
     <InternalsVisibleTo Include="LinuxAgent" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <ProjectReference Include="../CloneDeploy-Agent.Core/CloneDeploy-Agent.Core.csproj" />

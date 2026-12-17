@@ -19,9 +19,26 @@ internal static class LinuxReboot
         };
     }
 
+    internal static async Task<bool?> RequiredAsync(string manager, CancellationToken ct)
+    {
+        if (File.Exists("/run/reboot-required")) return true;
+        if (manager == "apt") return false;
+        if (manager is not ("dnf" or "dnf5")) return null;
+        try
+        {
+            await LinuxTools.RunAsync("/usr/bin/" + manager, ct, "needs-restarting", "-r");
+            return false;
+        }
+        catch (LinuxTools.ToolExitException ex) when (ex.Code == 1 &&
+            (ex.Output.Contains("Reboot is required", StringComparison.OrdinalIgnoreCase) ||
+             ex.Output.Contains("reboot is recommended", StringComparison.OrdinalIgnoreCase)))
+        { return true; }
+        catch (Exception) when (!ct.IsCancellationRequested) { return null; }
+    }
+
     public static async Task CompleteAsync(List<AgentPolicyContent> policies, CancellationToken ct)
     {
-        var required = File.Exists("/run/reboot-required");
+        var required = await RequiredAsync(LinuxUpdateRunner.Detect(), ct) == true;
         var noSessions = false;
         if (policies.Any(p => p.Settings.Number("CompletedAction") is 2 or 4))
         {

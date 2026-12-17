@@ -21,6 +21,7 @@ public static class Constants
         public const string ReportDevices = "Report.Devices";
         public const string ReportUsers = "Report.Users";
         public const string ReportWindowsUpdates = "Report.WindowsUpdates";
+        public const string ReportLinuxUpdates = "Report.LinuxUpdates";
         public const string ReportSoftware = "Report.Software";
         public const string ReportPolicies = "Report.Policies";
         public const string ReportSoftwareRemovalAll = "Report.SoftwareRemovalAll";
@@ -107,6 +108,7 @@ public static class Constants
             new(ReportDevices, "Reports", "Devices"),
             new(ReportUsers, "Reports", "Users"),
             new(ReportWindowsUpdates, "Reports", "Windows Updates"),
+            new(ReportLinuxUpdates, "Reports", "Linux Updates"),
             new(ReportSoftware, "Reports", "Software"),
             new(ReportPolicies, "Reports", "Policies"),
             new(ReportSoftwareRemovalAll, "Reports", "Software removal all"),

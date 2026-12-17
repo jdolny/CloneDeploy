@@ -43,6 +43,11 @@ public sealed class AgentPoliciesController(AgentPolicyExecutionService service)
     public async Task<IActionResult> SetupReadiness(AgentSetupReadiness request, CancellationToken ct) =>
         this.ToHttp(await service.ReportSetupReadinessAsync(DeviceId, request, ct));
 
+    [HttpPost("runs/{runId:guid}/linux-updates/{actionGuid:guid}")]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<IActionResult> LinuxUpdates(Guid runId, Guid actionGuid, LinuxUpdateReport report, CancellationToken ct) =>
+        this.ToHttp(await service.LinuxUpdatesAsync(DeviceId, runId, actionGuid, report, ct));
+
     [HttpPost("results")]
     [RequestSizeLimit(PolicyResultRequestBytes)]
     public async Task<IActionResult> Complete(AgentPolicyResult request, CancellationToken ct) =>

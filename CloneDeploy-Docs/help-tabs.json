@@ -1,5 +1,33 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
+    "tab": "@Loc[LocKeys.Action.General]",
+    "title": "General",
+    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "label": "General"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
+    "tab": "@Loc[LocKeys.Action.Configuration]",
+    "title": "Configuration",
+    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "label": "Configuration"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
+    "tab": "@Loc[LocKeys.Device.Relations]",
+    "title": "Relations",
+    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "label": "Relations"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
+    "tab": "@Loc[LocKeys.Policy.Activity]",
+    "title": "History",
+    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "label": "History"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Administration/ServerSettings/ServerAdministrationPage.razor",
     "tab": "@Loc[LocKeys.Ui.ServerLogViewer.Title]",
     "title": "Log Viewer",

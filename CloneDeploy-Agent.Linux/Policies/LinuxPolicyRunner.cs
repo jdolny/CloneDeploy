@@ -11,6 +11,7 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
     private readonly PolicyJournal journal = new(options);
     private readonly PolicyCache cache = new(options);
     private bool startup = true;
+    internal required LinuxUpdateRunner Updates { get; init; }
 
     public async Task RunAsync(HttpClient client, Guid device, CancellationToken ct)
     {
@@ -93,6 +94,9 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             Detail = string.IsNullOrWhiteSpace(detail) ? result.ToString() : detail[..Math.Min(detail.Length, 16000)]
         });
 
+    private string UpdatePath(Guid run, Guid action) =>
+        Path.Combine(options.StateDirectory, $"updates-{run:N}-{action:N}.json");
+
     private async Task ReportAsync(HttpClient client, Guid device, CancellationToken ct)
     {
         foreach (var (start, result) in journal.ReadReportPayloads(device))
@@ -100,8 +104,25 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             try
             {
                 using var admission = await client.PostAsJsonAsync($"{Endpoint}/runs", start, ct);
-                if (admission.StatusCode == HttpStatusCode.NotFound) { journal.MarkReported(start.RunId); continue; }
+                if (admission.StatusCode == HttpStatusCode.NotFound)
+                {
+                    foreach (var file in Directory.EnumerateFiles(options.StateDirectory, $"updates-{start.RunId:N}-*.json"))
+                        File.Delete(file);
+                    journal.MarkReported(start.RunId);
+                    continue;
+                }
                 admission.EnsureSuccessStatusCode();
+                // The server only accepts update snapshots while this device's run is open.
+                foreach (var file in Directory.EnumerateFiles(options.StateDirectory, $"updates-{start.RunId:N}-*.json")
+                    .OrderBy(File.GetLastWriteTimeUtc))
+                {
+                    var action = Guid.ParseExact(Path.GetFileNameWithoutExtension(file).Split('-')[2], "N");
+                    using var payload = new ByteArrayContent(await File.ReadAllBytesAsync(file, ct));
+                    payload.Headers.ContentType = new("application/json");
+                    using var saved = await client.PostAsync($"{Endpoint}/runs/{start.RunId}/linux-updates/{action}", payload, ct);
+                    saved.EnsureSuccessStatusCode();
+                    File.Delete(file);
+                }
                 using var response = await client.PostAsJsonAsync($"{Endpoint}/results", result, ct);
                 response.EnsureSuccessStatusCode();
                 journal.MarkReported(start.RunId);
@@ -125,6 +146,7 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             a.Guid != Guid.Empty && Condition(a.Condition) && !a.Settings.Flag("AddInventoryCollection")
             && a.Settings.Number("ManagedCredentialId") == 0 && (a.Type switch
             {
+                (int)ActionType.LinuxUpdate => a.Files.Count == 0 && LinuxUpdateRunner.ReadSettings(a.Settings) is not null,
                 (int)ActionType.Script => Script(a),
                 (int)ActionType.Command => a.Settings.Text("Command").StartsWith('/') ||
                     a.Files.Any(f => f.Name == a.Settings.Text("Command") || "./" + f.Name == a.Settings.Text("Command")),
@@ -154,7 +176,17 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, Func<HttpClient, C
             action = action with { Condition = null };
             if (action.Type == (int)ActionType.Command) action = UnixCommandRunner.Prepare(action);
             UnixScriptResult result;
-            if (action.Type == (int)ActionType.File)
+            if (action.Type == (int)ActionType.LinuxUpdate)
+            {
+                var report = await Updates.RunAsync(LinuxUpdateRunner.ReadSettings(action.Settings), ct);
+                var path = UpdatePath(run.RunId, action.Guid);
+                var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(report, System.Text.Json.JsonSerializerOptions.Web);
+                if (bytes.Length > 12 * 1024 * 1024) throw new InvalidDataException("Linux update report too large.");
+                await File.WriteAllBytesAsync(path + ".tmp", bytes, ct);
+                File.Move(path + ".tmp", path, true);
+                result = new(report.Success, $"{action.Name} ({report.Manager}) {report.Detail}");
+            }
+            else if (action.Type == (int)ActionType.File)
                 result = await new UnixFileDeployment(options).RunAsync(action, client, run.RunId,
                     run.DeviceGuid, run.Snapshot.Hash, content, ct);
             else if (action.Files.Count > 0)

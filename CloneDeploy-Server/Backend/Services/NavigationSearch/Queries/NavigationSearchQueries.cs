@@ -72,6 +72,7 @@ public sealed class NavigationSearchQueries(
                 .Concat(db.PrinterActions.AsNoTracking().Select(x => new { x.Id, x.Name, Route = "printer" }))
                 .Concat(db.ScriptActions.AsNoTracking().Select(x => new { x.Id, x.Name, Route = "script" }))
                 .Concat(db.SoftwareActions.AsNoTracking().Select(x => new { x.Id, x.Name, Route = "software" }))
+                .Concat(db.LinuxUpdateActions.AsNoTracking().Select(x => new { x.Id, x.Name, Route = "linuxupdate" }))
                 .Concat(db.WindowsUpdateActions.AsNoTracking().Select(x => new { x.Id, x.Name, Route = "windowsupdate" }));
             var actions = await actionQuery.Where(x => EF.Functions.ILike(x.Name, pattern, "\\"))
                 .OrderBy(x => x.Name).ThenBy(x => x.Route).ThenBy(x => x.Id).Take(ResultsPerCategory).ToListAsync(ct);

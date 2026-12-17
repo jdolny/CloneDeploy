@@ -376,6 +376,7 @@ try
     builder.Services.AddScoped<CertificateService>();
     builder.Services.AddScoped<SiteService>();
     builder.Services.AddScoped<WindowsUpdateService>();
+    builder.Services.AddScoped<LinuxUpdateService>();
     builder.Services.AddScoped<EmailNotificationUiService>();
     builder.Services.AddScoped<ActionDeploymentUiService>();
     builder.Services.AddScoped<ServerSettingsUiService>();
@@ -491,6 +492,7 @@ builder.Services.AddScoped<AgentImagingBootService>();
     builder.Services.AddScoped<PrinterActionService>();
     builder.Services.AddScoped<DomainJoinActionService>();
     builder.Services.AddScoped<WindowsUpdateActionService>();
+    builder.Services.AddScoped<LinuxUpdateActionService>();
     builder.Services.AddScoped<WindowsUpdateApprovalService>();
     builder.Services.AddScoped<WindowsUpdateAutoApprovalService>();
     builder.Services.AddScoped<WindowsUpdateAutoApproval>();

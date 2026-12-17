@@ -1,0 +1,96 @@
+@page "/reports/linuxupdates"
+@page "/reports/linux-updates"
+@attribute [Authorize(Policy = Constants.Permissions.ReportLinuxUpdates)]
+@using CloneDeploy_Server.UI.Pages.Devices.Devices
+@inject LinuxUpdateService Service
+
+<AppPageTitle Text="@Loc["Device.LinuxUpdates"]" />
+<MudPaper Class="device-list-filters device-search-panel" Elevation="0">
+    <MudStack Spacing="3">
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+            @foreach (var filter in Filters)
+            {
+                <MudButton Variant="@(_filter == filter ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                           OnClick="@(() => SelectFilter(filter))">@Loc["Linux." + filter] (@_items.Count(x => Matches(x, filter)))</MudButton>
+            }
+        </MudStack>
+        <MudTextField T="string" @bind-Value="_search" Placeholder="@Loc["Linux.Search"]" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" DebounceInterval="300"
+                      Variant="Variant.Outlined" Clearable="true" />
+    </MudStack>
+</MudPaper>
+<MudDataGrid T="LinuxUpdateRow" Items="Rows" Loading="_loading" Dense="true" Hover="true" Elevation="0" Outlined="true"
+             RowsPerPage="@Constants.UI.DefaultPageSize" Class="resource-list-grid" Filterable="true"
+             FilterMode="DataGridFilterMode.ColumnFilterMenu" ColumnResizeMode="ResizeMode.Column" HorizontalScrollbar="true">
+    <ToolBarContent>
+        <MudIcon Icon="@Icons.Material.Outlined.SystemUpdate" Color="Color.Primary"/>
+        <MudText Typo="Typo.h6">@Loc["Device.LinuxUpdates"]</MudText>
+        <MudSpacer/>
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh" Disabled="_loading" OnClick="Load" aria-label="@Loc["Linux.Reload"]" />
+    </ToolBarContent>
+    <Columns>
+        <PropertyColumn Property="x => x.Name" Title="@Loc["Linux.Device"]">
+            <CellTemplate><MudLink Class="device-name-link" OnClick="@(() => _device = context.Item)">@context.Item.Name</MudLink></CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Distribution" Title="@Loc["Linux.Distribution"]"/>
+        <PropertyColumn Property="x => x.Available" Title="@Loc["Linux.Available"]"/>
+        <PropertyColumn Property="x => x.Security" Title="@Loc["Linux.Sec"]">
+            <CellTemplate>@(context.Item.Security?.ToString() ?? Loc["Linux.Unknown"].Value)</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.RebootRequired" Title="@Loc["Linux.Reboot"]">
+            <CellTemplate>@Loc[context.Item.RebootRequired switch { true => "Linux.Yes", false => "Linux.No", _ => "Linux.Unknown" }]</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.LastScanUtc" Title="@Loc["Linux.LastScan"]" Format="g"/>
+        <PropertyColumn Property="x => x.LastInstallUtc" Title="@Loc["Linux.LastInstall"]" Format="g"/>
+        <PropertyColumn Property="x => x.Success" Title="@Loc["Linux.LastRun"]">
+            <CellTemplate>@Loc[context.Item.Success switch { true => "Linux.Success", false => "Linux.Failed", _ => "Linux.Never" }]</CellTemplate>
+        </PropertyColumn>
+    </Columns>
+    <PagerContent><MudDataGridPager T="LinuxUpdateRow"/></PagerContent>
+    <NoRecordsContent><MudText>@Loc["Linux.Empty"]</MudText></NoRecordsContent>
+</MudDataGrid>
+@if (_device is not null)
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-4">
+        <MudText Typo="Typo.h6">@_device.Name</MudText>
+        <MudSpacer/>
+        <MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="@(() => _device = null)" aria-label="@Loc["Linux.Close"]" />
+    </MudStack>
+    <DeviceLinuxUpdatesTab DeviceId="_device.Id" @key="_device.Id" />
+}
+
+@code {
+    private static readonly string[] Filters = ["Devices", "Current", "Missing", "Sec", "Reboot", "Failed", "Overdue"];
+    private List<LinuxUpdateRow> _items = [];
+    private LinuxUpdateRow? _device;
+    private string _filter = "Devices";
+    private string? _search;
+    private bool _loading;
+    private IEnumerable<LinuxUpdateRow> Rows => _items.Where(x => Matches(x, _filter) &&
+        (string.IsNullOrWhiteSpace(_search) || x.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+         x.Distribution?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true));
+    private void SelectFilter(string filter) { _filter = filter; _device = null; }
+    private static bool Matches(LinuxUpdateRow item, string filter)
+    {
+        var stale = item.LastScanUtc is null || item.LastScanUtc < DateTime.UtcNow.AddDays(-7);
+        return filter switch
+        {
+            "Current" => item.Success == true && !stale && item.Available == 0,
+            "Missing" => item.Available > 0,
+            "Sec" => item.Security > 0,
+            "Reboot" => item.RebootRequired == true,
+            "Failed" => item.Success == false,
+            "Overdue" => stale,
+            _ => true
+        };
+    }
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        _device = null;
+        _loading = true;
+        try { _items = await Service.FleetAsync(); }
+        catch { Snackbar.Add(Loc["Linux.LoadError"], Severity.Error); }
+        finally { _loading = false; }
+    }
+}

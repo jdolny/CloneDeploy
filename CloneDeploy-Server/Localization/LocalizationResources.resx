@@ -5899,4 +5899,52 @@ Please describe your issue:
   <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabilizing</value></data>
   <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Review and reset</value></data>
   <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Confirm that {0} has recovered, no restart is still scheduled, and it is safe to allow another group member to reboot. Clear the stalled reservation?</value></data>
+  <data name="Linux.Scan" xml:space="preserve"><value>Scan only</value></data>
+  <data name="Linux.All" xml:space="preserve"><value>Install all updates</value></data>
+  <data name="Linux.Security" xml:space="preserve"><value>Install security updates</value></data>
+  <data name="Linux.Selected" xml:space="preserve"><value>Install selected packages</value></data>
+  <data name="Linux.Packages" xml:space="preserve"><value>Package names</value></data>
+  <data name="Linux.Exclusions" xml:space="preserve"><value>Excluded packages</value></data>
+  <data name="Linux.Refresh" xml:space="preserve"><value>Refresh repository metadata</value></data>
+  <data name="Device.LinuxUpdates" xml:space="preserve"><value>Linux Updates</value></data>
+  <data name="Enum.CloneDeploy_Agent.Contracts.ActionType.LinuxUpdate" xml:space="preserve"><value>Linux Update</value></data>
+  <data name="Ui.ManageLinuxUpdateActionPage.LinuxUpdateAction0" xml:space="preserve"><value>Linux Update action • {0}</value></data>
+  <data name="Ui.ManageLinuxUpdateActionPage.BackToLinuxUpdateActions" xml:space="preserve"><value>Back to Linux Update actions</value></data>
+  <data name="Ui.LinuxUpdatePage.LinuxUpdateActions" xml:space="preserve"><value>Linux Update actions</value></data>
+  <data name="Ui.LinuxUpdatePage.NoLinuxUpdateActionsFound" xml:space="preserve"><value>No Linux Update actions found</value></data>
+  <data name="Ui.LinuxUpdateActionDialog.NewLinuxUpdateAction" xml:space="preserve"><value>New Linux Update action</value></data>
+  <data name="Linux.Search" xml:space="preserve"><value>Search devices or distributions</value></data>
+  <data name="Linux.Device" xml:space="preserve"><value>Device</value></data>
+  <data name="Linux.Distribution" xml:space="preserve"><value>Distribution</value></data>
+  <data name="Linux.Available" xml:space="preserve"><value>Available</value></data>
+  <data name="Linux.Sec" xml:space="preserve"><value>Security</value></data>
+  <data name="Linux.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Linux.Reboot" xml:space="preserve"><value>Reboot required</value></data>
+  <data name="Linux.Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Linux.No" xml:space="preserve"><value>No</value></data>
+  <data name="Linux.LastScan" xml:space="preserve"><value>Last scan (UTC)</value></data>
+  <data name="Linux.LastInstall" xml:space="preserve"><value>Last install (UTC)</value></data>
+  <data name="Linux.LastRun" xml:space="preserve"><value>Last run</value></data>
+  <data name="Linux.Success" xml:space="preserve"><value>Success</value></data>
+  <data name="Linux.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Linux.Never" xml:space="preserve"><value>No successful scan</value></data>
+  <data name="Linux.Empty" xml:space="preserve"><value>No matching devices</value></data>
+  <data name="Linux.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Linux.Devices" xml:space="preserve"><value>All devices</value></data>
+  <data name="Linux.Current" xml:space="preserve"><value>Up to date</value></data>
+  <data name="Linux.Missing" xml:space="preserve"><value>Missing updates</value></data>
+  <data name="Linux.Overdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="Linux.LoadError" xml:space="preserve"><value>Unable to load Linux updates.</value></data>
+  <data name="Linux.Pending" xml:space="preserve"><value>Pending updates</value></data>
+  <data name="Linux.Package" xml:space="preserve"><value>Package</value></data>
+  <data name="Linux.Arch" xml:space="preserve"><value>Architecture</value></data>
+  <data name="Linux.Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Linux.Class" xml:space="preserve"><value>Classification</value></data>
+  <data name="Linux.Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Linux.History" xml:space="preserve"><value>Update history</value></data>
+  <data name="Linux.Run" xml:space="preserve"><value>Policy run</value></data>
+  <data name="Linux.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Linux.Reload" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Linux.None" xml:space="preserve"><value>No pending updates</value></data>
+  <data name="Linux.Unconfigured" xml:space="preserve"><value>Not configured</value></data>
 </root>

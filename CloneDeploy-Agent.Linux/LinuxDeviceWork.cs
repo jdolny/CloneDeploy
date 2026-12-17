@@ -6,7 +6,13 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
     Func<CancellationToken, Task<AgentInventory>> collect)
 {
     private sealed record InventoryStamp(Guid Device, DateTimeOffset Submitted);
+    private sealed record MetadataStamp(string Manager, DateTimeOffset Refreshed);
+    private static int MetadataMinutes =>
+        int.TryParse(Environment.GetEnvironmentVariable("CLONEDEPLOY_METADATA_CACHE_MINUTES"), out var value)
+            && value is >= 0 and <= 10080 ? value : 360;
+
     private LinuxPolicyRunner? policies;
+    internal LinuxUpdateRunner Updates { get; init; } = new(LinuxUpdateRunner.Detect(), LinuxTools.PackageAsync);
 
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly Dictionary<Guid, AgentInventoryReceipt> completed = [];
@@ -40,6 +46,41 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         finally { gate.Release(); }
     }
 
+    private async Task CollectUpdatesAsync(AgentInventory snapshot, CancellationToken ct)
+    {
+        const string stampPath = "repository-metadata.json";
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            var stamp = store.Read<MetadataStamp>(stampPath);
+            var refresh = stamp is null || stamp.Manager != Updates.Manager || stamp.Refreshed > now ||
+                stamp.Refreshed <= now.AddMinutes(-MetadataMinutes);
+            var report = await Updates.RunAsync(new(LinuxUpdateMode.Scan, "", "", refresh, 1), ct);
+            if (report.Success)
+            {
+                if (refresh) store.Save(stampPath, new MetadataStamp(Updates.Manager, now));
+            }
+            else
+            {
+                snapshot.Warnings.Add("Linux updates");
+                Console.Error.WriteLine(report.Detail);
+                if (!refresh) store.Save(stampPath, new MetadataStamp(Updates.Manager, DateTimeOffset.MinValue));
+            }
+            snapshot.LinuxUpdateScan = report.Success ? report : report with { Pending = null };
+            // An oversized optional section must not prevent hardware and software submission.
+            if (System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(snapshot, System.Text.Json.JsonSerializerOptions.Web).Length > 10 * 1024 * 1024)
+            {
+                snapshot.LinuxUpdateScan = null;
+                snapshot.Warnings.Add("Linux update list too large");
+            }
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            snapshot.Warnings.Add("Linux updates");
+            Console.Error.WriteLine($"Update scan unavailable ({ex.GetType().Name}).");
+        }
+    }
+
     private async Task RunCoreAsync(bool inventoryOnly, CancellationToken ct)
     {
         var device = identity.State.DeviceGuid ?? throw new InvalidOperationException("Missing device identity.");
@@ -58,7 +99,11 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromMinutes(3));
             var snapshot = await collect(deadline.Token);
-            await AgentInventorySubmission.SendAsync(http, snapshot, deadline.Token);
+            // Bound the optional scan independently so a slow repository cannot cancel the upload.
+            await CollectUpdatesAsync(snapshot, token);
+            using var upload = CancellationTokenSource.CreateLinkedTokenSource(token);
+            upload.CancelAfter(TimeSpan.FromMinutes(2));
+            await AgentInventorySubmission.SendAsync(http, snapshot, upload.Token);
             store.Save("inventory.json", new InventoryStamp(device, DateTimeOffset.UtcNow));
             Console.WriteLine($"Inventory saved. Unavailable sections: {string.Join(", ", snapshot.Warnings.DefaultIfEmpty("none"))}.");
         }
@@ -77,7 +122,7 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         { Console.Error.WriteLine($"Inventory failed ({ex.GetType().Name}). Retrying on next check-in."); }
-        policies ??= new LinuxPolicyRunner(options, SubmitAsync);
+        policies ??= new LinuxPolicyRunner(options, SubmitAsync) { Updates = Updates };
         await policies.RunAsync(client, device, ct);
     }
 }

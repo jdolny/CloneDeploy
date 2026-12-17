@@ -12,4 +12,5 @@ public enum ActionType
     Sysprep = 7,
     DomainJoin = 8,
     WindowsUpdate = 9,
+    LinuxUpdate = 10,
 }

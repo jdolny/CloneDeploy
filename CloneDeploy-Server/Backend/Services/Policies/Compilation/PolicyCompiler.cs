@@ -18,6 +18,8 @@ internal static class PolicyCompiler
         var reference = await db.ActionReferences.AsNoTracking().SingleOrDefaultAsync(x => x.ActionGuid == guid);
         if (reference is null || reference.ArchivedAtUtc is not null)
             return (null, "Choose an existing, non-archived action.");
+        if (reference.ActionType == ActionType.LinuxUpdate)
+            return (null, "Linux updates require a device policy.");
         var compiled = await CompileActionAsync(db, guid, reference!.ActionType, false);
         if (compiled.Value?.Settings.TryGetProperty("AddInventoryCollection", out var custom) == true && custom.ValueKind == JsonValueKind.True)
             return (null, "Custom inventory scripts must run through a policy with Collect inventory enabled.");
@@ -83,6 +85,9 @@ internal static class PolicyCompiler
             });
         }
 
+        if (actions.Any(x => x.Type == ActionType.LinuxUpdate) &&
+            (policy.Trigger is PolicyTrigger.Login or PolicyTrigger.SelfServiceOnly || policy.ExecutionType != PolicyExecutionType.Install))
+            return (null, "Linux updates require a startup or check-in install policy.");
         var inventoryScripts = actions.Where(x => x.Settings.TryGetProperty("AddInventoryCollection", out var custom)
             && custom.ValueKind == JsonValueKind.True).Select(x => x.Guid).ToHashSet();
         if (inventoryScripts.Count > InventoryCustomValue.MaximumResults)
@@ -149,6 +154,13 @@ internal static class PolicyCompiler
         object settings;
         switch (type)
         {
+            case ActionType.LinuxUpdate:
+                var linux = await db.LinuxUpdateActions.AsNoTracking().SingleOrDefaultAsync(x => x.Guid == guid);
+                if (linux is null) return (null, "The Linux Update action no longer exists.");
+                if (LinuxUpdateActionService.ValidateConfiguration(linux) is { } error) return (null, error);
+                name = linux.Name;
+                settings = LinuxUpdateActionService.Settings(linux);
+                break;
             case ActionType.WindowsUpdate:
                 var update = await db.WindowsUpdateActions.AsNoTracking().SingleOrDefaultAsync(x => x.Guid == guid);
                 if (update is null) return (null, "The Windows Update action no longer exists.");

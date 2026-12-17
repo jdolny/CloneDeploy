@@ -67,6 +67,7 @@
             <AuthorizedNavigationLink Policy="@Constants.Permissions.PolicyView" Href="/actions/script" Text="@Loc[LocKeys.Ui.NavMenu.Script]" />
             <AuthorizedNavigationLink Policy="@Constants.Permissions.PolicyView" Href="/actions/software" Text="@Loc[LocKeys.Device.Software]" />
             <AuthorizedNavigationLink Policy="@Constants.Permissions.PolicyView" Href="/actions/windowsupdate" Text="@Loc[LocKeys.Device.WindowsUpdates]" />
+            <AuthorizedNavigationLink Policy="@Constants.Permissions.PolicyView" Href="/actions/linuxupdate" Text="@Loc["Device.LinuxUpdates"]" />
         </MudNavGroup>
     </AuthorizedNavigationGroup>
 
@@ -101,6 +102,7 @@
         <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportDevices" Href="/reports/devices" Text="@Loc[LocKeys.Group.Devices]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportUsers" Href="/reports/user" Text="@Loc[LocKeys.Common.Users]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportWindowsUpdates" Href="/reports/windowsupdates" Text="@Loc[LocKeys.Device.WindowsUpdates]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportLinuxUpdates" Href="/reports/linuxupdates" Text="@Loc["Device.LinuxUpdates"]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportSoftware" Href="/reports/software" Text="@Loc[LocKeys.Device.Software]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportPolicies" Href="/reports/policies" Text="@Loc[LocKeys.Policy.Policies]" />
     </AuthorizedNavigationGroup>
@@ -112,7 +114,7 @@
     private static readonly string[] PoliciesPermissions = [Constants.Permissions.PolicyView];
     private static readonly string[] ImagingPermissions = [Constants.Permissions.ImageView, Constants.Permissions.DeploymentProfileView, Constants.Permissions.DeploymentRuleView, Constants.Permissions.OuNamingRuleView, Constants.Permissions.DriverPackView, Constants.Permissions.ImagePrepProfileView];
     private static readonly string[] SharedPermissions = [Constants.Permissions.RebootCoordinationView, Constants.Permissions.CustomAttributeView, Constants.Permissions.ScheduleView, Constants.Permissions.UserAudienceView, Constants.Permissions.SelfServiceCategoryView, Constants.Permissions.TagView];
-    private static readonly string[] ReportsPermissions = [Constants.Permissions.ReportHelpDesk, Constants.Permissions.ReportDevices, Constants.Permissions.ReportUsers, Constants.Permissions.ReportWindowsUpdates, Constants.Permissions.ReportSoftware, Constants.Permissions.ReportPolicies];
+    private static readonly string[] ReportsPermissions = [Constants.Permissions.ReportHelpDesk, Constants.Permissions.ReportDevices, Constants.Permissions.ReportUsers, Constants.Permissions.ReportWindowsUpdates, Constants.Permissions.ReportLinuxUpdates, Constants.Permissions.ReportSoftware, Constants.Permissions.ReportPolicies];
 
     private static string SearchResultIcon(string category) => category switch
     {

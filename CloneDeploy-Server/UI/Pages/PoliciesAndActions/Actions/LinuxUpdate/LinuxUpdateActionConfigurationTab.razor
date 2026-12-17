@@ -1,0 +1,66 @@
+@using CloneDeploy_Agent.Contracts
+@inject ActionService Service
+
+<PolicyActionEditScope Context="canEdit">
+@if (_model is null)
+{
+    @if (_loadingAction) { <MudProgressLinear Indeterminate="true"/> }
+    else { <MudAlert Severity="Severity.Error">@Loc[LocKeys.Ui.CommandActionConfigurationTab.UnableToLoadActionSettingsReopenThisTabTo]</MudAlert> }
+}
+else
+{
+    <div class="section-action-bar"><MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnSaveClicked" Disabled="@(!canEdit || _saving || _mode is null)" StartIcon="@Icons.Material.Filled.Save">@Loc[LocKeys.Ui.ActionFiles.SaveChanges]</MudButton></div>
+    <MudStack  Spacing="4">
+        <MudSelect T="LinuxUpdateMode?" @bind-Value="_mode" Required="true" Label="@Loc[LocKeys.Image.AuditType]" Variant="Variant.Outlined" Disabled="@(!canEdit || _saving)">
+            <MudSelectItem T="LinuxUpdateMode?" Value="@((LinuxUpdateMode?)LinuxUpdateMode.All)">@Loc["Linux.All"]</MudSelectItem>
+            <MudSelectItem T="LinuxUpdateMode?" Value="@((LinuxUpdateMode?)LinuxUpdateMode.Security)">@Loc["Linux.Security"]</MudSelectItem>
+            <MudSelectItem T="LinuxUpdateMode?" Value="@((LinuxUpdateMode?)LinuxUpdateMode.Selected)">@Loc["Linux.Selected"]</MudSelectItem>
+        </MudSelect>
+        @if (_mode == LinuxUpdateMode.Selected)
+        {
+            <MudTextField @bind-Value="_model.Packages" Label="@Loc["Linux.Packages"]" Lines="3" Variant="Variant.Outlined" Disabled="@(!canEdit || _saving)" />
+        }
+        @if (_mode is not null)
+        {
+            <MudTextField @bind-Value="_model.Exclusions" Label="@Loc["Linux.Exclusions"]" Lines="3" Variant="Variant.Outlined" Disabled="@(!canEdit || _saving)" />
+        }
+        <MudCheckBox @bind-Value="_model.Refresh" Label="@Loc["Linux.Refresh"]" Disabled="@(!canEdit || _saving)" />
+        <MudNumericField T="int" @bind-Value="_model.Timeout" Label="@Loc[LocKeys.Ui.WindowsUpdateActionConfigurationTab.TimeoutMinutes]" Min="1" Max="1440" Variant="Variant.Outlined" Disabled="@(!canEdit || _saving)" />
+    </MudStack>
+
+}
+
+
+</PolicyActionEditScope>
+
+@code {
+    [Parameter] public EventCallback OnSaved { get; set; }
+    private LinuxUpdateMode? _mode;
+    private LinuxUpdateAction _model = null!;
+    private bool _loadingAction = true;
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Service.GetLinuxUpdateAsync(LinuxUpdateAction.Id);
+        if (result.Success && result.HasData)
+        {
+            _model = result.Data;
+            _mode = _model.Mode == LinuxUpdateMode.Scan ? null : _model.Mode;
+        }
+        else if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
+        _loadingAction = false;
+    }
+
+    [Parameter, EditorRequired] public LinuxUpdateAction LinuxUpdateAction { get; set; } = null!;
+    private bool _saving;
+    private async Task OnSaveClicked()
+    {
+        if (_saving || _mode is null) return;
+        _model.Mode = _mode.Value;
+        _saving = true;
+        try {
+            var result = await Service.UpdateLinuxUpdateAsync(_model);
+            if (result.Success) await OnSaved.InvokeAsync();
+        Snackbar.Add(result.Success ? Loc[LocKeys.Action.ConfigurationSaved] : Loc[result.Error!.Code, result.Error.Args], result.Success ? Severity.Success : Severity.Error);
+        } finally { _saving = false; }
+    }
+}

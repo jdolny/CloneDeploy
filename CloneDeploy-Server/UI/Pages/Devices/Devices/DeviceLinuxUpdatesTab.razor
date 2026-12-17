@@ -1,0 +1,77 @@
+@using System.Text.Json
+@using CloneDeploy_Agent.Contracts
+@inject LinuxUpdateService Service
+
+@if (_loading) { <MudProgressLinear Indeterminate="true"/> }
+else if (_state is null) { <MudText>@Loc["Linux.Never"]</MudText> }
+else
+{
+    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="my-3">
+        <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@_state.Manager</MudChip>
+        <MudText>@Loc["Linux.LastScan"] @(_state.LastScanUtc?.ToString("g") ?? "—")</MudText>
+        <MudText>@Loc["Linux.LastInstall"] @(_state.LastInstallUtc?.ToString("g") ?? "—")</MudText>
+        <MudText>@Loc["Linux.Reboot"] @Loc[_state.RebootRequired switch { true => "Linux.Yes", false => "Linux.No", _ => "Linux.Unknown" }]</MudText>
+    </MudStack>
+    <MudDataGrid T="LinuxPackageUpdate" Items="_pending" Dense="true" Hover="true" Outlined="true" Elevation="0"
+                 Class="device-list-grid" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu"
+                 HorizontalScrollbar="true" RowsPerPage="@Constants.UI.DefaultPageSize">
+        <ToolBarContent><MudText Typo="Typo.h6">@Loc["Linux.Pending"] (@_pending.Count)</MudText></ToolBarContent>
+        <Columns>
+            <PropertyColumn Property="x => x.Name" Title="@Loc["Linux.Package"]"/>
+            <PropertyColumn Property="x => x.Architecture" Title="@Loc["Linux.Arch"]"/>
+            <PropertyColumn Property="x => x.Installed" Title="@Loc["Linux.Installed"]"/>
+            <PropertyColumn Property="x => x.Available" Title="@Loc["Linux.Available"]"/>
+            <PropertyColumn Property="x => x.Security" Title="@Loc["Linux.Class"]">
+                <CellTemplate>@Loc[context.Item.Security switch { true => "Linux.Sec", false => "Linux.Standard", _ => "Linux.Unknown" }]</CellTemplate>
+            </PropertyColumn>
+        </Columns>
+        <PagerContent><MudDataGridPager T="LinuxPackageUpdate"/></PagerContent>
+        <NoRecordsContent><MudText>@Loc[_state.LastScanUtc is null ? "Linux.Never" : "Linux.None"]</MudText></NoRecordsContent>
+    </MudDataGrid>
+    <MudText Typo="Typo.h6" Class="mt-4 mb-2">@Loc["Linux.History"]</MudText>
+    <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="true">
+        @foreach (var item in _history)
+        {
+            <MudExpansionPanel>
+                <TitleContent>
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@(item.Success ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.ErrorOutline)"
+                                 Color="@(item.Success ? Color.Success : Color.Error)"/>
+                        <MudText>@item.AtUtc.ToString("g") UTC · @Loc["Linux." + item.Mode] · @item.Detail</MudText>
+                    </MudStack>
+                </TitleContent>
+                <ChildContent>
+                    <MudText Typo="Typo.caption">@Loc["Linux.Run"] @item.RunId</MudText>
+                    @if (item.Installed.Count > 0)
+                    {
+                        <MudTable Items="item.Installed" Dense="true" Elevation="0" RowsPerPage="10">
+                            <HeaderContent><MudTh>@Loc["Linux.Package"]</MudTh><MudTh>@Loc["Linux.Previous"]</MudTh><MudTh>@Loc["Linux.Installed"]</MudTh></HeaderContent>
+                            <RowTemplate><MudTd>@context.Name (@context.Architecture)</MudTd><MudTd>@context.Installed</MudTd><MudTd>@context.Available</MudTd></RowTemplate>
+                            <PagerContent><MudTablePager/></PagerContent>
+                        </MudTable>
+                    }
+                </ChildContent>
+            </MudExpansionPanel>
+        }
+    </MudExpansionPanels>
+}
+
+@code {
+    [Parameter, EditorRequired] public int DeviceId { get; set; }
+    private bool _loading = true;
+    private DeviceLinuxUpdates? _state;
+    private List<LinuxPackageUpdate> _pending = [];
+    private List<LinuxUpdateEvent> _history = [];
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _state = await Service.DeviceAsync(DeviceId);
+            if (_state is null) return;
+            _pending = JsonSerializer.Deserialize<List<LinuxPackageUpdate>>(_state.PendingJson)!;
+            _history = JsonSerializer.Deserialize<List<LinuxUpdateEvent>>(_state.HistoryJson)!;
+        }
+        catch { Snackbar.Add(Loc["Linux.LoadError"], Severity.Error); }
+        finally { _loading = false; }
+    }
+}

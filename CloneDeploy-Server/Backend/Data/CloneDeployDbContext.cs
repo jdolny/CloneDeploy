@@ -70,6 +70,7 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
     public DbSet<DeviceProcessor> DeviceProcessors => Set<DeviceProcessor>();
     public DbSet<DeviceSoftware> DeviceSoftware => Set<DeviceSoftware>();
     public DbSet<DeviceTag> DeviceTags => Set<DeviceTag>();
+    public DbSet<DeviceLinuxUpdates> LinuxUpdateStates => Set<DeviceLinuxUpdates>();
     public DbSet<DeviceWindowsUpdate> DeviceWindowsUpdates => Set<DeviceWindowsUpdate>();
     public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
     public DbSet<FileAction> FileActions => Set<FileAction>();
@@ -96,6 +97,7 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
     public DbSet<PolicyHistory> PolicyHistories => Set<PolicyHistory>();
     public DbSet<PolicyTag> PolicyTags => Set<PolicyTag>();
     public DbSet<WindowsUpdateAction> WindowsUpdateActions { get; set; }
+    public DbSet<LinuxUpdateAction> LinuxUpdateActions { get; set; }
     public DbSet<DomainJoinAction> DomainJoinActions => Set<DomainJoinAction>();
     public DbSet<PrinterAction> PrinterActions => Set<PrinterAction>();
     public DbSet<Schedule> Schedules => Set<Schedule>();
@@ -134,6 +136,7 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
                 FileAction => ActionType.File,
                 NotificationAction => ActionType.Notification,
                 WindowsUpdateAction => ActionType.WindowsUpdate,
+                LinuxUpdateAction => ActionType.LinuxUpdate,
                 DomainJoinAction => ActionType.DomainJoin,
                 PrinterAction => ActionType.Printer,
                 ScriptAction => ActionType.Script,
