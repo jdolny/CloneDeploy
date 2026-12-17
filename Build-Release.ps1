@@ -67,6 +67,17 @@ try {
     }
     Write-Host "Linux agent version: $linuxVersion"
     if ($Preview) { return }
+    # The Linux packager uses System.Formats.Tar, unavailable in Windows PowerShell.
+    $linuxShell = $null
+    if ($PSVersionTable.PSVersion -lt [version]'7.4') {
+        $linuxShell = (Get-Command pwsh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+        if (!$linuxShell) { $linuxShell = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe' }
+        if (!(Test-Path -LiteralPath $linuxShell -PathType Leaf)) {
+            throw 'Linux agent packaging requires PowerShell 7.4 or later. Install PowerShell 7 and retry Build-Release.ps1.'
+        }
+        & $linuxShell -NoProfile -Command 'if ($PSVersionTable.PSVersion -lt [version]''7.4'') { exit 1 }'
+        if ($LASTEXITCODE) { throw "Linux agent packaging requires PowerShell 7.4 or later. Check $linuxShell." }
+    }
     $signing = @{ SignTool = $SignTool; SigningDll = $SigningDll; SigningProfile = $SigningProfile }
     if (!$SkipSigning) {
         $macGitHub = & (Join-Path $PSScriptRoot 'Build/Get-GitHubMacRelease.ps1') -CheckOnly
@@ -78,7 +89,16 @@ try {
     # Save the initial baseline before any installer overwrites its old release manifest.
     # Failed builds then retry the same versions, even if the server installer completed.
     if (!(Test-Path -LiteralPath $statePath)) { Save-ReleaseState $statePath $state }
-    & (Join-Path $PSScriptRoot 'Build/Build-LinuxAgent.ps1') -Version $linuxVersion -Interactive:$InteractiveLinuxSigning -SkipSigning:$SkipSigning -SigningDll $SigningDll -SigningProfile $SigningProfile
+    $linuxScript = Join-Path $PSScriptRoot 'Build/Build-LinuxAgent.ps1'
+    if ($linuxShell) {
+        $linuxArgs = @('-Version', "$linuxVersion", '-SigningDll', $SigningDll, '-SigningProfile', $SigningProfile)
+        if ($InteractiveLinuxSigning) { $linuxArgs += '-Interactive' }
+        if ($SkipSigning) { $linuxArgs += '-SkipSigning' }
+        & $linuxShell -NoProfile -File $linuxScript @linuxArgs
+    } else {
+        & $linuxScript -Version $linuxVersion -Interactive:$InteractiveLinuxSigning -SkipSigning:$SkipSigning -SigningDll $SigningDll -SigningProfile $SigningProfile
+    }
+    if ($LASTEXITCODE) { throw "Linux agent build failed (exit code $LASTEXITCODE)." }
     $agent = @{ Version = [string]$plan.AgentVersion; NoUpdateVersionFile = $true; SkipSigning = $SkipSigning; SignTool = $SignTool; SigningDll = $SigningDll; SigningProfile = $SigningProfile }
     & (Join-Path $PSScriptRoot 'CloneDeploy-Agent.Win/Packaging/Build-AgentInstaller.ps1') @agent
     & (Join-Path $PSScriptRoot 'CloneDeploy-Agent.Win/Packaging/Build-AgentInstaller.ps1') @agent -Architecture arm64
