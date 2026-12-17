@@ -33,6 +33,12 @@
                     @if (_open && _canView)
                     {
                         <AgentSystemStatusPanel DeviceId="Device.Id" @key="Device.Id" />
+                        <div aria-live="polite" aria-atomic="true">
+                            @if (!string.IsNullOrWhiteSpace(Activity))
+                            {
+                                <MudText Typo="Typo.caption" Class="connection-device-meta">@(Loc["Scheduler.Activity"]): @Activity</MudText>
+                            }
+                        </div>
                     }
                 </div>
             </div>
@@ -217,6 +223,7 @@
     }
 
     [Parameter, EditorRequired] public Device Device { get; set; } = null!;
+    [Parameter] public string? Activity { get; set; }
     [Parameter] public bool ShowConnectButton { get; set; } = true;
     [Parameter] public bool InitiallyOpen { get; set; }
     [Parameter] public EventCallback InventorySaved { get; set; }

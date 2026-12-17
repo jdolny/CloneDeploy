@@ -152,7 +152,7 @@
 
 @if (_connectionDevice is not null)
 {
-    <DeviceConnectionPanel Device="_connectionDevice" @key="_connectionDevice" ShowConnectButton="false" InitiallyOpen="true" />
+    <DeviceConnectionPanel Device="_connectionDevice" Activity="@(Devices.FirstOrDefault(row => row.Id == _connectionDevice.Id)?.Activity)" @key="_connectionDevice" ShowConnectButton="false" InitiallyOpen="true" />
 }
 
 @code {

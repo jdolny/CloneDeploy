@@ -6,7 +6,7 @@ Open the connection panel to work with the enrolled agent. Live tools require a 
 
 **Status and sessions**
 
-Review connection state, uptime and the current session snapshot. Check the snapshot time; stored inventory is separate.
+Review uptime and logged-on users. **Activity** updates live below the user list and shows the same status as the Devices list, including the name of a running policy or task.
 
 **Check in now**
 

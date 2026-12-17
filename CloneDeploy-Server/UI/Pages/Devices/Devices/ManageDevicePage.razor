@@ -39,7 +39,7 @@ else
             </div>
         </div>
     </SectionContent>
-    <DeviceConnectionPanel Device="_device" @key="_device.Id" InventorySaved="RefreshInventoryAsync" ViewInventory="ShowInventoryAsync">
+    <DeviceConnectionPanel Device="_device" Activity="@(_activity?.Text)" @key="_device.Id" InventorySaved="RefreshInventoryAsync" ViewInventory="ShowInventoryAsync">
         <HeaderActions Context="connect">
             <DeviceDetailActions DeviceId="_device.Id" Archived="_device.ArchivedAtUtc.HasValue" Busy="_actionBusy"
                                  ShowImaging="@IsWindows" Connect="connect" Rename="OnRenameClicked" Deploy="OnDeployImageClicked"
