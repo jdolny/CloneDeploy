@@ -8,6 +8,8 @@ namespace CloneDeploy_Agent.Linux;
 internal sealed class LinuxPolicyRunner(AgentOptions options, IUnixScriptRunner scripts,
     Func<HttpClient, CancellationToken, Func<AgentInventory, CancellationToken, Task>?, Task> inventory)
 {
+    internal LinuxActivityTracker? Activity { get; init; }
+    internal LinuxSessions? Sessions { get; init; }
     private const string Endpoint = "api/agent/v1/policies";
     private readonly PolicyJournal journal = new(options);
     private readonly PolicyCache cache = new(options);
@@ -56,6 +58,7 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, IUnixScriptRunner 
                 if (receipt?.RunId != run.RunId || receipt.Completed) throw new InvalidDataException("Invalid admission receipt.");
                 run = run with { State = ExecutionState.Running };
                 journal.Save(run);
+                using var activity = Activity?.Begin(AgentActivityKind.RunningPolicy, run.RunId);
                 result = await ExecuteAsync(client, run, policy, detail, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -141,7 +144,7 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, IUnixScriptRunner 
     internal static bool Supported(AgentPolicyContent policy)
     {
         var settings = policy.Settings;
-        if (PolicyUserContext.UsesUserContext(settings) || settings.Flag("RunLoginTracker") ||
+        if (PolicyUserContext.UsesUserContext(settings) ||
             settings.Number("RemoteAccess") != 0 || settings.Number("ExecutionType") is < 0 or > 1 ||
             settings.Number("CompletedAction") is < 0 or > 4 || settings.Number("RunInventory") is < 0 or > 3)
             return false;
@@ -280,6 +283,12 @@ internal sealed class LinuxPolicyRunner(AgentOptions options, IUnixScriptRunner 
         }
         if (mode is PolicyInventoryAction.After or PolicyInventoryAction.Both) await Collect();
         if (mode != PolicyInventoryAction.Disabled) log.AppendLine("Inventory submitted.");
+        if (settings.Flag("RunLoginTracker"))
+        {
+            var sampled = Sessions != null && await Sessions.SampleAsync(ct);
+            log.AppendLine(sampled ? "Login history sampled." : "Could not sample login history.");
+            if (!sampled) failed = true;
+        }
         return failed ? PolicyRunResult.Failed : PolicyRunResult.Success;
     }
 }

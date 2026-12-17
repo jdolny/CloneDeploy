@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using CloneDeploy_Agent;
+using CloneDeploy_Agent.Contracts;
 using CloneDeploy_Agent.Linux;
 
 const string directory = "/var/lib/clonedeploy";
@@ -46,9 +47,9 @@ try
     var config = store.Read<UnixConfiguration>("configuration.json")
         ?? throw new InvalidOperationException("Run --configure enrollment.json first.");
     using var identity = new UnixIdentity(store, config);
-    using var client = new LinuxEnrollmentClient(config, identity, store);
     var options = config.Options(directory, enrolled: identity.State.CertificatePem is not null);
     var work = new LinuxDeviceWork(store, identity, options, LinuxInventory.CollectAsync);
+    using var client = new LinuxEnrollmentClient(config, identity, store) { Sessions = work.Sessions };
     await using var live = new LinuxRealtime(identity, options, work);
     if (args is ["--inventory"])
     {
@@ -61,7 +62,9 @@ try
         TimeSpan delay;
         try
         {
-            var result = await client.RunOnceAsync(stop.Token);
+            UnixCycleResult result;
+            using (work.Activity.Begin(AgentActivityKind.CheckingIn))
+                result = await client.RunOnceAsync(stop.Token);
             delay = result.RetryAfter;
             Console.WriteLine($"{result.Status}. Next attempt in {delay.TotalSeconds:0}s.");
             if (args is ["--once"]) return result.Status == "CheckedIn" ? 0 : 2;

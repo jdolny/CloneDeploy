@@ -58,18 +58,15 @@
             </MudStack>
         }
     </MudTabPanel>
-    @if (Device.AgentPlatform != CloneDeploy_Agent.Contracts.AgentPlatform.Linux)
-    {
-        <MudTabPanel Text="@Loc[LocKeys.Device.UserLogins]">
-            <TabHelp Href="ui/devices/device-inventory-user-logins.html" Title="@Loc[LocKeys.Device.UserLogins]" />
-            @if (IsActive)
-            {
-                <MudStack Class="stack-full">
-                    <DeviceUserLoginsTab Device="Device"/>
-                </MudStack>
-            }
-        </MudTabPanel>
-    }
+    <MudTabPanel Text="@Loc[LocKeys.Device.UserLogins]">
+        <TabHelp Href="ui/devices/device-inventory-user-logins.html" Title="@Loc[LocKeys.Device.UserLogins]" />
+        @if (IsActive)
+        {
+            <MudStack Class="stack-full">
+                <DeviceUserLoginsTab Device="Device"/>
+            </MudStack>
+        }
+    </MudTabPanel>
 </MudTabs>
 
 @code {

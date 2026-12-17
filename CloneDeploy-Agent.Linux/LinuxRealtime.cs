@@ -9,6 +9,8 @@ internal sealed class LinuxRealtime(UnixIdentity identity, AgentOptions options,
 {
     private readonly CancellationTokenSource stop = new();
     private readonly AgentCheckinSignal signal = new();
+    private readonly AgentWakeRelay wake = new();
+    private Task? tracking;
     private readonly LinuxAgentLog logs = new();
     private readonly SemaphoreSlim taskSignal = new(0, 1);
     private int regular;
@@ -20,6 +22,7 @@ internal sealed class LinuxRealtime(UnixIdentity identity, AgentOptions options,
     {
         allowTasks = allowDeployments;
         listener ??= ListenAsync(stop.Token);
+        tracking ??= work.Sessions.TrackAsync(stop.Token);
         worker ??= DeployAsync(stop.Token);
     }
 
@@ -89,7 +92,10 @@ internal sealed class LinuxRealtime(UnixIdentity identity, AgentOptions options,
                 connection.On<AgentLogRequest, AgentLogReply>(AgentHubProtocol.ReadLog,
                     request => logs.ReadAsync(request, device, ct));
                 connection.On<AgentDeviceToolRequest, AgentDeviceToolReply>(AgentHubProtocol.DeviceTools,
-                    request => work.PowerAsync(request, ct));
+                    request => request.Operation == AgentDeviceOperation.SystemStatus
+                        ? work.Sessions.StatusAsync(request, device, ct) : work.PowerAsync(request, ct));
+                connection.On<AgentWakeRequest, AgentWakeReply>(AgentHubProtocol.Wake,
+                    request => wake.ExecuteAsync(request, device));
                 connection.On(AgentHubProtocol.TasksAvailable, () => RequestTasks(false));
                 connection.On<AgentCheckinCommand, AgentCheckinReceipt>(AgentHubProtocol.CheckInNow, request =>
                     request.ExpiresAtUtc > DateTimeOffset.UtcNow.AddMinutes(1)
@@ -97,14 +103,35 @@ internal sealed class LinuxRealtime(UnixIdentity identity, AgentOptions options,
                 connection.On<AgentInventoryRequest, AgentInventoryReceipt>(AgentHubProtocol.CollectInventory,
                     request => work.RequestInventoryAsync(request, ct));
 
-                while (identity.State.CertificatePem == state.CertificatePem)
+                using var connected = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                try
                 {
-                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    timeout.CancelAfter(TimeSpan.FromSeconds(15));
-                    if (connection.State == HubConnectionState.Disconnected) await connection.StartAsync(timeout.Token);
-                    await connection.InvokeAsync(AgentHubProtocol.Heartbeat, timeout.Token);
-                    await Task.Delay(TimeSpan.FromSeconds(15), ct);
+                    using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+                    var tick = timer.WaitForNextTickAsync(connected.Token).AsTask();
+                    var changed = work.Activity.WaitAsync(connected.Token);
+                    long reported = -1;
+                    var heartbeat = true;
+                    while (identity.State.CertificatePem == state.CertificatePem)
+                    {
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                        if (connection.State == HubConnectionState.Disconnected)
+                        {
+                            await connection.StartAsync(timeout.Token);
+                            reported = -1;
+                            heartbeat = true;
+                        }
+                        if (heartbeat) await connection.InvokeAsync(AgentHubProtocol.Heartbeat, timeout.Token);
+                        reported = await work.Activity.ReportAsync(reported, snapshot =>
+                            connection.InvokeAsync(AgentHubProtocol.ReportActivity, snapshot, timeout.Token));
+                        await Task.WhenAny(changed, tick);
+                        ct.ThrowIfCancellationRequested();
+                        heartbeat = tick.IsCompleted;
+                        if (heartbeat) tick = timer.WaitForNextTickAsync(connected.Token).AsTask();
+                        if (changed.IsCompleted) changed = work.Activity.WaitAsync(connected.Token);
+                    }
                 }
+                finally { connected.Cancel(); }
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
@@ -117,7 +144,7 @@ internal sealed class LinuxRealtime(UnixIdentity identity, AgentOptions options,
     public async ValueTask DisposeAsync()
     {
         stop.Cancel();
-        try { await Task.WhenAll(listener ?? Task.CompletedTask, worker ?? Task.CompletedTask); }
+        try { await Task.WhenAll(listener ?? Task.CompletedTask, worker ?? Task.CompletedTask, tracking ?? Task.CompletedTask); }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         finally { taskSignal.Dispose(); stop.Dispose(); }
     }

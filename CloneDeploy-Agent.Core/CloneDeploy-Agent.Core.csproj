@@ -12,6 +12,7 @@
     <InternalsVisibleTo Include="CloneDeploy-Agent" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.MacOS" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.Linux" />
+    <InternalsVisibleTo Include="LinuxAgent" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.UI" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.MacOS.Portal" />
 

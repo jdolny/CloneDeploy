@@ -49,6 +49,7 @@ internal sealed class LinuxTaskRunner(AgentOptions options, IUnixScriptRunner sc
             var renew = RenewAsync(client, run, execution, heartbeat.Token);
             try
             {
+                using var activity = Activity?.Begin(AgentActivityKind.RunningTask, run.TaskId);
                 var result = await ExecuteAsync(client, run, offer, execution.Token);
                 execution.Token.ThrowIfCancellationRequested();
                 run = Finish(run, result.Success, result.Detail);
@@ -117,6 +118,8 @@ internal sealed class LinuxTaskRunner(AgentOptions options, IUnixScriptRunner sc
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception) { execution.Cancel(); }
     }
+
+    internal LinuxActivityTracker? Activity { get; init; }
 
     private async Task<UnixScriptResult> ExecuteAsync(HttpClient client, DeviceTaskRun run, AgentTaskOffer offer, CancellationToken ct)
     {

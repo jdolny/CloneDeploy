@@ -13,6 +13,8 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
 
     private LinuxPolicyRunner? policies;
     private LinuxTaskRunner? tasks;
+    internal LinuxActivityTracker Activity { get; } = new();
+    internal LinuxSessions Sessions { get; init; } = new(new UserLoginJournal(options, caseSensitive: true));
     internal LinuxPower Power { get; init; } = new();
     internal IUnixScriptRunner Scripts { get; init; } = new UnixScriptRunner(options.StateDirectory);
     internal bool UpdateStarted { get; private set; }
@@ -81,7 +83,7 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
                 BaseAddress = options.GetServerUri(), Timeout = TimeSpan.FromMinutes(1),
                 MaxResponseContentBufferSize = ServerSignatures.MaximumControlBytes
             };
-            tasks ??= new LinuxTaskRunner(options, Scripts);
+            tasks ??= new LinuxTaskRunner(options, Scripts) { Activity = Activity };
             return await tasks.RunAsync(client, device, regular, ct);
         }
         finally { gate.Release(); }
@@ -140,6 +142,7 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromMinutes(3));
+            using var activity = Activity.Begin(AgentActivityKind.CollectingInventory);
             var snapshot = await collect(deadline.Token);
             if (collectCustom != null) await collectCustom(snapshot, token);
             // Bound the optional scan independently so a slow repository cannot cancel the upload.
@@ -175,7 +178,8 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
             Console.Error.WriteLine($"Policies paused. Installed Linux agent {LinuxEnrollmentClient.InstalledVersion} is older than the prepared release or the release version is invalid.");
             return;
         }
-        policies ??= new LinuxPolicyRunner(options, Scripts, SubmitAsync) { Updates = Updates };
+        policies ??= new LinuxPolicyRunner(options, Scripts, SubmitAsync) { Updates = Updates, Activity = Activity, Sessions = Sessions };
+        using var evaluation = Activity.Begin(AgentActivityKind.EvaluatingPolicies);
         await policies.RunAsync(client, device, ct);
     }
 }

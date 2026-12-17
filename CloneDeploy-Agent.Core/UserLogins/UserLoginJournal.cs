@@ -13,8 +13,12 @@ public sealed class UserLoginJournal
     private readonly string connectionString;
     private HashSet<string>? observedUsers;
 
-    public UserLoginJournal(AgentOptions options)
+    private readonly StringComparer comparer;
+    public UserLoginJournal(AgentOptions options) : this(options, false) { }
+
+    internal UserLoginJournal(AgentOptions options, bool caseSensitive)
     {
+        comparer = caseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
         connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = Path.Combine(options.StateDirectory, "user-logins.db"),
@@ -50,7 +54,7 @@ public sealed class UserLoginJournal
 
             using var db = Open();
             using var transaction = db.BeginTransaction();
-            var current = users.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var current = users.ToHashSet(comparer);
             var open = Read(db, transaction, "WHERE Logout IS NULL");
 
             foreach (var login in open)
@@ -81,7 +85,7 @@ public sealed class UserLoginJournal
             }
 
             transaction.Commit();
-            observedUsers = users.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            observedUsers = users.ToHashSet(comparer);
         }
     }
 

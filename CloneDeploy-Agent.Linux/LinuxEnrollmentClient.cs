@@ -24,9 +24,14 @@ public sealed class LinuxEnrollmentClient(UnixConfiguration configuration, UnixI
     private bool clearProvisioningKey = configuration.ProvisioningKey.Length > 0;
     private readonly UnixConfiguration enrolledConfiguration = configuration with { ProvisioningKey = "" };
 
+    internal LinuxSessions? Sessions { get; init; }
+    protected override Task<IReadOnlyList<AgentUserLogin>?> GetLoginsAsync(CancellationToken ct) =>
+        Sessions?.PendingAsync(ct) ?? base.GetLoginsAsync(ct);
+
     protected override Task AfterCheckinAsync(HttpClient authenticated, Checkin result,
         IReadOnlyList<AgentUserLogin>? logins, CancellationToken ct)
     {
+        if (result.UserLoginsSubmitted && logins != null) Sessions?.Acknowledge(logins);
         Update = result.LinuxUpdate?.Deserialize<LinuxRelease>(JsonSerializerOptions.Web);
         // Only remove the bootstrap secret after the persisted identity has authenticated.
         if (clearProvisioningKey)

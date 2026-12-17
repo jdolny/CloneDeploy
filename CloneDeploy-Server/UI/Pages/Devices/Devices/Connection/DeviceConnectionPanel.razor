@@ -30,7 +30,7 @@
                     <MudText Typo="Typo.h6" Class="connection-device-name">@Device.Name</MudText>
                     <MudText Typo="Typo.caption" Class="connection-device-meta">@(Device.LastKnownIp ?? Loc[LocKeys.Device.IPAddressUnavailable].Value)</MudText>
                     <MudText Typo="Typo.caption" Class="connection-device-meta">@Loc[LocKeys.Device.LastCheckin, Device.LastCheckinAtUtc?.ToLocalTime().ToString("g") ?? Loc[LocKeys.Device.Never].Value]</MudText>
-                    @if (_open && _canView && !IsLinux)
+                    @if (_open && _canView)
                     {
                         <AgentSystemStatusPanel DeviceId="Device.Id" @key="Device.Id" />
                     }
