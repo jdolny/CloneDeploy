@@ -440,6 +440,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "endpoint-portal", "endpoint
 		CloneDeploy-Docs\ui\endpoint-portal\endpoint-portal.md = CloneDeploy-Docs\ui\endpoint-portal\endpoint-portal.md
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CloneDeploy-Agent.Linux", "CloneDeploy-Agent.Linux\CloneDeploy-Agent.Linux.csproj", "{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -630,6 +632,18 @@ Global
 		{95AFD658-318B-449F-A677-B87E4309ABC3}.Release|x64.Build.0 = Release|Any CPU
 		{95AFD658-318B-449F-A677-B87E4309ABC3}.Release|x86.ActiveCfg = Release|Any CPU
 		{95AFD658-318B-449F-A677-B87E4309ABC3}.Release|x86.Build.0 = Release|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Debug|x64.Build.0 = Debug|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Debug|x86.Build.0 = Debug|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Release|x64.ActiveCfg = Release|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Release|x64.Build.0 = Release|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Release|x86.ActiveCfg = Release|Any CPU
+		{6CE69241-6A96-4E29-AA81-714F7F3B7D5F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

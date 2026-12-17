@@ -1,6 +1,6 @@
-namespace CloneDeploy_Agent.MacOS;
+namespace CloneDeploy_Agent;
 
-public sealed record MacConfiguration
+public sealed record UnixConfiguration
 {
     private const int MaximumDeviceNameCharacters = 128;
 
@@ -8,11 +8,11 @@ public sealed record MacConfiguration
     public string ProvisioningKey { get; init; } = "";
     public string DeviceName { get; init; } = Environment.MachineName;
     public string? ServerCaCertificatePath { get; init; }
-    internal AgentOptions Options(string directory)
+    internal AgentOptions Options(string directory, bool enrolled = false)
     {
         if (string.IsNullOrWhiteSpace(DeviceName) || DeviceName.Length > MaximumDeviceNameCharacters || DeviceName.Any(char.IsControl))
             throw new InvalidDataException("Device name must contain 1–128 printable characters.");
-        if (ProvisioningKey.Length != 64 || !ProvisioningKey.All(Uri.IsHexDigit))
+        if (!(enrolled && ProvisioningKey == "") && (ProvisioningKey is not { Length: 64 } || !ProvisioningKey.All(Uri.IsHexDigit)))
             throw new InvalidDataException("The enrollment provisioning key must contain 64 hexadecimal characters.");
         var options = new AgentOptions { ServerUrl = ServerUrl, ProvisioningKey = ProvisioningKey, DeviceName = DeviceName,
             StateDirectory = directory, ServerCaCertificatePath = ServerCaCertificatePath };
@@ -22,7 +22,7 @@ public sealed record MacConfiguration
     }
 }
 
-public sealed record MacIdentityState
+public sealed record UnixIdentityState
 {
     public int SchemaVersion { get; init; } = 1;
     public required string ServerUrl { get; init; }

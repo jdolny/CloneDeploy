@@ -1,0 +1,23 @@
+[Unit]
+Description=CloneDeploy Linux Agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=root
+StateDirectory=clonedeploy
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/clonedeploy/CloneDeploy-Agent.Linux
+Restart=on-failure
+RestartSec=30s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

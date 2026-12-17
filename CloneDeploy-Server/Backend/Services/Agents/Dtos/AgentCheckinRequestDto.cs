@@ -10,6 +10,6 @@ public sealed record AgentCheckinRequestDto([Required, StringLength(64)] string 
     public bool SupportsCertificateRenewal { get; init; }
     public bool SupportsMacPackageUpdates { get; init; }
     [StringLength(16384)] public string? CertificateRenewalCsr { get; init; }
-    [Required, RegularExpression("^(Windows|macOS)$")] public string Platform { get; init; } = AgentPlatform.Windows;
+    [Required, RegularExpression("^(Windows|macOS|Linux)$")] public string Platform { get; init; } = AgentPlatform.Windows;
     [Required, RegularExpression("^(x64|arm64)$")] public string Architecture { get; init; } = "x64";
 }

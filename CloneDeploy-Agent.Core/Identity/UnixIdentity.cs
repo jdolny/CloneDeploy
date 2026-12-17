@@ -1,21 +1,22 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-namespace CloneDeploy_Agent.MacOS;
+namespace CloneDeploy_Agent;
 
-public sealed class MacIdentity : IDisposable
+public sealed class UnixIdentity : IDisposable
 {
     private const int ClientKeySizeBits = 3072;
 
     private const string ClientAuthenticationOid = "1.3.6.1.5.5.7.3.2";
-    private readonly MacStateStore store;
+    private readonly UnixStateStore store;
     private RSA key;
     private readonly object identityLock = new();
-    public MacIdentityState State { get; private set; }
-    public MacIdentity(MacStateStore store, MacConfiguration configuration)
+    public UnixIdentityState State { get; private set; }
+    public UnixIdentity(UnixStateStore store, UnixConfiguration configuration)
     {
         this.store = store;
-        var options = configuration.Options(store.DirectoryPath);
-        State = store.Read<MacIdentityState>("identity.json") ?? CreateState(options.ServerUrl, options.DeviceName);
+        var saved = store.Read<UnixIdentityState>("identity.json");
+        var options = configuration.Options(store.DirectoryPath, enrolled: saved?.CertificatePem is not null);
+        State = saved ?? CreateState(options.ServerUrl, options.DeviceName);
         if (State.SchemaVersion != 1 || State.InstallationId == Guid.Empty || State.ServerUrl != options.ServerUrl)
             throw new InvalidDataException("Agent identity is invalid or belongs to another server.");
         key = RSA.Create();
@@ -34,7 +35,7 @@ public sealed class MacIdentity : IDisposable
         }
         catch { key.Dispose(); throw; }
     }
-    internal static MacIdentityState CreateState(string server, string name)
+    internal static UnixIdentityState CreateState(string server, string name)
     {
         using var key = RSA.Create(ClientKeySizeBits);
         var request = new CertificateRequest("CN=CloneDeploy Agent", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -42,9 +43,9 @@ public sealed class MacIdentity : IDisposable
         try { return new() { ServerUrl = server, DeviceName = name, PrivateKeyPkcs8 = Convert.ToBase64String(bytes), CsrPem = request.CreateSigningRequestPem() }; }
         finally { CryptographicOperations.ZeroMemory(bytes); }
     }
-    public static void RequestReset(MacStateStore store, MacConfiguration configuration)
+    public static void RequestReset(UnixStateStore store, UnixConfiguration configuration)
     {
-        var previous = store.Read<MacIdentityState>("identity.json") ?? throw new InvalidOperationException("No identity to reset.");
+        var previous = store.Read<UnixIdentityState>("identity.json") ?? throw new InvalidOperationException("No identity to reset.");
         var options = configuration.Options(store.DirectoryPath);
         if (previous.ServerUrl != options.ServerUrl || previous.SchemaVersion != 1) throw new InvalidDataException("Identity and configuration do not match.");
         store.Save("identity.json", CreateState(options.ServerUrl, options.DeviceName) with { InstallationId = previous.InstallationId, RequestReset = true });
@@ -132,7 +133,7 @@ public sealed class MacIdentity : IDisposable
         }
     }
 
-    private void Save(MacIdentityState state)
+    private void Save(UnixIdentityState state)
     {
         store.Save("identity.json", state);
         State = state;
