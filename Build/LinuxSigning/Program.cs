@@ -4,6 +4,7 @@ using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Azure.CodeSigning;
+using Azure.CodeSigning.Dlib.Core;
 using Azure.CodeSigning.Models;
 using Azure.Identity;
 using CloneDeploy_Agent.Linux;
@@ -20,11 +21,22 @@ if (args is ["verify", var path])
 if (args is not ["sign" or "interactive", var profile, var version, _, ..])
     throw new ArgumentException("Expected sign <profile.json> <version> <installer> ... or verify <installer>.");
 
-var settings = JsonDocument.Parse(File.ReadAllBytes(profile)).RootElement;
-string Setting(string key) => settings.GetProperty(key).GetString()!;
-Azure.Core.TokenCredential credential = args[0] == "interactive" ? new InteractiveBrowserCredential() : new DefaultAzureCredential();
-var client = new CertificateProfileClient(credential, new Uri(Setting("Endpoint")));
-foreach (var pathToSign in args.Skip(3)) await SignAsync(pathToSign);
+// Use the same profile parser and credential selection as the Windows SignTool DLib.
+// Only the payload format differs. Linux verifies a detached release signature.
+var signer = new DigestSigner(File.ReadAllBytes(profile));
+var settings = signer.Metadata;
+var client = args[0] == "interactive"
+    ? new CertificateProfileClient(new InteractiveBrowserCredential(), new Uri(settings.Endpoint))
+    : signer.CertificateProfileClient;
+try
+{
+    foreach (var pathToSign in args.Skip(3)) await SignAsync(pathToSign);
+}
+catch (AuthenticationFailedException)
+{
+    Console.Error.WriteLine("Microsoft signing authentication failed. Retry Build-Release.ps1 with -InteractiveLinuxSigning to sign in through a browser.");
+    Environment.ExitCode = 1;
+}
 
 async Task SignAsync(string package)
 {
@@ -36,7 +48,7 @@ async Task SignAsync(string package)
     var release = new LinuxRelease(version, arch, input.Length, Convert.ToHexString(hash), [], [], []);
     var request = new SignRequest(SignatureAlgorithm.RS256, SHA256.HashData(release.Content()));
     request.FileHashList.Add(hash);
-    var operation = await client.StartSignAsync(Setting("CodeSigningAccountName"), Setting("CertificateProfileName"), request, cancellationToken: ct);
+    var operation = await client.StartSignAsync(settings.CodeSigningAccountName, settings.CertificateProfileName, request, cancellationToken: ct);
     var result = (await operation.WaitForCompletionAsync(ct)).Value;
     if (result.Signature is null) throw new CryptographicException($"Signing failed: {result.Status}");
     var certificates = new X509Certificate2Collection();

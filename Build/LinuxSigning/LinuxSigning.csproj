@@ -9,6 +9,6 @@
   <ItemGroup>
     <Compile Include="../../CloneDeploy-Agent.Linux/Updates/LinuxRelease.cs" Link="LinuxRelease.cs" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
-    <Reference Include="$(SigningDirectory)/Azure*.dll;$(SigningDirectory)/Microsoft*.dll;$(SigningDirectory)/System*.dll" Exclude="$(SigningDirectory)/Azure.CodeSigning.Dlib*.dll" />
+    <Reference Include="$(SigningDirectory)/Azure*.dll;$(SigningDirectory)/Microsoft*.dll;$(SigningDirectory)/System*.dll" Exclude="$(SigningDirectory)/Azure.CodeSigning.Dlib.dll" />
   </ItemGroup>
 </Project>
