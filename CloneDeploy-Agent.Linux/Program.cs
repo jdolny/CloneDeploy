@@ -17,6 +17,7 @@ if (!OperatingSystem.IsLinux() || geteuid() != 0)
     Console.Error.WriteLine("Run the CloneDeploy Linux agent as root on Linux.");
     return 1;
 }
+if (args is ["--terminal-child", var tty]) return LinuxPseudoTerminal.RunChild(tty);
 if (args is not ([] or ["--once"] or ["--inventory"] or ["--status"] or ["--configure", _]))
 {
     Console.Error.WriteLine("Usage: CloneDeploy-Agent.Linux [--configure enrollment.json | --once | --inventory | --status]");
@@ -67,7 +68,7 @@ try
             backoff = 15;
             if (result.Status == "CheckedIn")
             {
-                live.Start();
+                live.Start(LinuxEnrollmentClient.CanRunPolicies(LinuxEnrollmentClient.InstalledVersion, result.LinuxReleaseVersion));
                 try
                 {
                     await work.RunAsync(inventoryOnly: false, stop.Token, result.LinuxReleaseVersion, client.Update);
@@ -75,6 +76,7 @@ try
                     if (work.UpdateStarted) delay = TimeSpan.FromMinutes(2);
                 }
                 catch (Exception ex) when (!stop.IsCancellationRequested) { Report(ex); }
+                live.RequestTasks(true);
             }
         }
         catch (Exception ex) when (!stop.IsCancellationRequested)

@@ -1,12 +1,12 @@
 # Terminal
 
-Run an interactive shell on the connected endpoint. Windows sessions run as NT AUTHORITY\SYSTEM; macOS sessions use root. Other agent operations may wait while the terminal is open.
+Run an interactive shell on the connected endpoint. Windows sessions run as NT AUTHORITY\SYSTEM. Linux and macOS sessions run as root. Other agent operations may wait while the terminal is open.
 
 <div class="ui-controls-spacer"></div>
 
 **Shell**
 
-Choose Windows PowerShell or Command Prompt on Windows, or Zsh (root) on macOS. Disconnect before changing the shell.
+Choose Windows PowerShell or Command Prompt on Windows, Bash (root) on Linux, or Zsh (root) on macOS. Disconnect before changing the shell.
 
 **Connect terminal**
 

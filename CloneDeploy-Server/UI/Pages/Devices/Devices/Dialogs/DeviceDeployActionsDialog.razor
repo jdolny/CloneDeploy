@@ -100,7 +100,7 @@
     private int _dropVersion;
     protected override async Task OnInitializedAsync()
     {
-        var result = await Deployments.GetDeviceActionCatalogAsync();
+        var result = await Deployments.GetDeviceActionCatalogAsync(DeviceId);
         if (result.Success) _items = result.Data!;
         else _error = Loc[result.Error!.Code, result.Error.Args];
         _loading = false;

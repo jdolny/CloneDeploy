@@ -16,6 +16,10 @@ Requests a check-in without changing the regular interval.
 
 Requests a new inventory collection. View inventory opens saved results after acknowledgment; collection may still need time to complete.
 
+**Deploy actions now**
+
+Queue actions for this device. On Linux, choose from supported commands, scripts and file copies.
+
 **Deploy image through agent**
 
 Opens a deployment review for supported Windows devices. Queuing imaging can reboot the device and overwrite its operating system.
@@ -30,7 +34,7 @@ Resize or close the panel. Closing ends its interactive terminal and remote-view
 
 **Agent log**
 
-Read recent agent log output and download the current full log when permitted.
+Read recent agent log output and download the agent log when permitted. Linux agents use the systemd journal.
 
 **Terminal**
 

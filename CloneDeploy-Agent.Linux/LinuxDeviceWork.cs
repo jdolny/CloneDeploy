@@ -12,6 +12,8 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
             && value is >= 0 and <= 10080 ? value : 360;
 
     private LinuxPolicyRunner? policies;
+    private LinuxTaskRunner? tasks;
+    internal LinuxPower Power { get; init; } = new();
     internal IUnixScriptRunner Scripts { get; init; } = new UnixScriptRunner(options.StateDirectory);
     internal bool UpdateStarted { get; private set; }
     internal LinuxUpdateRunner Updates { get; init; } = new(LinuxUpdateRunner.Detect(), LinuxTools.PackageAsync);
@@ -25,7 +27,7 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
         if (request.RequestId == Guid.Empty || request.DeviceGuid != identity.State.DeviceGuid ||
             request.ExpiresAtUtc <= now || request.ExpiresAtUtc > now.AddMinutes(10))
             return new(request.RequestId, false, "Invalid or expired inventory request.");
-        if (UpdateStarted || !await gate.WaitAsync(0, ct)) return new(request.RequestId, false, "Device work already in progress.");
+        if (UpdateStarted || Power.Pending || !await gate.WaitAsync(0, ct)) return new(request.RequestId, false, "Device work already in progress.");
         try
         {
             if (completed.TryGetValue(request.RequestId, out var receipt)) return receipt;
@@ -44,7 +46,44 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
     public async Task RunAsync(bool inventoryOnly, CancellationToken ct, string? preparedVersion = null, LinuxRelease? offer = null)
     {
         await gate.WaitAsync(ct);
-        try { await RunCoreAsync(inventoryOnly, ct, preparedVersion, offer); }
+        try
+        {
+            if (!Power.Pending) await RunCoreAsync(inventoryOnly, ct, preparedVersion, offer);
+        }
+        finally { gate.Release(); }
+    }
+
+    internal async Task<AgentDeviceToolReply> PowerAsync(AgentDeviceToolRequest request, CancellationToken ct)
+    {
+        if (!await gate.WaitAsync(0, ct))
+            return AgentDeviceToolReply.Result(request.RequestId, false, "Device work is in progress.");
+        try
+        {
+            if (UpdateStarted) return AgentDeviceToolReply.Result(request.RequestId, false, "Agent update in progress.");
+            return await Power.ExecuteAsync(request, identity.State.DeviceGuid ?? Guid.Empty, ct);
+        }
+        finally { gate.Release(); }
+    }
+
+    internal async Task<bool> RunTasksAsync(bool regular, CancellationToken ct)
+    {
+        await gate.WaitAsync(ct);
+        try
+        {
+            if (Power.Pending || UpdateStarted) return false;
+            var device = identity.State.DeviceGuid ?? throw new InvalidOperationException("Missing device identity.");
+            using var certificate = identity.GetClientCertificate() ?? throw new InvalidOperationException("Missing certificate.");
+            using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+            AgentServerTrust.Configure(handler, options);
+            handler.ClientCertificates.Add(certificate);
+            using var client = new HttpClient(new SiteDownloadClient(new AgentResponseVerification(handler, options)))
+            {
+                BaseAddress = options.GetServerUri(), Timeout = TimeSpan.FromMinutes(1),
+                MaxResponseContentBufferSize = ServerSignatures.MaximumControlBytes
+            };
+            tasks ??= new LinuxTaskRunner(options, Scripts);
+            return await tasks.RunAsync(client, device, regular, ct);
+        }
         finally { gate.Release(); }
     }
 

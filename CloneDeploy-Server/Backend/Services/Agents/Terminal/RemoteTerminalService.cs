@@ -30,8 +30,14 @@ public sealed class RemoteTerminalService(ICloneDeployDbFactory factory, IAuthor
         await using var db = await factory.CreateContextAsync();
         var device = await db.Devices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == deviceId && x.ArchivedAtUtc == null, ct)
             ?? throw new InvalidOperationException("The device is unavailable.");
-        var isMac = device.AgentPlatform == AgentPlatform.MacOS;
-        if (isMac ? shell != AgentTerminalShell.Zsh : shell is not (AgentTerminalShell.PowerShell or AgentTerminalShell.CommandPrompt))
+        var supported = device.AgentPlatform switch
+        {
+            AgentPlatform.MacOS => shell == AgentTerminalShell.Zsh,
+            AgentPlatform.Linux => shell == AgentTerminalShell.Bash,
+            AgentPlatform.Windows => shell is AgentTerminalShell.PowerShell or AgentTerminalShell.CommandPrompt,
+            _ => false
+        };
+        if (!supported)
             throw new InvalidOperationException("The selected shell is not supported on this device.");
         var session = sessions.Create(deviceId, userId, user.Identity?.Name ?? userId.ToString(), device.Name);
         try
@@ -44,7 +50,7 @@ public sealed class RemoteTerminalService(ICloneDeployDbFactory factory, IAuthor
                 ObjectType = "RemoteTerminal",
                 ObjectId = deviceId,
                 ObjectName = device.Name,
-                ObjectJson = JsonSerializer.Serialize(new { session.Id, Shell = shell.ToString(), Identity = isMac ? "root" : "SYSTEM", Status = "Requested" })
+                ObjectJson = JsonSerializer.Serialize(new { session.Id, Shell = shell.ToString(), Identity = device.AgentPlatform == AgentPlatform.Windows ? "SYSTEM" : "root", Status = "Requested" })
             });
             await db.SaveChangesAsync(ct);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

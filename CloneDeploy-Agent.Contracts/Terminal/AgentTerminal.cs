@@ -1,6 +1,6 @@
 namespace CloneDeploy_Agent.Contracts;
 
-public enum AgentTerminalShell { PowerShell, CommandPrompt, Zsh }
+public enum AgentTerminalShell { PowerShell, CommandPrompt, Zsh, Bash }
 
 public sealed record AgentTerminalRequest(Guid SessionId, Guid DeviceGuid, DateTimeOffset ExpiresAtUtc,
     AgentTerminalShell Shell);

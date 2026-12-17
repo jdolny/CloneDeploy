@@ -7,7 +7,11 @@
 <MudStack Spacing="2">
     <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
         <MudSelect T="AgentTerminalShell" @bind-Value="_shell" Label="@Loc[LocKeys.Ui.RemoteTerminalTab.Shell]" Disabled="@(_session is not null || _busy)">
-            @if (IsMac)
+            @if (IsLinux)
+            {
+                <MudSelectItem Value="AgentTerminalShell.Bash">Bash (root)</MudSelectItem>
+            }
+            else if (IsMac)
             {
                 <MudSelectItem Value="AgentTerminalShell.Zsh">@Loc[LocKeys.Ui.RemoteTerminalTab.ZshRoot]</MudSelectItem>
             }
@@ -26,8 +30,9 @@
 
 @code {
     [Parameter] public int DeviceId { get; set; }
+    [Parameter] public bool IsLinux { get; set; }
     [Parameter] public bool IsMac { get; set; }
-    protected override void OnInitialized() => _shell = IsMac ? AgentTerminalShell.Zsh : AgentTerminalShell.PowerShell;
+    protected override void OnInitialized() => _shell = IsLinux ? AgentTerminalShell.Bash : IsMac ? AgentTerminalShell.Zsh : AgentTerminalShell.PowerShell;
     private ElementReference _host;
     private IJSObjectReference? _module;
     private DotNetObjectReference<RemoteTerminalTab>? _reference;
@@ -55,7 +60,7 @@
                 return;
             }
             _session = id;
-            await _module.InvokeVoidAsync("connect", _host, id.ToString(), _reference, IsMac ? "root" : "NT AUTHORITY\\SYSTEM");
+            await _module.InvokeVoidAsync("connect", _host, id.ToString(), _reference, IsMac || IsLinux ? "root" : "NT AUTHORITY\\SYSTEM");
         }
         catch (Exception ex)
         {

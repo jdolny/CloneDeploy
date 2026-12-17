@@ -21,19 +21,33 @@ public sealed partial class ActionDeploymentService
             int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out _) ? user : null;
     }
 
-    public Task<ServiceResult<List<PolicyActionOptionDto>>> GetDeviceActionCatalogAsync() => ExecuteAsync(async () =>
+    public Task<ServiceResult<List<PolicyActionOptionDto>>> GetDeviceActionCatalogAsync(int deviceId) => ExecuteAsync(async () =>
     {
         if (await GetDeviceDeploymentUserAsync() is null) return ServiceResult<List<PolicyActionOptionDto>>.Fail(ErrorKeys.Deployment.Forbidden);
         await using var db = await factory.CreateContextAsync();
+        var platform = await db.Devices.AsNoTracking().Where(x => x.Id == deviceId && x.ArchivedAtUtc == null)
+            .Select(x => x.AgentPlatform).SingleOrDefaultAsync();
+        if (platform == null) return ServiceResult<List<PolicyActionOptionDto>>.Fail(ServiceErrorCodes.NotFound);
+        var linux = platform == AgentPlatform.Linux;
         var actions = new List<PolicyActionOptionDto>();
-        actions.AddRange(await db.CommandActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Command)).ToListAsync());
-        actions.AddRange(await db.FileActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.File)).ToListAsync());
-        actions.AddRange(await db.NotificationActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Notification)).ToListAsync());
-        actions.AddRange(await db.DomainJoinActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.DomainJoin)).ToListAsync());
-        actions.AddRange(await db.WindowsUpdateActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.WindowsUpdate)).ToListAsync());
-        actions.AddRange(await db.PrinterActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Printer)).ToListAsync());
-        actions.AddRange(await db.ScriptActions.AsNoTracking().Where(x => !x.IsCondition && x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Script)).ToListAsync());
-        actions.AddRange(await db.SoftwareActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Software)).ToListAsync());
+        actions.AddRange(await db.CommandActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null &&
+            (!linux || (x.ManagedCredentialId == null && (x.Command.StartsWith("/") || x.ActionReference.Files.Any()))))
+            .Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Command)).ToListAsync());
+        actions.AddRange(await db.FileActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null &&
+            (!linux || x.Destination.StartsWith("/")))
+            .Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.File)).ToListAsync());
+        actions.AddRange(await db.ScriptActions.AsNoTracking().Where(x => !x.IsCondition && x.ActionReference!.ArchivedAtUtc == null &&
+            (!linux || (!x.AddInventoryCollection && x.ManagedCredentialId == null &&
+                (x.ScriptType == ActionScriptType.Bash || x.ScriptType == ActionScriptType.Zsh))))
+            .Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Script)).ToListAsync());
+        if (!linux)
+        {
+            actions.AddRange(await db.NotificationActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Notification)).ToListAsync());
+            actions.AddRange(await db.DomainJoinActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.DomainJoin)).ToListAsync());
+            actions.AddRange(await db.WindowsUpdateActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.WindowsUpdate)).ToListAsync());
+            actions.AddRange(await db.PrinterActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Printer)).ToListAsync());
+            actions.AddRange(await db.SoftwareActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Software)).ToListAsync());
+        }
         return ServiceResult<List<PolicyActionOptionDto>>.Ok(actions.OrderBy(x => x.Name).ThenBy(x => x.Type).ToList());
     });
 

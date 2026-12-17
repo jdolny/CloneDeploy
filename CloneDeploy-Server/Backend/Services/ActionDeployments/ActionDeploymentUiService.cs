@@ -27,8 +27,8 @@ public sealed class ActionDeploymentUiService(ActionDeploymentService deployment
     public Task<ServiceResult<BulkUninstallResultDto>> DeployBulkUninstallAsync(DeploymentRequestDto request, BulkUninstallPreviewDto preview) =>
         ExecuteAsync(() => deployments.DeployBulkUninstallAsync(request, preview));
 
-    public Task<ServiceResult<List<PolicyActionOptionDto>>> GetDeviceActionCatalogAsync() =>
-        ExecuteAsync(() => deployments.GetDeviceActionCatalogAsync());
+    public Task<ServiceResult<List<PolicyActionOptionDto>>> GetDeviceActionCatalogAsync(int deviceId) =>
+        ExecuteAsync(() => deployments.GetDeviceActionCatalogAsync(deviceId));
 
     public Task<ServiceResult<List<Guid>>> DeployDeviceActionsAsync(List<DeviceActionDeploymentDto> selections) =>
         ExecuteAsync(() => deployments.DeployDeviceActionsAsync(selections));

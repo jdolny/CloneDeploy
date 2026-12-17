@@ -18,7 +18,7 @@ Request current log entries immediately.
 
 **Download full log**
 
-Downloads the complete current agent.log regardless of the viewer filter. Rotated archives are not included. Requires an updated, connected agent.
+The download ignores the viewer filter. Linux agents export the latest 10,000 journal entries for clonedeploy-agent.service, subject to a 5 MiB download limit. Windows and macOS agents send the current agent.log without rotated archives.
 
 ## Permissions
 
