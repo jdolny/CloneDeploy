@@ -2,9 +2,9 @@ using System.IO.Compression;
 using System.Text.Json;
 using CloneDeploy_Agent.Contracts;
 
-namespace CloneDeploy_Agent.MacOS;
+namespace CloneDeploy_Agent;
 
-public sealed class MacFileDeployment(AgentOptions options)
+public sealed class UnixFileDeployment(AgentOptions options)
 {
     private const int ZipUnixModeShift = 16;
 
@@ -12,13 +12,13 @@ public sealed class MacFileDeployment(AgentOptions options)
     private const int UnixFileTypeMask = 0xF000;
     private const int UnixSymbolicLink = 0xA000;
 
-    public async Task<MacScriptResult> RunAsync(AgentPolicyAction action, HttpClient client, Guid runId,
+    public async Task<UnixScriptResult> RunAsync(AgentPolicyAction action, HttpClient client, Guid runId,
         Guid device, string hash, string contentPath, CancellationToken ct)
     {
         if (action.Type != (int)ActionType.File || action.Condition is not null)
-            throw new NotSupportedException("Conditional file deployments are not supported on macOS.");
+            throw new NotSupportedException("Conditional file deployments are not supported by the Unix agent.");
         var destination = action.Settings.Text("Destination");
-        if (!Path.IsPathFullyQualified(destination) || destination.Contains('\0')) throw new InvalidDataException("macOS file destination must be an absolute directory path.");
+        if (!Path.IsPathFullyQualified(destination) || destination.Contains('\0')) throw new InvalidDataException("Unix file destination must be an absolute directory path.");
         var source = await DownloadAsync(action, options, client, runId, device, hash, ct, contentPath);
         await CopyAsync(action, source, destination, ct);
         return new(true, $"{action.Name}: deployed {action.Files.Count} file(s) to {destination}.");

@@ -29,7 +29,7 @@ public sealed class LinuxEnrollmentClient(UnixConfiguration configuration, UnixI
         _ => throw new PlatformNotSupportedException("Linux requires x64 or ARM64.")
     };
 
-    private static string? ReadHardwareUuid()
+    internal static string? ReadHardwareUuid()
     {
         if (!OperatingSystem.IsLinux()) return null;
         try

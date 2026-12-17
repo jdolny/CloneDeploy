@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <InternalsVisibleTo Include="CloneDeploy-Agent" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.MacOS" />
+    <InternalsVisibleTo Include="CloneDeploy-Agent.Linux" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.UI" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.MacOS.Portal" />
 

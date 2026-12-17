@@ -8,9 +8,9 @@ if (!OperatingSystem.IsLinux() || geteuid() != 0)
     Console.Error.WriteLine("Run the CloneDeploy Linux agent as root on Linux.");
     return 1;
 }
-if (args is not ([] or ["--once"] or ["--status"] or ["--configure", _]))
+if (args is not ([] or ["--once"] or ["--inventory"] or ["--status"] or ["--configure", _]))
 {
-    Console.Error.WriteLine("Usage: CloneDeploy-Agent.Linux [--configure enrollment.json | --once | --status]");
+    Console.Error.WriteLine("Usage: CloneDeploy-Agent.Linux [--configure enrollment.json | --once | --inventory | --status]");
     return 1;
 }
 
@@ -37,6 +37,14 @@ try
         ?? throw new InvalidOperationException("Run --configure enrollment.json first.");
     using var identity = new UnixIdentity(store, config);
     using var client = new LinuxEnrollmentClient(config, identity, store);
+    var options = config.Options(directory, enrolled: identity.State.CertificatePem is not null);
+    var work = new LinuxDeviceWork(store, identity, options, LinuxInventory.CollectAsync);
+    await using var live = new LinuxRealtime(identity, options, work);
+    if (args is ["--inventory"])
+    {
+        await work.RunAsync(inventoryOnly: true, stop.Token);
+        return 0;
+    }
     var backoff = 15;
     while (!stop.IsCancellationRequested)
     {
@@ -48,6 +56,12 @@ try
             Console.WriteLine($"{result.Status}. Next attempt in {delay.TotalSeconds:0}s.");
             if (args is ["--once"]) return result.Status == "CheckedIn" ? 0 : 2;
             backoff = 15;
+            if (result.Status == "CheckedIn")
+            {
+                live.Start();
+                try { await work.RunAsync(inventoryOnly: false, stop.Token); }
+                catch (Exception ex) when (!stop.IsCancellationRequested) { Report(ex); }
+            }
         }
         catch (Exception ex) when (!stop.IsCancellationRequested)
         {
@@ -56,7 +70,7 @@ try
             delay = TimeSpan.FromSeconds(backoff + Random.Shared.Next(6));
             backoff = Math.Min(backoff * 2, 900);
         }
-        await Task.Delay(delay, stop.Token);
+        await live.WaitAsync(delay, stop.Token);
     }
     return 0;
 }

@@ -8,6 +8,8 @@
     <PublishSelfContained>true</PublishSelfContained>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="LinuxAgent" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <ProjectReference Include="../CloneDeploy-Agent.Core/CloneDeploy-Agent.Core.csproj" />
     <None Update="Packaging/clonedeploy-agent.service" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

@@ -13,9 +13,7 @@ ExecStart=/opt/clonedeploy/CloneDeploy-Agent.Linux
 Restart=on-failure
 RestartSec=30s
 NoNewPrivileges=yes
-PrivateTmp=yes
-ProtectSystem=strict
-ProtectHome=yes
+ReadOnlyPaths=/opt/clonedeploy
 StandardOutput=journal
 StandardError=journal
 

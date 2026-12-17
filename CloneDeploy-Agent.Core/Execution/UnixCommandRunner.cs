@@ -1,11 +1,13 @@
 using System.Text.Json;
 using CloneDeploy_Agent.Contracts;
 
-namespace CloneDeploy_Agent.MacOS;
+namespace CloneDeploy_Agent;
 
 /// <summary>Runs an explicit executable using the same bounded execution as scripts.</summary>
-public sealed class MacCommandRunner(string directory) : IMacScriptRunner
+public sealed class UnixCommandRunner(string directory) : IUnixScriptRunner
 {
+    internal static string Quote(string value) => "'" + value.Replace("'", "'\"'\"'") + "'";
+
     internal static AgentPolicyAction PrepareAttachments(AgentPolicyAction action) =>
         action.Type == (int)ActionType.Command && action.Files.Count > 0 ? Prepare(action) : action;
 
@@ -15,10 +17,10 @@ public sealed class MacCommandRunner(string directory) : IMacScriptRunner
         var s = action.Settings;
         var command = s.Text("Command");
         if (command.Length == 0 || command.IndexOfAny(['\0', '\r', '\n']) >= 0)
-            throw new InvalidDataException("Invalid macOS executable name.");
+            throw new InvalidDataException("Invalid Unix executable name.");
 
         // Resolve an attached executable independently of the configured working directory.
-        var body = "exec " + MacUserActionRunner.Quote(command) + " \"$@\"\n";
+        var body = "exec " + Quote(command) + " \"$@\"\n";
         if (!command.StartsWith('/'))
         {
             var name = command.StartsWith("./", StringComparison.Ordinal) ? command[2..] : command;
@@ -27,7 +29,7 @@ public sealed class MacCommandRunner(string directory) : IMacScriptRunner
                 throw new InvalidDataException("Enter an absolute executable path or the exact name of an attached file. Put arguments in the Arguments field.");
 
             // Only the selected, staged copy needs execute permission. Leave the cache and data files alone.
-            body = "target=\"$CLONEDEPLOY_SCRIPT_ROOT\"/" + MacUserActionRunner.Quote(name) + "\n" +
+            body = "target=\"$CLONEDEPLOY_SCRIPT_ROOT\"/" + Quote(name) + "\n" +
                    "/bin/chmod u+x \"$target\" || exit 1\nexec \"$target\" \"$@\"\n";
         }
         var settings = JsonSerializer.SerializeToElement(new
@@ -43,6 +45,6 @@ public sealed class MacCommandRunner(string directory) : IMacScriptRunner
         return action with { Type = (int)ActionType.Script, Settings = settings };
     }
 
-    public Task<MacScriptResult> RunAsync(AgentPolicyAction action, CancellationToken ct) =>
-        new MacScriptRunner(directory).RunAsync(Prepare(action), ct);
+    public Task<UnixScriptResult> RunAsync(AgentPolicyAction action, CancellationToken ct) =>
+        new UnixScriptRunner(directory).RunAsync(Prepare(action), ct);
 }
