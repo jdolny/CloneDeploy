@@ -39,7 +39,7 @@ public sealed class PolicyAdministration(
         return ServiceResult<List<Policy>>.Ok(await query.Include(x => x.PolicyTags).OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync());
     }
 
-    public async Task<ServiceResult<Policy>> CreateAsync(string name, string? description)
+    public async Task<ServiceResult<Policy>> CreateAsync(string name, string? description, PolicyPlatforms platforms = PolicyPlatforms.All)
     {
         var user = (await authentication.GetAuthenticationStateAsync()).User;
         if (!(await authorization.AuthorizeAsync(user, Constants.Permissions.PolicyView)).Succeeded)
@@ -52,7 +52,8 @@ public sealed class PolicyAdministration(
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         name = name.Trim();
         if (await db.Policies.AnyAsync(x => x.Name.ToLower() == name.ToLower())) return ServiceResult<Policy>.Fail(ErrorKeys.Common.AlreadyExists, name);
-        var policy = new Policy { Name = name, Description = description, Guid = Guid.NewGuid(), StartDateUtc = DateTime.UtcNow.Date };
+        if (!PolicyPlatformRules.Valid(platforms)) return ServiceResult<Policy>.Fail("Policy.Validation", "Select at least one target platform.");
+        var policy = new Policy { Platforms = platforms, Name = name, Description = description, Guid = Guid.NewGuid(), StartDateUtc = DateTime.UtcNow.Date };
         db.Policies.Add(policy);
         await db.SaveChangesAsync();
         if (!await AuditAsync(db, policy, AuditType.Create, "General"))
@@ -142,18 +143,18 @@ public sealed class PolicyAdministration(
         return ServiceResult<PolicyDetailsDto>.Ok(details);
     }
 
-    private static async Task ReadActionOptionsAsync(PolicyDetailsDto details, CloneDeployDbContext db, bool assignedOnly)
+    internal static async Task ReadActionOptionsAsync(PolicyDetailsDto details, CloneDeployDbContext db, bool assignedOnly)
     {
         var assigned = details.Policy.PolicyActions.Select(x => x.ActionGuid).ToArray();
-        details.Actions.AddRange(await db.CommandActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Command)).ToListAsync());
-        details.Actions.AddRange(await db.FileActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.File)).ToListAsync());
+        details.Actions.AddRange(await db.CommandActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Command) { Supported = PolicyPlatformRules.Command(x.Command, x.ManagedCredentialId != null, x.ActionReference!.Files.Any(f => f.File.Name == x.Command || "./" + f.File.Name == x.Command)) }).ToListAsync());
+        details.Actions.AddRange(await db.FileActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.File) { Supported = PolicyPlatformRules.FileCopy(x.Destination) }).ToListAsync());
         details.Actions.AddRange(await db.NotificationActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Notification)).ToListAsync());
         details.Actions.AddRange(await db.DomainJoinActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.DomainJoin)).ToListAsync());
         details.Actions.AddRange(await db.WindowsUpdateActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.WindowsUpdate)).ToListAsync());
         details.Actions.AddRange(await db.LinuxUpdateActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.LinuxUpdate)).ToListAsync());
         details.Actions.AddRange(await db.PrinterActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Printer)).ToListAsync());
-        details.Actions.AddRange(await db.ScriptActions.Where(x => !x.IsCondition && ((!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid)))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Script)).ToListAsync());
-        details.Actions.AddRange(await db.SoftwareActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Software)).ToListAsync());
+        details.Actions.AddRange(await db.ScriptActions.Where(x => !x.IsCondition && ((!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid)))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Script) { Supported = PolicyPlatformRules.Script(x.ScriptType, x.ManagedCredentialId != null) }).ToListAsync());
+        details.Actions.AddRange(await db.SoftwareActions.Where(x => (!assignedOnly && x.ActionReference!.ArchivedAtUtc == null) || (assignedOnly && assigned.Contains(x.Guid))).Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Software) { Supported = PolicyPlatformRules.Software(x.Type, x.Uninstall) }).ToListAsync());
         details.Actions = details.Actions.OrderBy(x => x.Name).ToList();
     }
 
@@ -177,6 +178,8 @@ public sealed class PolicyAdministration(
             case "general":
                 if (string.IsNullOrWhiteSpace(input.Name)) return Invalid("Enter a name.");
                 if (await db.Policies.AnyAsync(x => x.Id != input.Id && x.Name.ToLower() == input.Name.Trim().ToLower())) return ServiceResult.Fail(ErrorKeys.Common.AlreadyExists, input.Name);
+                if (!PolicyPlatformRules.Valid(input.Platforms)) return Invalid("Select at least one target platform.");
+                entity.Platforms = input.Platforms;
                 entity.Name = input.Name.Trim();
                 entity.Description = input.Description;
                 entity.RunInventory = input.RunInventory;
@@ -240,15 +243,23 @@ public sealed class PolicyAdministration(
             case "available-actions":
                 var assignments = input.PolicyActions.ToArray();
                 if (assignments.Select(x => x.ActionGuid).Distinct().Count() != assignments.Length) return Invalid("An action can only be assigned once.");
+                if (input.Platforms != entity.Platforms) return Invalid("The policy platforms changed. Reload the policy.");
+                var catalog = new PolicyDetailsDto { Policy = input };
+                await ReadActionOptionsAsync(catalog, db, true);
+                var supported = catalog.Actions.ToDictionary(x => x.Guid, x => x.Supported);
                 foreach (var assignment in assignments)
                 {
+                    var allowed = supported.GetValueOrDefault(assignment.ActionGuid);
+                    if ((entity.Platforms & allowed & (assignment.Platforms ?? PolicyPlatforms.All)) == 0 ||
+                        assignment.Platforms is { } selected && (!PolicyPlatformRules.Valid(selected) || (selected & ~allowed) != 0))
+                        return Invalid("Select a compatible platform for each action.");
                     if (!await db.ActionReferences.AnyAsync(x => x.ActionGuid == assignment.ActionGuid && x.ActionType == assignment.ActionType && x.ArchivedAtUtc == null)) return Invalid("An assigned action is unavailable. Reload the page.");
                     if (assignment.Order < 0 || !await ValidConditionAsync(db, assignment.ConditionId)) return Invalid("Use a non-negative order and an available condition script.");
                     if (assignment.ConditionFailedAction == PolicyConditionFailedAction.GotoModule && (!assignment.ConditionId.HasValue || !assignments.Any(x => x.ActionGuid == assignment.ConditionNextAction && x.ActionGuid != assignment.ActionGuid))) return Invalid("Choose a different assigned action as the condition target.");
                 }
 
                 db.PolicyActions.RemoveRange(entity.PolicyActions);
-                entity.PolicyActions = assignments.Select(x => new PolicyAction { PolicyId = input.Id, ActionGuid = x.ActionGuid, ActionType = x.ActionType, Order = x.Order, ConditionId = x.ConditionId, ConditionFailedAction = x.ConditionFailedAction, ConditionNextAction = x.ConditionFailedAction == PolicyConditionFailedAction.GotoModule ? x.ConditionNextAction : null }).ToList();
+                entity.PolicyActions = assignments.Select(x => new PolicyAction { PolicyId = input.Id, ActionGuid = x.ActionGuid, ActionType = x.ActionType, Platforms = x.Platforms, Order = x.Order, ConditionId = x.ConditionId, ConditionFailedAction = x.ConditionFailedAction, ConditionNextAction = x.ConditionFailedAction == PolicyConditionFailedAction.GotoModule ? x.ConditionNextAction : null }).ToList();
                 break;
             default: return Invalid("Unknown policy section.");
         }

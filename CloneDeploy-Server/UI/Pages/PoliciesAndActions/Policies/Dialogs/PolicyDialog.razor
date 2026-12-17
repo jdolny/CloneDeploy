@@ -7,6 +7,8 @@
             <MudStack Spacing="3">
                 <MudTextField @bind-Value="_name" Label="@Loc[LocKeys.Common.Name]" Required="true" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="_description" Label="@Loc[LocKeys.Common.Description]" Lines="4" Variant="Variant.Outlined" />
+                <MudText Typo="Typo.subtitle2">@Loc["Policy.TargetPlatforms"]</MudText>
+                <PlatformSelection @bind-Value="_platforms" ReadOnly="_saving" />
             </MudStack>
         </MudForm>
     </DialogContent>
@@ -20,6 +22,7 @@
     private void OnCancelClicked() => MudDialog.Cancel();
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     private MudForm _form = null!;
+    private PolicyPlatforms _platforms = PolicyPlatforms.All;
     private string _name = "";
     private string? _description;
     private bool _saving;
@@ -29,7 +32,7 @@
         await _form.ValidateAsync();
         if (!_form.IsValid) return;
         _saving = true;
-        var result = await PolicyService.CreateAsync(_name, _description);
+        var result = await PolicyService.CreateAsync(_name, _description, _platforms);
         _saving = false;
         if (result.Success) MudDialog.Close(DialogResult.Ok(result.Data!.Id));
         else Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);

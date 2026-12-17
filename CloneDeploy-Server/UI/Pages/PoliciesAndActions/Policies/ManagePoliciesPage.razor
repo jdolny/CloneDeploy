@@ -68,6 +68,21 @@
         <SelectColumn T="Policy" DisabledFunc="@(_ => _busy || !_canEdit)" />
         <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]"><CellTemplate><MudLink Class="device-name-link" Href="@($"/policies/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate></PropertyColumn>
         <PropertyColumn Property="x => x.Description" Title="@Loc[LocKeys.Common.Description]" />
+        <TemplateColumn Title="@(Loc["Policy.Platforms"])" Hideable="true" Sortable="false" Filterable="false">
+            <CellTemplate>
+                <MudStack Row="true" Spacing="1">
+                    @foreach (var os in PolicyPlatformRules.Choices.Where(os => (context.Item.Platforms & os) != 0))
+                    {
+                        <MudTooltip Text="@PolicyPlatformRules.Name(os)">
+                            <MudIcon Size="Size.Small" Title="@PolicyPlatformRules.Name(os)" Icon="@(os switch {
+                                PolicyPlatforms.Windows => Icons.Custom.Brands.MicrosoftWindows,
+                                PolicyPlatforms.MacOS => Icons.Custom.Brands.Apple,
+                                _ => Icons.Custom.Brands.Linux })" />
+                        </MudTooltip>
+                    }
+                </MudStack>
+            </CellTemplate>
+        </TemplateColumn>
         <PropertyColumn Property="x => x.Trigger" Title="@Loc[LocKeys.Ui.DeviceEffectivePolicyTab.Trigger]" />
         <PropertyColumn Property="x => x.Frequency" Title="@Loc[LocKeys.Ui.ManagePoliciesPage.Frequency]" />
         <TemplateColumn Title="@Loc[LocKeys.Image.VersionStatus]" Sortable="false" Filterable="false">

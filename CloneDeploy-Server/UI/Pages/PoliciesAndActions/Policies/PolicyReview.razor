@@ -26,6 +26,7 @@ else if (_details is not null && _targets is not null && _audience is not null)
             <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">@warning</MudAlert>
         }
         <MudText Typo="Typo.h6">@_details.Policy.Name</MudText>
+        <MudText Typo="Typo.subtitle2">@(Loc["Policy.TargetPlatforms"]) &middot; @PolicyPlatformRules.Labels(_details.Policy.Platforms)</MudText>
         <MudGrid>
             <MudItem xs="12" md="6">
                 <MudPaper Outlined="true" Class="pa-4">
@@ -37,15 +38,33 @@ else if (_details is not null && _targets is not null && _audience is not null)
             </MudItem>
             <MudItem xs="12" md="6">
                 <MudPaper Outlined="true" Class="pa-4">
-                    <MudText Typo="Typo.subtitle2">@UiText.Get(LocKeys.Ui.PolicyReview.Actions0, (_details.Policy.PolicyActions.Count))</MudText>
-                    @foreach (var action in _details.Policy.PolicyActions.OrderBy(x => x.Order))
-                    {
-                        <MudText Typo="Typo.body2">@(_details.Actions.FirstOrDefault(x => x.Guid == action.ActionGuid)?.Name ?? UiText.Get(LocKeys.Ui.PolicyReview.UnavailableAction))</MudText>
+                    @{
+                        var previewActions = _details.Policy.PolicyActions.OrderBy(x => x.Order)
+                            .Where(x => (_platforms.GetValueOrDefault(x.ActionGuid) & _previewPlatform) != 0).ToList();
                     }
-                    @if (_details.Policy.RunInventory) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.CollectInventory]</MudText> }
-                    @if (_details.Policy.RequestAgentCheckIn) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyTriggers.RequestAgentCheckIn]</MudText> }
-                    @if (_details.Policy.RunLoginTracker) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.TrackLogins]</MudText> }
-                    @if (_details.Policy.RemoteAccess != PolicyRemoteAccess.NotConfigured) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.ConfigureRemoteAccess]</MudText> }
+                    <MudText Typo="Typo.subtitle2">@UiText.Get(LocKeys.Ui.PolicyReview.Actions0, previewActions.Count)</MudText>
+                    <MudSelect T="PolicyPlatforms" @bind-Value="_previewPlatform" Label="@(Loc["Policy.PlatformPreview"])" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem Value="PolicyPlatforms.All">@Loc["Policy.AllPlatforms"]</MudSelectItem>
+                        @foreach (var os in PolicyPlatformRules.Choices.Where(os => (_details.Policy.Platforms & os) != 0))
+                        {
+                            <MudSelectItem Value="os">@PolicyPlatformRules.Name(os)</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if ((_applicable & _previewPlatform) == 0)
+                    {
+                        <MudText Typo="Typo.body2">@Loc["Policy.NoPlatformWork"]</MudText>
+                    }
+                    else
+                    {
+                        @foreach (var action in previewActions)
+                        {
+                            <MudText Typo="Typo.body2">@(_details.Actions.FirstOrDefault(x => x.Guid == action.ActionGuid)?.Name ?? UiText.Get(LocKeys.Ui.PolicyReview.UnavailableAction)) &middot; @PolicyPlatformRules.Labels(_platforms[action.ActionGuid])</MudText>
+                        }
+                        @if (_details.Policy.RunInventory) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.CollectInventory]</MudText> }
+                        @if (_details.Policy.RequestAgentCheckIn) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyTriggers.RequestAgentCheckIn]</MudText> }
+                        @if (_details.Policy.RunLoginTracker) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.TrackLogins]</MudText> }
+                        @if (_details.Policy.RemoteAccess != PolicyRemoteAccess.NotConfigured) { <MudText Typo="Typo.body2">@Loc[LocKeys.Ui.PolicyReview.ConfigureRemoteAccess]</MudText> }
+                    }
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" md="6">
@@ -109,6 +128,8 @@ else if (_details is not null && _targets is not null && _audience is not null)
     private PolicyDetailsDto? _details;
     private PolicyTargetStateDto? _targets;
     private PolicyAudienceState? _audience;
+    private PolicyPlatforms _previewPlatform = PolicyPlatforms.All, _applicable;
+    private Dictionary<Guid, PolicyPlatforms> _platforms = [];
     private PolicyTargetPreviewDto? _devices;
     private readonly Dictionary<int, UserAudience> _audienceDetails = [];
     private List<string> _warnings = [];
@@ -131,6 +152,9 @@ else if (_details is not null && _targets is not null && _audience is not null)
             if (version != _version) return;
             if (!validation.Success) { _error = Loc[validation.Error!.Code, validation.Error.Args]; return; }
             _warnings = [.. validation.Data!.Warnings];
+            _platforms = validation.Data.ActionPlatforms;
+            _applicable = validation.Data.ApplicablePlatforms;
+            _previewPlatform = PolicyPlatforms.All;
             var details = await PolicyService.GetSectionAsync(PolicyId, "actions");
             if (version != _version) return;
             if (!details.Success) { _error = Loc[details.Error!.Code, details.Error.Args]; return; }

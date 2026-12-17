@@ -23,11 +23,11 @@ public sealed class PolicyActionEditor
         {
             Policy = new Policy
             {
-                Id = details.Policy.Id, Guid = details.Policy.Guid, Name = details.Policy.Name,
+                Platforms = details.Policy.Platforms, Id = details.Policy.Id, Guid = details.Policy.Guid, Name = details.Policy.Name,
                 PolicyActions = details.Policy.PolicyActions.Select(x => new PolicyAction
                 {
                     Id = x.Id, PolicyId = x.PolicyId, ActionGuid = x.ActionGuid, ActionType = x.ActionType,
-                    Order = x.Order, ConditionId = x.ConditionId, ConditionFailedAction = x.ConditionFailedAction,
+                    Platforms = x.Platforms, Order = x.Order, ConditionId = x.ConditionId, ConditionFailedAction = x.ConditionFailedAction,
                     ConditionNextAction = x.ConditionNextAction
                 }).ToList()
             },
@@ -55,7 +55,7 @@ public sealed class PolicyActionEditor
 
     public IEnumerable<PolicyActionEditorItem> Catalog(string? search, ActionType? type)
     {
-        return _items.Where(x => x.Assignment is null && x.Option.Id > 0 &&
+        return _items.Where(x => x.Assignment is null && x.Option.Id > 0 && (_policy.Platforms & x.Option.Supported) != 0 &&
             (!type.HasValue || x.Option.Type == type) &&
             (string.IsNullOrWhiteSpace(search) || x.Option.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.Option.Name);
@@ -70,7 +70,7 @@ public sealed class PolicyActionEditor
 
     public bool AssignOrMove(PolicyActionEditorItem item, int index)
     {
-        if (ReadOnly || !_items.Contains(item) || (item.Assignment is null && item.Option.Id <= 0)) return false;
+        if (ReadOnly || !_items.Contains(item) || (item.Assignment is null && (item.Option.Id <= 0 || (_policy.Platforms & item.Option.Supported) == 0))) return false;
         var ordered = Assigned.Where(x => x != item).ToList();
         if (item.Assignment is null)
         {

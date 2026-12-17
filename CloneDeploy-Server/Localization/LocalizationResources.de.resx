@@ -15597,4 +15597,25 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabilisierung läuft</value></data>
   <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Prüfen und zurücksetzen</value></data>
   <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Bestätigen Sie, dass {0} wiederhergestellt ist, kein Neustart mehr geplant ist und ein anderes Gruppenmitglied sicher neu starten kann. Ausstehende Reservierung löschen?</value></data>
+  <data name="Policy.Platforms" xml:space="preserve">
+    <value>Plattformen</value>
+  </data>
+  <data name="Policy.TargetPlatforms" xml:space="preserve">
+    <value>Zielplattformen</value>
+  </data>
+  <data name="Policy.InheritPlatforms" xml:space="preserve">
+    <value>Richtlinienvorgaben verwenden</value>
+  </data>
+  <data name="Policy.PlatformRequired" xml:space="preserve">
+    <value>Wählen Sie mindestens eine kompatible Plattform aus.</value>
+  </data>
+  <data name="Policy.PlatformPreview" xml:space="preserve">
+    <value>Aktionsvorschau nach Plattform</value>
+  </data>
+  <data name="Policy.AllPlatforms" xml:space="preserve">
+    <value>Alle Plattformen</value>
+  </data>
+  <data name="Policy.NoPlatformWork" xml:space="preserve">
+    <value>Keine passenden Aufgaben auf dieser Plattform.</value>
+  </data>
 </root>

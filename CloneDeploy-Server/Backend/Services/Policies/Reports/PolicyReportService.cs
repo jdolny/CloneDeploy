@@ -92,23 +92,28 @@ public sealed class PolicyReportService(ICloneDeployDbFactory factory, Authentic
         (int)PolicyRunResult.Skipped => "Skipped", (int)PolicyRunResult.NotApplicable => "Not applicable", _ => "Unknown"
     };
 
-    private static async Task<List<PolicyReportDevice>> DevicesCoreAsync(CloneDeployDbContext db, int policyId,
+    internal static async Task<List<PolicyReportDevice>> DevicesCoreAsync(CloneDeployDbContext db, int policyId,
         CompiledPolicySnapshotDto snapshot, bool includeDetails)
     {
         var targets = await TargetIdsAsync(db, policyId);
+        var hashes = PolicyPlatformRules.Choices.Select(PolicyPlatformRules.Name)
+            .Select(platform => (platform, version: PolicyPlatformRules.Project(snapshot, platform)))
+            .Where(x => x.version != null).ToDictionary(x => x.platform, x => x.version!.Hash);
+        var versions = hashes.Values.Distinct().ToArray();
         // Select the newest run per device in SQL; never load the full run history to count agents.
-        var runs = await db.Set<AgentPolicyRun>().AsNoTracking().Where(x => x.PolicyId == policyId && x.Hash == snapshot.Hash)
-            .GroupBy(x => x.DeviceId).Select(g => g.OrderByDescending(x => x.StartedAtUtc).ThenByDescending(x => x.Id)
-                .Select(x => new { x.DeviceId, x.Result, x.StartedAtUtc, x.FinishedAtUtc, Detail = includeDetails ? x.Detail : null }).First())
+        var runs = await db.Set<AgentPolicyRun>().AsNoTracking().Where(x => x.PolicyId == policyId && versions.Contains(x.Hash))
+            .GroupBy(x => new { x.DeviceId, x.Hash }).Select(g => g.OrderByDescending(x => x.StartedAtUtc).ThenByDescending(x => x.Id)
+                .Select(x => new { x.DeviceId, x.Hash, x.Result, x.StartedAtUtc, x.FinishedAtUtc, Detail = includeDetails ? x.Detail : null }).First())
             .ToListAsync();
-        var byDevice = runs.ToDictionary(x => x.DeviceId);
-        var ids = targets.Union(byDevice.Keys).ToArray();
+        var byDevice = runs.ToDictionary(x => (x.DeviceId, x.Hash));
+        var ids = targets.Union(runs.Select(r => r.DeviceId)).ToArray();
         var devices = await db.Devices.AsNoTracking().Where(d => ids.Contains(d.Id) && d.ArchivedAtUtc == null &&
             d.ProvisionStatus == DeviceProvisionStatus.Provisioned).OrderBy(d => d.Name).ThenBy(d => d.Id)
-            .Select(d => new { d.Id, d.Name, d.LastCheckinAtUtc }).ToListAsync();
-        return devices.Select(d =>
+            .Select(d => new { d.Id, d.Name, d.LastCheckinAtUtc, d.AgentPlatform }).ToListAsync();
+        return devices.Where(d => hashes.TryGetValue(d.AgentPlatform, out var hash) &&
+            (targets.Contains(d.Id) || byDevice.ContainsKey((d.Id, hash)))).Select(d =>
         {
-            var run = byDevice.GetValueOrDefault(d.Id);
+            var run = byDevice.GetValueOrDefault((d.Id, hashes[d.AgentPlatform]));
             return new PolicyReportDevice(d.Id, d.Name, targets.Contains(d.Id), Disabled(snapshot) ? "Reporting disabled" :
                 run is null ? "No result" : Status(run.Result, run.FinishedAtUtc), run?.StartedAtUtc, run?.FinishedAtUtc,
                 d.LastCheckinAtUtc, Disabled(snapshot) ? null : run?.Detail);

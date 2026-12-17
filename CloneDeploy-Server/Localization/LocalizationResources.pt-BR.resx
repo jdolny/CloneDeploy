@@ -15597,4 +15597,25 @@ Por favor, descreva seu problema:
   <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Estabilizando</value></data>
   <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Revisar e redefinir</value></data>
   <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Confirme que {0} se recuperou, não tem reinicialização agendada e é seguro reiniciar outro membro. Limpar a reserva parada?</value></data>
+  <data name="Policy.Platforms" xml:space="preserve">
+    <value>Plataformas</value>
+  </data>
+  <data name="Policy.TargetPlatforms" xml:space="preserve">
+    <value>Plataformas de destino</value>
+  </data>
+  <data name="Policy.InheritPlatforms" xml:space="preserve">
+    <value>Usar padrões da política</value>
+  </data>
+  <data name="Policy.PlatformRequired" xml:space="preserve">
+    <value>Selecione pelo menos uma plataforma compatível.</value>
+  </data>
+  <data name="Policy.PlatformPreview" xml:space="preserve">
+    <value>Visualizar ações por plataforma</value>
+  </data>
+  <data name="Policy.AllPlatforms" xml:space="preserve">
+    <value>Todas as plataformas</value>
+  </data>
+  <data name="Policy.NoPlatformWork" xml:space="preserve">
+    <value>Nenhuma tarefa aplicável nesta plataforma.</value>
+  </data>
 </root>

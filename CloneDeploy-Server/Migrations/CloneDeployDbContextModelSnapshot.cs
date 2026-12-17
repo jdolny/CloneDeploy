@@ -4187,6 +4187,11 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("Platforms")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(7);
+
                     b.Property<int>("RemoteAccess")
                         .HasColumnType("integer");
 
@@ -4263,6 +4268,9 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Platforms")
                         .HasColumnType("integer");
 
                     b.Property<int>("PolicyId")

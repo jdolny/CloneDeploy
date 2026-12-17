@@ -91,10 +91,20 @@
                                             </MudTooltip>
                                         </div>
                                     </div>
+                                    @if (PolicyPlatformRules.Choices.Count(os => (Details.Policy.Platforms & os) != 0) > 1 ||
+                                         Effective(item) == 0 || assignment.Platforms != null)
+                                    {
+                                        <MudText Typo="Typo.subtitle2">@Loc["Policy.Platforms"]</MudText>
+                                        <PlatformSelection Visible="Details.Policy.Platforms" Allowed="item.Option.Supported"
+                                            Value="@(assignment.Platforms ?? Details.Policy.Platforms)" ReadOnly="ReadOnly"
+                                            ValueChanged="@(value => SetPlatforms(assignment, value))"
+                                            CanReset="@(assignment.Platforms != null)" Reset="@(() => SetPlatforms(assignment, null))" />
+                                    }
                                     <MudGrid Spacing="2">
                                         <MudItem xs="12" sm="6">
                                             <MudSelect T="int?" @bind-Value="assignment.ConditionId" @bind-Value:after="ConditionsChanged" Clearable="true" Disabled="ReadOnly" Label="@Loc[LocKeys.Ui.PolicyActions.ConditionScript]" Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="@Loc[LocKeys.Ui.PolicyActions.NoCondition]">
-                                                @foreach (var script in Details.Conditions)
+                                                @foreach (var script in Details.Conditions.Where(s => s.Id == assignment.ConditionId ||
+                                                    (Effective(item) & ~PolicyPlatformRules.Script(s.ScriptType, s.ManagedCredentialId.HasValue)) == 0))
                                                 {
                                                     <MudSelectItem T="int?" Value="@((int?)script.Id)">@script.Name</MudSelectItem>
                                                 }
@@ -112,7 +122,7 @@
                                         {
                                             <MudItem xs="12">
                                                 <MudSelect T="Guid?" @bind-Value="assignment.ConditionNextAction" @bind-Value:after="ConditionsChanged" Disabled="ReadOnly" Label="@Loc[LocKeys.Ui.PolicyActions.NextAction]" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense">
-                                                    @foreach (var target in assigned.Where(x => x != item))
+                                                    @foreach (var target in assigned.Where(x => x != item && (Effective(item) & ~Effective(x)) == 0))
                                                     {
                                                         <MudSelectItem T="Guid?" Value="@((Guid?)target.Option.Guid)">@target.Option.Name</MudSelectItem>
                                                     }
@@ -191,6 +201,16 @@
                 Snackbar.Add(UiText.Get(LocKeys.Ui.PolicyActions.ChangeTheNextActionConditionOn0BeforeRemoving, (name)), Severity.Warning);
         }
     }
+    private PolicyPlatforms Effective(PolicyActionEditorItem item) =>
+        Details.Policy.Platforms & item.Option.Supported & (item.Assignment?.Platforms ?? PolicyPlatforms.All);
+
+    private void SetPlatforms(PolicyAction assignment, PolicyPlatforms? platforms)
+    {
+        if (ReadOnly) return;
+        assignment.Platforms = platforms;
+        ConditionsChanged();
+    }
+
     private void ConditionsChanged() => _dropContainer?.Refresh();
     private void Changed(string message) { _announcement = message + UiText.Get(LocKeys.Ui.PolicyActions.SaveActionsToApplyChanges); _dropContainer?.Refresh(); }
     private static string TypeName(ActionType type) => UiText.Label(type);

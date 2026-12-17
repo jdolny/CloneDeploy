@@ -15597,4 +15597,25 @@ Veuillez décrire votre problème:
   <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabilisation</value></data>
   <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Vérifier et réinitialiser</value></data>
   <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Confirmez que {0} a récupéré, qu’aucun redémarrage n’est encore programmé et qu’un autre membre peut redémarrer sans risque. Effacer la réservation bloquée ?</value></data>
+  <data name="Policy.Platforms" xml:space="preserve">
+    <value>Plateformes</value>
+  </data>
+  <data name="Policy.TargetPlatforms" xml:space="preserve">
+    <value>Plateformes cibles</value>
+  </data>
+  <data name="Policy.InheritPlatforms" xml:space="preserve">
+    <value>Utiliser les valeurs de la stratégie</value>
+  </data>
+  <data name="Policy.PlatformRequired" xml:space="preserve">
+    <value>Sélectionnez au moins une plateforme compatible.</value>
+  </data>
+  <data name="Policy.PlatformPreview" xml:space="preserve">
+    <value>Aperçu des actions par plateforme</value>
+  </data>
+  <data name="Policy.AllPlatforms" xml:space="preserve">
+    <value>Toutes les plateformes</value>
+  </data>
+  <data name="Policy.NoPlatformWork" xml:space="preserve">
+    <value>Aucune tâche applicable sur cette plateforme.</value>
+  </data>
 </root>

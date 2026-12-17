@@ -4,6 +4,10 @@
         <MudTextField @bind-Value="Model.Description" Label="@Loc[LocKeys.Common.Description]" Lines="3" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12">
+        <MudText Typo="Typo.subtitle2">@Loc["Policy.TargetPlatforms"]</MudText>
+        <PlatformSelection @bind-Value="Model.Platforms" ReadOnly="ReadOnly" />
+    </MudItem>
+    <MudItem xs="12">
         <MudStack Spacing="0">
             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                 <MudText Typo="Typo.subtitle2">@Loc[LocKeys.Ui.PolicyGeneral.RunInventory]</MudText>

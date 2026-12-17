@@ -15,6 +15,9 @@ public sealed record CompiledPolicyContentDto(
     CompiledPolicyActionDto? Condition,
     List<CompiledPolicyActionDto> Actions)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PolicyPlatforms? Platforms { get; init; }
+
     // Omit zero so existing snapshots retain their hash until a rerun is requested.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public long ExecutionRevision { get; init; }

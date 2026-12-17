@@ -294,6 +294,8 @@ public sealed partial class ImagingDeploymentService(
         var original = JsonSerializer.Deserialize<CompiledPolicySnapshotDto>(json);
         if (original is null)
             return (null, "Invalid published policy.");
+        original = PolicyPlatformRules.Project(original, CloneDeploy_Agent.Contracts.AgentPlatform.Windows);
+        if (original is null) return (null, "This post-deployment policy has no applicable Windows work.");
         if (original.SchemaVersion is not (1 or 3))
             return (null, "Unsupported published policy format.");
         var settings = JsonNode.Parse(original.Policy.Settings.GetRawText())!.AsObject();

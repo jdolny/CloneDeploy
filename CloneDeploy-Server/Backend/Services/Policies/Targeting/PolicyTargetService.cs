@@ -173,7 +173,8 @@ public sealed class PolicyTargetService(
         if (!(await authorization.AuthorizeAsync(user, Constants.Permissions.DeviceView)).Succeeded) return ServiceResult<PolicyTargetPreviewDto>.Fail("Policy.Forbidden");
         await using var db = await factory.CreateContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
-        if (!await db.Policies.AnyAsync(x => x.Id == state.PolicyId)) return ServiceResult<PolicyTargetPreviewDto>.Fail("Policy.Validation", UiText.Get(LocKeys.Ui.PolicyAudienceService.PolicyNotFound));
+        var policy = await db.Policies.AsNoTracking().SingleOrDefaultAsync(x => x.Id == state.PolicyId);
+        if (policy == null) return ServiceResult<PolicyTargetPreviewDto>.Fail("Policy.Validation", UiText.Get(LocKeys.Ui.PolicyAudienceService.PolicyNotFound));
         var selectionError = await ValidateSelectionsAsync(db, state.Selected, []);
         if (selectionError is not null)
             return ServiceResult<PolicyTargetPreviewDto>.Fail("Policy.Validation", selectionError);
@@ -193,7 +194,17 @@ public sealed class PolicyTargetService(
         }
 
         // Select from Devices rather than returning membership rows, so overlapping targets count once.
-        var devices = db.Devices.AsNoTracking().Where(x => x.ArchivedAtUtc == null && deviceIds.Contains(x.Id));
+        var published = await db.ActiveCompiledPolicies.Where(x => x.PolicyId == policy.Id).Select(x => x.Json).SingleOrDefaultAsync();
+        var snapshot = published == null ? null : JsonSerializer.Deserialize<CompiledPolicySnapshotDto>(published);
+        if (snapshot == null && !policy.Archived && policy.ArchivedAtUtc == null)
+        {
+            var draft = await PolicyCompiler.CompileAsync(db, policy);
+            if (draft.Value != null) snapshot = new(1, "", false, draft.Value);
+        }
+        var platforms = PolicyPlatformRules.Choices.Where(os => (policy.Platforms & os) != 0)
+            .Select(PolicyPlatformRules.Name).Where(os => snapshot == null || PolicyPlatformRules.Project(snapshot, os) != null).ToArray();
+        var devices = db.Devices.AsNoTracking().Where(x => x.ArchivedAtUtc == null && deviceIds.Contains(x.Id) &&
+            platforms.Contains(x.AgentPlatform));
         var total = await devices.CountAsync();
         var sample = await devices.OrderBy(x => x.Name).ThenBy(x => x.Id).Take(100).Select(x => new PolicyTargetDeviceDto(x.Id, x.Name)).ToListAsync();
         return ServiceResult<PolicyTargetPreviewDto>.Ok(new(total, sample));

@@ -2,7 +2,7 @@
 
 Policies combine targets, triggers, conditions and an ordered action sequence. Saving an inactive policy does not run it; activation publishes a saved version for the next eligible trigger.
 
-Create a policy with New Policy, a name and description. Open a name to edit its tabs.
+Choose **New Policy**, enter a name and description, and select the target platforms. All three platforms are selected by default. The **Platforms** column shows the policy selection. Open a name to edit its tabs.
 
 <div class="ui-controls-spacer"></div>
 
@@ -12,7 +12,7 @@ Filters the policy catalog without changing targeting.
 
 **Activate**
 
-Validates and publishes saved settings/actions. Review the publication before confirming.
+Validates and publishes saved settings/actions. Use **Preview actions by platform** to review the execution order for Windows, macOS or Linux before confirming. The server filters the published policy for each device and checks the selection again when a run starts.
 
 **Deactivate**
 

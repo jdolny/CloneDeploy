@@ -15597,4 +15597,25 @@ Beskriv ditt problem:
   <data name="RebootCoordination.Stabilizing" xml:space="preserve"><value>Stabiliseras</value></data>
   <data name="RebootCoordination.ReviewReset" xml:space="preserve"><value>Granska och återställ</value></data>
   <data name="RebootCoordination.ResetConfirm" xml:space="preserve"><value>Bekräfta att {0} har återhämtat sig, att ingen omstart är schemalagd och att en annan medlem säkert kan starta om. Rensa den blockerade reservationen?</value></data>
+  <data name="Policy.Platforms" xml:space="preserve">
+    <value>Plattformar</value>
+  </data>
+  <data name="Policy.TargetPlatforms" xml:space="preserve">
+    <value>Målplattformar</value>
+  </data>
+  <data name="Policy.InheritPlatforms" xml:space="preserve">
+    <value>Använd policyns standardvärden</value>
+  </data>
+  <data name="Policy.PlatformRequired" xml:space="preserve">
+    <value>Välj minst en kompatibel plattform.</value>
+  </data>
+  <data name="Policy.PlatformPreview" xml:space="preserve">
+    <value>Förhandsgranska åtgärder per plattform</value>
+  </data>
+  <data name="Policy.AllPlatforms" xml:space="preserve">
+    <value>Alla plattformar</value>
+  </data>
+  <data name="Policy.NoPlatformWork" xml:space="preserve">
+    <value>Inga tillämpliga uppgifter på denna plattform.</value>
+  </data>
 </root>

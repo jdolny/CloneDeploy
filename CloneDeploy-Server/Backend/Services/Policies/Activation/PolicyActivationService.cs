@@ -49,7 +49,10 @@ public sealed class PolicyActivationService(
             !string.IsNullOrEmpty(policy.Hash) && policy.Hash != hash,
             policy.Frequency is PolicyFrequency.OncePerComputer or PolicyFrequency.OncePerUserPerComputer)
         {
-            Warnings = UserContextWarnings(content!)
+            Warnings = UserContextWarnings(content!),
+            ActionPlatforms = content!.Actions.ToDictionary(a => a.Guid, a => PolicyPlatformRules.Targets(content, a)),
+            ApplicablePlatforms = PolicyPlatformRules.Choices.Where(os => PolicyPlatformRules.Project(
+                new(1, hash, false, content), PolicyPlatformRules.Name(os)) != null).Aggregate(PolicyPlatforms.None, (mask, os) => mask | os)
         });
     }
 
@@ -153,7 +156,7 @@ public sealed class PolicyActivationService(
         return ServiceResult.Ok();
     }
 
-    private static string ComputeHash(CompiledPolicyContentDto content)
+    internal static string ComputeHash(CompiledPolicyContentDto content)
     {
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(content)))).ToLowerInvariant();
     }

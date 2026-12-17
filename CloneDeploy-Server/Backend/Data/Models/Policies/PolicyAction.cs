@@ -15,6 +15,9 @@ namespace CloneDeploy_Server.Backend.Data.Models
         
         public ActionType ActionType { get; set; }
         
+        // Null inherits the policy selection, constrained by action compatibility.
+        public PolicyPlatforms? Platforms { get; set; }
+
         public int Order { get; set; }
         
         public int? ConditionId { get; set; }

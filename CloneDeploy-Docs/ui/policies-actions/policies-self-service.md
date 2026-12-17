@@ -6,7 +6,7 @@ Manage login-policy user targets and the independent audience that can run a pol
 
 **Offer this policy in self service**
 
-Makes the policy eligible for portal presentation to its saved audience.
+The Windows and macOS portals show policies that match the user audience and the platform selection on **General**. The platform filter applies even when device targeting is optional. A policy with assigned actions stays hidden when none apply to the device. A standalone check-in or inventory policy can still be offered without assigned actions.
 
 **Offer a check-in through the portal**
 

@@ -14,4 +14,8 @@ public sealed record CompiledPolicyActionDto(
     CompiledPolicyActionDto? Condition,
     PolicyConditionFailedAction ConditionFailedAction,
     Guid? ConditionNextAction,
-    List<CompiledPolicyFileDto> Files);
+    List<CompiledPolicyFileDto> Files)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PolicyPlatforms? Platforms { get; init; }
+}

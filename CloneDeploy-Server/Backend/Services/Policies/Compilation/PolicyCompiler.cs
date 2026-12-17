@@ -79,7 +79,7 @@ internal static class PolicyCompiler
             if (conditionError is not null) return (null, conditionError);
             actions.Add(action! with
             {
-                Order = link.Order, Condition = condition,
+                Order = link.Order, Condition = condition, Platforms = link.Platforms,
                 ConditionFailedAction = link.ConditionFailedAction,
                 ConditionNextAction = link.ConditionFailedAction == PolicyConditionFailedAction.GotoModule ? link.ConditionNextAction : null
             });
@@ -118,7 +118,12 @@ internal static class PolicyCompiler
         var (policyCondition, policyConditionError) = await CompileConditionAsync(db, policy.ConditionId);
         if (policyConditionError is not null) return (null, policyConditionError);
         var content = new CompiledPolicyContentDto(policy.Id, policy.Guid, policy.Name, policy.ExecutionPriority, settings,
-            null, null, policyCondition, actions) { ExecutionRevision = policy.ExecutionRevision };
+            null, null, policyCondition, actions)
+        {
+            ExecutionRevision = policy.ExecutionRevision,
+            Platforms = policy.Platforms == PolicyPlatforms.All ? null : policy.Platforms
+        };
+        if (PolicyPlatformRules.Validate(content) is { } platformError) return (null, platformError);
         try
         {
             if (PolicyUserContext.UsesUserContext(settings))

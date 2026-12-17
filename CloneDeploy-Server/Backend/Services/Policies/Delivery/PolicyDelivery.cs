@@ -24,7 +24,7 @@ internal static class PolicyDelivery
                                                                                                     x.ImagingCompletedAtUtc != null && x.CancelledAtUtc == null && x.SetupCompletedAtUtc == null, ct);
         if (deployment is not null)
         {
-            if (deployment.WindowsSetupReadyAtUtc is null) return [];
+            if (device.AgentPlatform != CloneDeploy_Agent.Contracts.AgentPlatform.Windows || deployment.WindowsSetupReadyAtUtc is null) return [];
             var step = await db.Set<ImagingDeploymentPolicy>().AsNoTracking().Where(x => x.ImagingDeploymentId == deployment.Id &&
                                                                                          (x.FinishedAtUtc == null || x.Result == 1)).OrderBy(x => x.Position).FirstOrDefaultAsync(ct);
             if (step is null || step.Result == 1) return [];
@@ -81,7 +81,8 @@ internal static class PolicyDelivery
                                              ?? throw new PolicyCompilationException("An active policy snapshot is invalid. Deactivate and activate that policy again.")).ToList();
         if (policies.Any(x => x.SchemaVersion is not (1 or 2 or 3 or 4 or 5))) throw new PolicyCompilationException("An active policy uses an unsupported snapshot format.");
         // These are applicable policies, not a run queue: triggers, schedules and client run history still govern execution.
-        return policies.DistinctBy(x => x.Policy.Id)
+        return policies.Select(x => PolicyPlatformRules.Project(x, device.AgentPlatform))
+            .OfType<CompiledPolicySnapshotDto>().DistinctBy(x => x.Policy.Id)
             .OrderBy(x => x.Policy.ExecutionPriority).ThenBy(x => x.Policy.Id)
             .Select(x => new EffectivePolicyDetailsDto(x, sources[x.Policy.Id].OrderBy(s => s.Assignment).ThenBy(s => s.Location).ToList())).ToList();
     }

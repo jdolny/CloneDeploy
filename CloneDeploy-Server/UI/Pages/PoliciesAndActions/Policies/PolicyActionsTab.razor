@@ -21,6 +21,12 @@ else if (_details is not null)
             <Columns>
                 <TemplateColumn Title="@Loc[LocKeys.Ui.DeploymentPoliciesTab.Order]" Sortable="false" Filterable="false"><CellTemplate>@context.Item.Order</CellTemplate></TemplateColumn>
                 <TemplateColumn Title="@Loc[LocKeys.Dashboard.Action]" Sortable="false" Filterable="false"><CellTemplate>@(_details.Actions.FirstOrDefault(x => x.Guid == context.Item.ActionGuid)?.Name ?? context.Item.ActionGuid.ToString())</CellTemplate></TemplateColumn>
+                <TemplateColumn Title="@(Loc["Policy.Platforms"])" Sortable="false" Filterable="false">
+                    <CellTemplate>
+                        @PolicyPlatformRules.Labels(_details.Policy.Platforms & (context.Item.Platforms ?? PolicyPlatforms.All) &
+                            (_details.Actions.FirstOrDefault(a => a.Guid == context.Item.ActionGuid)?.Supported ?? PolicyPlatforms.None))
+                    </CellTemplate>
+                </TemplateColumn>
                 <TemplateColumn Title="@Loc[LocKeys.StorageProvider.Type]" Sortable="false" Filterable="false"><CellTemplate>@context.Item.ActionType</CellTemplate></TemplateColumn>
                 <TemplateColumn Title="@Loc[LocKeys.Ui.PolicyActionsTab.Condition]" Sortable="false" Filterable="false"><CellTemplate>@(context.Item.ConditionId.HasValue ? _details.Conditions.FirstOrDefault(x => x.Id == context.Item.ConditionId)?.Name ?? UiText.Get(LocKeys.Ui.PolicyActionsTab.UnavailableCondition) : UiText.Get(LocKeys.Ui.SiteServiceBootTab.None))</CellTemplate></TemplateColumn>
             </Columns>

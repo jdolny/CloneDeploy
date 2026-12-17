@@ -1,0 +1,29 @@
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
+    @foreach (var os in PolicyPlatformRules.Choices.Where(os => (Visible & os) != 0))
+    {
+        <MudCheckBox T="bool" Value="@((Value & Allowed & os) != 0)" Dense="true"
+                     ValueChanged="@(selected => Toggle(os, selected))" Label="@PolicyPlatformRules.Name(os)"
+                     Color="Color.Primary" Disabled="@(ReadOnly || (Allowed & os) == 0)" />
+    }
+    @if (CanReset)
+    {
+        <MudButton Size="Size.Small" Color="Color.Primary" Disabled="ReadOnly" OnClick="Reset">@Loc["Policy.InheritPlatforms"]</MudButton>
+    }
+</MudStack>
+@if ((Value & Allowed & Visible) == 0)
+{
+    <MudText Color="Color.Error" Typo="Typo.caption">@Loc["Policy.PlatformRequired"]</MudText>
+}
+
+@code {
+    [Parameter] public PolicyPlatforms Visible { get; set; } = PolicyPlatforms.All;
+    [Parameter] public PolicyPlatforms Allowed { get; set; } = PolicyPlatforms.All;
+    [Parameter] public PolicyPlatforms Value { get; set; }
+    [Parameter] public EventCallback<PolicyPlatforms> ValueChanged { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public bool CanReset { get; set; }
+    [Parameter] public EventCallback Reset { get; set; }
+
+    private Task Toggle(PolicyPlatforms os, bool selected) =>
+        ValueChanged.InvokeAsync((selected ? Value | os : Value & ~os) & Allowed & Visible);
+}

@@ -18,7 +18,7 @@ Removes the selected assignment, not the underlying device/group/OU.
 
 **Preview devices**
 
-Resolves current selections against current group membership and the latest directory import. Shows up to 100 devices; it does not activate a policy or evaluate condition scripts.
+Resolves current selections against the policy platforms, group membership and the latest directory import. For a valid policy, the preview also checks whether each platform has applicable work. Shows up to 100 devices; it does not activate a policy or evaluate condition scripts.
 
 **Search targets / affected devices**
 

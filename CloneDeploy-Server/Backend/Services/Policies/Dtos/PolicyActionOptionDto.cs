@@ -7,5 +7,6 @@ namespace CloneDeploy_Server.Backend.Services;
 
 public sealed record PolicyActionOptionDto(Guid Guid, int Id, string Name, ActionType Type)
 {
+    public PolicyPlatforms Supported { get; init; } = PolicyPlatformRules.ByType(Type);
     public string Url => $"/actions/{Type.ToString().ToLowerInvariant()}/{Id}";
 }

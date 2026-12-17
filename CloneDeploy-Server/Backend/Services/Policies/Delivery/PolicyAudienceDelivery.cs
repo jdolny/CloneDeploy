@@ -44,10 +44,7 @@ internal static class PolicyAudienceDelivery
         var platform = await db.Devices.Where(x => x.Id == deviceId && x.ArchivedAtUtc == null &&
             x.ProvisionStatus == DeviceProvisionStatus.Provisioned).Select(x => x.AgentPlatform).SingleOrDefaultAsync(ct);
         if (platform is null) return [];
-        bool Compatible(CompiledPolicySnapshotDto snapshot) =>
-            !snapshot.Policy.Actions.Any(a => a.Type == ActionType.LinuxUpdate) ||
-            (platform == AgentPlatform.Linux && !selfService && sid is null);
-        var devicePolicies = (await PolicyDelivery.ReadAsync(db, deviceId, ct)).Where(Compatible).ToList();
+        var devicePolicies = await PolicyDelivery.ReadAsync(db, deviceId, ct);
         if (await db.Set<ImagingDeployment>().AnyAsync(x => x.DeviceId == deviceId && x.ImagingCompletedAtUtc != null &&
             x.CancelledAtUtc == null && x.SetupCompletedAtUtc == null, ct)) return selfService || sid is not null ? [] : devicePolicies;
         var settings = await db.Set<PolicyUserAccess>().AsNoTracking().ToListAsync(ct);
@@ -64,14 +61,16 @@ internal static class PolicyAudienceDelivery
                 ? deviceIds.Contains(x.PolicyId)
                 : matchingIds.Contains(x.PolicyId) && (!x.RestrictSelfServiceToDeviceTargets || deviceIds.Contains(x.PolicyId)))
                 .Select(x => x.PolicyId).ToHashSet();
-            return (await ReadPublishedAsync(db, matchingIds, ct)).Where(Compatible).ToList();
+            return (await ReadPublishedAsync(db, matchingIds, ct))
+                .Select(x => PolicyPlatformRules.Project(x, platform, true)).OfType<CompiledPolicySnapshotDto>().ToList();
         }
         var result = devicePolicies.Where(x =>
             (!x.Policy.Settings.TryGetProperty("Trigger", out var trigger) || trigger.GetInt32() != (int)PolicyTrigger.SelfServiceOnly) &&
             (!automaticIds.Contains(x.Policy.Id) || !IsLogin(x) || matchingIds.Contains(x.Policy.Id))).ToList();
         var restricted = (await db.GroupPolicies.Select(x => x.PolicyId).Concat(db.DirectoryOuPolicies.Select(x => x.PolicyId)).Concat(db.DevicePolicies.Select(x => x.PolicyId)).Distinct().ToListAsync(ct)).ToHashSet();
         matchingIds.ExceptWith(restricted);
-        result.AddRange((await ReadPublishedAsync(db, matchingIds, ct)).Where(IsLogin).Where(Compatible));
+        result.AddRange((await ReadPublishedAsync(db, matchingIds, ct)).Where(IsLogin)
+            .Select(x => PolicyPlatformRules.Project(x, platform)).OfType<CompiledPolicySnapshotDto>());
         return result.DistinctBy(x => x.Policy.Id).OrderBy(x => x.Policy.ExecutionPriority).ThenBy(x => x.Policy.Id).ToList();
     }
 

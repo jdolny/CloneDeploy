@@ -26,7 +26,7 @@ APT requires the distribution’s `/usr/bin/python3` and `python3-apt`. DNF and 
 2. Add the Linux Update action under **Actions**. Set the frequency, allowed start window and error behavior. Choose the reboot behavior under policy completion.
 3. Assign the policy to Linux devices or a dynamic group with **Platform** equal to **Linux**. Activate it.
 
-A policy containing a Linux Update action is delivered only to Linux devices. Use separate policies for other operating systems. A reboot is requested only if the policy permits it and its window is still open. The agent checks `/run/reboot-required` and, on RPM systems, the optional `needs-restarting` plugin. A no-login reboot also requires a successful session check.
+Only Linux devices receive the Linux Update action. Other platforms can receive compatible actions from the same policy. A reboot is requested only if the policy permits it and its window is still open. The agent checks `/run/reboot-required` and, on RPM systems, the optional `needs-restarting` plugin. A no-login reboot also requires a successful session check.
 
 ## History and relations
 

@@ -5,6 +5,9 @@ using CloneDeploy_Server.Backend.Enum;
 
 namespace CloneDeploy_Server.Backend.Data.Models
 {
+    [Flags]
+    public enum PolicyPlatforms { None = 0, Windows = 1, MacOS = 2, Linux = 4, All = Windows | MacOS | Linux }
+
     public class Policy
     {
         public int Id { get; set; }
@@ -16,6 +19,8 @@ namespace CloneDeploy_Server.Backend.Data.Models
         public required string Name { get; set; }
         
         public string? Description { get; set; }
+
+        public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
 
         public int ExecutionPriority { get; set; } = 100;
 
@@ -84,6 +89,7 @@ namespace CloneDeploy_Server.Backend.Data.Models
     {
         public void Configure(EntityTypeBuilder<Policy> builder)
         {
+            builder.Property(x => x.Platforms).HasDefaultValue(PolicyPlatforms.All).HasSentinel(PolicyPlatforms.All);
             builder.Property(x => x.ExecutionPriority).HasDefaultValue(100);
         }
     }

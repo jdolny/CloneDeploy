@@ -55,7 +55,7 @@ public sealed class DeploymentProfileService(
     }
 
     public Task<ServiceResult<List<Policy>>> GetAvailablePoliciesAsync() => ReadWithPermission(Constants.Permissions.PolicyView, db => db.Policies.AsNoTracking()
-        .Where(x => !x.Archived && x.ArchivedAtUtc == null && db.ActiveCompiledPolicies.Any(c => c.PolicyId == x.Id)).OrderBy(x => x.Name).ToListAsync());
+        .Where(x => !x.Archived && x.ArchivedAtUtc == null && (x.Platforms & PolicyPlatforms.Windows) != 0 && db.ActiveCompiledPolicies.Any(c => c.PolicyId == x.Id)).OrderBy(x => x.Name).ToListAsync());
 
     public Task<ServiceResult<List<DeploymentPolicy>>> GetPoliciesAsync(int id) => ReadWithPermission(Constants.Permissions.DeploymentProfileView, db => db.DeploymentPolicies.AsNoTracking()
         .Where(x => x.DeploymentProfileId == id).Include(x => x.Policy).OrderBy(x => x.Position).ToListAsync());
@@ -66,7 +66,7 @@ public sealed class DeploymentProfileService(
             return ServiceResult.Fail("Image.Validation", UiText.Get(LocKeys.Ui.ImageAdministration.DeploymentProfileNotFound));
         if (ids.Count > 100 || ids.Distinct().Count() != ids.Count)
             return ServiceResult.Fail("Image.Validation", UiText.Get(LocKeys.Ui.DeploymentProfileService.SelectUpTo100DifferentPolicies));
-        if (await db.Policies.CountAsync(x => ids.Contains(x.Id) && !x.Archived && x.ArchivedAtUtc == null && db.ActiveCompiledPolicies.Any(c => c.PolicyId == x.Id)) != ids.Count)
+        if (await db.Policies.CountAsync(x => ids.Contains(x.Id) && !x.Archived && x.ArchivedAtUtc == null && (x.Platforms & PolicyPlatforms.Windows) != 0 && db.ActiveCompiledPolicies.Any(c => c.PolicyId == x.Id)) != ids.Count)
             return ServiceResult.Fail("Image.Validation", UiText.Get(LocKeys.Ui.DeploymentProfileService.EverySelectedPolicyMustBePublishedAndNotArchived));
         await db.DeploymentPolicies.Where(x => x.DeploymentProfileId == id).ExecuteDeleteAsync();
         for (var position = 0; position < ids.Count; position++) db.DeploymentPolicies.Add(new DeploymentPolicy { DeploymentProfileId = id, PolicyId = ids[position], Position = position });

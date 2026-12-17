@@ -25,7 +25,7 @@ public sealed class PolicyService(
 {
     public Task<ServiceResult<List<Policy>>> GetAsync(string? search = null, bool includeArchived = false) => ExecuteAsync(() => policies.GetAsync(search, includeArchived));
 
-    public Task<ServiceResult<Policy>> CreateAsync(string name, string? description) => ExecuteAsync(() => policies.CreateAsync(name, description));
+    public Task<ServiceResult<Policy>> CreateAsync(string name, string? description, PolicyPlatforms platforms = PolicyPlatforms.All) => ExecuteAsync(() => policies.CreateAsync(name, description, platforms));
 
     public Task<ServiceResult<PolicyDetailsDto>> GetDetailsAsync(int id) => ExecuteAsync(() => policies.GetDetailsAsync(id));
 

@@ -5947,4 +5947,11 @@ Please describe your issue:
   <data name="Linux.Reload" xml:space="preserve"><value>Refresh</value></data>
   <data name="Linux.None" xml:space="preserve"><value>No pending updates</value></data>
   <data name="Linux.Unconfigured" xml:space="preserve"><value>Not configured</value></data>
+  <data name="Policy.Platforms" xml:space="preserve"><value>Platforms</value></data>
+  <data name="Policy.TargetPlatforms" xml:space="preserve"><value>Target platforms</value></data>
+  <data name="Policy.InheritPlatforms" xml:space="preserve"><value>Use policy defaults</value></data>
+  <data name="Policy.PlatformRequired" xml:space="preserve"><value>Select at least one compatible platform.</value></data>
+  <data name="Policy.PlatformPreview" xml:space="preserve"><value>Preview actions by platform</value></data>
+  <data name="Policy.AllPlatforms" xml:space="preserve"><value>All platforms</value></data>
+  <data name="Policy.NoPlatformWork" xml:space="preserve"><value>No applicable work on this platform.</value></data>
 </root>
