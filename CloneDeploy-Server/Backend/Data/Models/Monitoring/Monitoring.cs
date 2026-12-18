@@ -1,0 +1,66 @@
+using CloneDeploy_Agent.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CloneDeploy_Server.Backend.Data.Models;
+
+public sealed class MonitorDefinition
+{
+    public int Id { get; set; }
+    public Guid Revision { get; set; }
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+    public MonitorType Type { get; set; } = MonitorType.CpuUsage;
+    public string SettingsJson { get; set; } = MonitorCatalog.Encode(new UsageSettings());
+    public int SampleSeconds { get; set; } = 30;
+    public MonitorReporting Reporting { get; set; }
+    public int HistoryMinutes { get; set; } = 5;
+
+    public MonitorDefinition Copy() => (MonitorDefinition)MemberwiseClone();
+    public MonitorSettings ReadSettings() => MonitorCatalog.Decode(Type, SettingsJson);
+    public AgentMonitor ToAgent() => new(Id, Revision, Type, SampleSeconds,
+        Reporting == MonitorReporting.AlertsAndHistory ? HistoryMinutes * 60 : 0,
+        System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(SettingsJson));
+}
+
+public sealed class MonitoringProfile
+{
+    public int Id { get; set; }
+    public Guid Revision { get; set; }
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+    public bool Enabled { get; set; }
+    public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
+    public List<MonitorDefinition> Monitors { get; set; } = [];
+    public List<Device> Devices { get; set; } = [];
+    public List<DeviceGroup> Groups { get; set; } = [];
+}
+
+public sealed class MonitoringModel : IEntityTypeConfiguration<MonitorDefinition>, IEntityTypeConfiguration<MonitoringProfile>
+{
+    public void Configure(EntityTypeBuilder<MonitorDefinition> b)
+    {
+        b.ToTable("MonitorDefinitions");
+        b.Property(x => x.SettingsJson).HasColumnType("jsonb");
+        b.Property(x => x.Name).HasColumnType("citext");
+        b.HasIndex(x => x.Name).IsUnique();
+        b.Property(x => x.Revision).IsConcurrencyToken();
+    }
+
+    public void Configure(EntityTypeBuilder<MonitoringProfile> b)
+    {
+        b.ToTable("MonitoringProfiles");
+        b.Property(x => x.Name).HasColumnType("citext");
+        b.HasIndex(x => x.Name).IsUnique();
+        b.Property(x => x.Revision).IsConcurrencyToken();
+        b.HasMany(x => x.Monitors).WithMany().UsingEntity("MonitoringProfileMonitors",
+            r => r.HasOne(typeof(MonitorDefinition)).WithMany().HasForeignKey("MonitorId").OnDelete(DeleteBehavior.Restrict),
+            l => l.HasOne(typeof(MonitoringProfile)).WithMany().HasForeignKey("ProfileId"));
+        b.HasMany(x => x.Devices).WithMany().UsingEntity("MonitoringProfileDevices",
+            r => r.HasOne(typeof(Device)).WithMany().HasForeignKey("DeviceId"),
+            l => l.HasOne(typeof(MonitoringProfile)).WithMany().HasForeignKey("ProfileId"));
+        b.HasMany(x => x.Groups).WithMany().UsingEntity("MonitoringProfileGroups",
+            r => r.HasOne(typeof(DeviceGroup)).WithMany().HasForeignKey("GroupId"),
+            l => l.HasOne(typeof(MonitoringProfile)).WithMany().HasForeignKey("ProfileId"));
+    }
+}

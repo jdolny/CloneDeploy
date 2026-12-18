@@ -1,0 +1,112 @@
+<MudGrid Spacing="3">
+    <MudItem xs="12" sm="6">
+        <MudSelect T="MonitorCategory" Value="Spec.Category" ValueChanged="ChangeCategory" Label="@Loc["Monitoring.Category"]" Variant="Variant.Outlined">
+            @foreach (var category in MonitorCatalog.Entries.Select(s => s.Category).Distinct())
+            {
+                <MudSelectItem Value="@category">@Loc["Monitoring." + category]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudSelect @key="Spec.Category" T="MonitorType" Value="Definition.Type" ValueChanged="ChangeType" Label="@Loc["Monitoring.Type"]" Variant="Variant.Outlined">
+            @foreach (var spec in MonitorCatalog.Entries.Where(s => s.Category == Spec.Category))
+            {
+                <MudSelectItem Value="@spec.Type">@Loc["Monitoring." + spec.Type]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" sm="8">
+        <MudTextField T="string" ReadOnly="true" Value="@(string.Join(", ", Spec.Platforms))" Label="@Loc["Monitoring.Platforms"]" Variant="Variant.Outlined" />
+    </MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="Definition.SampleSeconds" Label="@Loc["Monitoring.Sample"]" Min="10" Max="3600" Variant="Variant.Outlined" /></MudItem>
+</MudGrid>
+<MudGrid Spacing="3" @key="Definition.Type">
+@if (_settings is UsageSettings usage)
+{
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.WarningPercent" Label="@Loc["Monitoring.Warning"]" Min="1" Max="99" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.CriticalPercent" Label="@Loc["Monitoring.Critical"]" Min="2" Max="100" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.RecoveryPercent" Label="@Loc["Monitoring.Recovery"]" Min="0" Max="98" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.DurationSeconds" Label="@Loc["Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.RecoverySeconds" Label="@Loc["Monitoring.RecoveryTime"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4">
+        <MudSelect T="MonitorReporting" @bind-Value="Definition.Reporting" Label="@Loc["Monitoring.Reporting"]" Variant="Variant.Outlined">
+            @foreach (var mode in System.Enum.GetValues<MonitorReporting>())
+            {
+                <MudSelectItem Value="@mode">@Loc["Monitoring." + mode]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    @if (Definition.Reporting == MonitorReporting.AlertsAndHistory)
+    {
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="Definition.HistoryMinutes" Label="@Loc["Monitoring.History"]" Min="1" Max="1440" Variant="Variant.Outlined" /></MudItem>
+    }
+}
+@if (_settings is ConditionSettings condition)
+{
+    @if (condition is NamedCheckSettings named)
+    {
+        <MudItem xs="12"><MudTextField @bind-Value="named.Name" Required="true" Label="@Loc[Definition.Type == MonitorType.ServiceStopped ? "Monitoring.Service" : "Monitoring.Process"]" Variant="Variant.Outlined" /></MudItem>
+    }
+    @if (condition is GroupChangeSettings group)
+    {
+    <MudItem xs="12"><MudTextField @bind-Value="group.Group" Label="@Loc["Monitoring.Group"]" Required="true" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" sm="6"><MudCheckBox @bind-Value="group.Added" Label="@Loc["Monitoring.Added"]" Color="Color.Primary" /></MudItem>
+        <MudItem xs="12" sm="6"><MudCheckBox @bind-Value="group.Removed" Label="@Loc["Monitoring.Removed"]" Color="Color.Primary" /></MudItem>
+    }
+    @if (condition is FileCheckSettings file)
+    {
+    <MudItem xs="12"><MudTextField @bind-Value="file.Path" Label="@Loc["Monitoring.Path"]" Required="true" Variant="Variant.Outlined" /></MudItem>
+    }
+    @if (condition is LogPatternSettings log)
+    {
+    <MudItem xs="12"><MudTextField @bind-Value="log.Path" Label="@Loc["Monitoring.Path"]" Required="true" Variant="Variant.Outlined" /></MudItem>
+    }
+    @if (condition is JournalSettings journal)
+    {
+    <MudItem xs="12"><MudTextField @bind-Value="journal.Pattern" Label="@Loc["Monitoring.Pattern"]" Required="true" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12"><MudCheckBox @bind-Value="journal.RegexMatch" Label="@Loc["Monitoring.Regex"]" Color="Color.Primary" /></MudItem>
+    }
+    @if (condition is EventCheckSettings evt)
+    {
+    <MudItem xs="12"><MudTextField @bind-Value="evt.Channel" Label="@Loc["Monitoring.Channel"]" Required="true" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="12"><MudNumericField T="int" @bind-Value="evt.EventId" Label="@Loc["Monitoring.EventId"]" Min="0" Max="65535" Variant="Variant.Outlined" /></MudItem>
+    }
+    @if (condition is OccurrenceSettings occurrence)
+    {
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="occurrence.Count" Label="@Loc["Monitoring.Count"]" Min="1" Max="1000000" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="occurrence.WindowMinutes" Label="@Loc["Monitoring.Window"]" Min="1" Max="1440" Variant="Variant.Outlined" /></MudItem>
+    }
+    <MudItem xs="12" sm="4">
+        <MudSelect T="MonitorSeverity" @bind-Value="condition.Severity" Label="@Loc["Monitoring.Severity"]" Variant="Variant.Outlined">
+            @foreach (var severity in System.Enum.GetValues<MonitorSeverity>())
+            {
+                <MudSelectItem Value="@severity">@Loc["Monitoring.Severity" + severity]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.DurationSeconds" Label="@Loc["Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.RecoverySeconds" Label="@Loc["Monitoring.RecoveryTime"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+}
+</MudGrid>
+
+@code {
+    [Parameter, EditorRequired] public MonitorDefinition Definition { get; set; } = null!;
+    private MonitorSpec Spec => MonitorCatalog.Get(Definition.Type);
+    private MonitorSettings _settings = null!;
+
+    protected override void OnInitialized() => _settings = Definition.ReadSettings();
+    public void Apply() => Definition.SettingsJson = MonitorCatalog.Encode(_settings);
+
+    private void ChangeCategory(MonitorCategory category)
+    {
+        if (category != Spec.Category) ChangeType(MonitorCatalog.Entries.First(s => s.Category == category).Type);
+    }
+
+    private void ChangeType(MonitorType type)
+    {
+        if (type == Definition.Type) return;
+        Definition.Type = type;
+        _settings = Spec.Create();
+        if (!Spec.SupportsHistory) Definition.Reporting = MonitorReporting.AlertsOnly;
+    }
+}

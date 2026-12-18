@@ -1,0 +1,95 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Loc[IsProfile ? (New ? "Monitoring.NewProfile" : "Monitoring.EditProfile") : (New ? "Monitoring.NewMonitor" : "Monitoring.EditMonitor")]</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+        @if (_loading) { <MudProgressLinear Indeterminate="true" /> }
+        <MudForm @ref="_form" Disabled="Locked">
+            <MudStack Class="pt-3" Spacing="3">
+                <MudTextField @bind-Value="Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
+                @if (IsProfile)
+                {
+                    <MudSwitch @bind-Value="_profile.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                        <MudText>@Loc["Monitoring.Platforms"]</MudText>
+                        @foreach (var os in PolicyPlatformRules.Choices)
+                        {
+                            <MudCheckBox T="bool" Label="@PolicyPlatformRules.Name(os)" Value="@_profile.Platforms.HasFlag(os)"
+                                ValueChanged="@(on => SetPlatform(os, on))" Color="Color.Primary" Disabled="Locked" />
+                        }
+                    </MudStack>
+                    <MonitoringPicker @key="_profile.Platforms" Platforms="_profile.Platforms" Target="MonitoringTarget.Monitor" Label="@Loc["Monitoring.Monitors"]" Selected="_profile.Monitors" Disabled="Locked" />
+                    <MonitoringPicker Target="MonitoringTarget.Group" Label="@Loc["Monitoring.Groups"]" Selected="_profile.Groups" Disabled="Locked" />
+                    <MonitoringPicker Target="MonitoringTarget.Device" Label="@Loc["Monitoring.Devices"]" Selected="_profile.Devices" Disabled="Locked" />
+                }
+                else
+                {
+                    <MonitorFields Definition="_monitor" @ref="_fields" />
+                }
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_saving">@Loc[LocKeys.Common.Cancel]</MudButton>
+        <MudButton OnClick="SaveAsync" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc[New ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance DialogInstance { get; set; } = null!;
+    [Parameter] public bool IsProfile { get; set; }
+    [Parameter] public int ProfileId { get; set; }
+    [Parameter] public MonitorDefinition? Definition { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    private ProfileEdit _profile = new();
+    private MonitorDefinition _monitor = new();
+    private MonitorFields? _fields;
+    private MudForm _form = null!;
+    private bool _loading, _saving, _failed;
+    private string? _error;
+    private bool New => ProfileId == 0 && Definition == null;
+    private bool Locked => !CanEdit || _loading || _saving || _failed;
+    private string Name
+    {
+        get => IsProfile ? _profile.Name : _monitor.Name;
+        set { if (IsProfile) _profile.Name = value; else _monitor.Name = value; }
+    }
+    private string? Description
+    {
+        get => IsProfile ? _profile.Description : _monitor.Description;
+        set { if (IsProfile) _profile.Description = value; else _monitor.Description = value; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Definition != null) _monitor = Definition.Copy();
+        if (ProfileId == 0) return;
+        _loading = true;
+        var result = await Monitoring.ProfileAsync(ProfileId);
+        if (result.HasData) _profile = result.Data;
+        else { _failed = true; _error = Loc[result.Error!.Code, result.Error.Args]; }
+        _loading = false;
+    }
+
+    private void SetPlatform(PolicyPlatforms os, bool on) =>
+        _profile.Platforms = on ? _profile.Platforms | os : _profile.Platforms & ~os;
+
+    private async Task SaveAsync()
+    {
+        if (Locked) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _saving = true;
+        try
+        {
+            _fields?.Apply();
+            var result = IsProfile ? await Monitoring.SaveAsync(_profile) : await Monitoring.SaveAsync(_monitor);
+            if (!result.Success) { _error = Loc[result.Error.Code, result.Error.Args]; return; }
+            Snackbar.Add(Loc[New ? LocKeys.Common.Created : LocKeys.Common.Updated, Name], Severity.Success);
+            DialogInstance.Close(DialogResult.Ok(true));
+        }
+        finally { _saving = false; }
+    }
+}

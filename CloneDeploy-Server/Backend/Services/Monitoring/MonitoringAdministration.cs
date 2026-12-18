@@ -1,0 +1,192 @@
+using System.Security.Claims;
+using CloneDeploy_Agent.Contracts;
+using System.Text.Json;
+using CloneDeploy_Server.Backend.Common;
+using CloneDeploy_Server.Backend.Data;
+using CloneDeploy_Server.Backend.Data.Models;
+using CloneDeploy_Server.Backend.Enum;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace CloneDeploy_Server.Backend.Services;
+
+public enum MonitoringTarget { Monitor, Group, Device }
+public sealed record MonitoringOption(int Id, string Name);
+public sealed record ProfileSummary(int Id, Guid Revision, string Name, bool Enabled, PolicyPlatforms Platforms,
+    int Monitors, int Groups, int Devices);
+
+public sealed class ProfileEdit
+{
+    public int Id { get; init; }
+    public Guid Revision { get; init; }
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+    public bool Enabled { get; set; }
+    public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
+    public List<MonitoringOption> Monitors { get; init; } = [];
+    public List<MonitoringOption> Groups { get; init; } = [];
+    public List<MonitoringOption> Devices { get; init; } = [];
+}
+
+public sealed class MonitoringAdministration(ICloneDeployDbFactory factory, SharedResourceAccess access,
+    ILogger<MonitoringAdministration> logger)
+{
+    private const string Forbidden = "SharedResource.Forbidden";
+    private const string Conflict = "Monitoring.Conflict";
+    private Task<bool> ViewAsync() => access.AllowedAsync(Constants.Permissions.MonitoringView);
+    public async Task<bool> CanEditAsync() => await ViewAsync() && await access.AllowedAsync(Constants.Permissions.MonitoringEdit);
+
+    public Task<ServiceResult<List<MonitorDefinition>>> MonitorsAsync() => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync()) return ServiceResult<List<MonitorDefinition>>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        return ServiceResult<List<MonitorDefinition>>.Ok(await db.Set<MonitorDefinition>().AsNoTracking().OrderBy(m => m.Name).ToListAsync());
+    }, logger);
+
+    public Task<ServiceResult<List<ProfileSummary>>> ProfilesAsync() => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync()) return ServiceResult<List<ProfileSummary>>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        return ServiceResult<List<ProfileSummary>>.Ok(await db.Set<MonitoringProfile>().OrderBy(p => p.Name)
+            .Select(p => new ProfileSummary(p.Id, p.Revision, p.Name, p.Enabled, p.Platforms,
+                p.Monitors.Count, p.Groups.Count, p.Devices.Count)).ToListAsync());
+    }, logger);
+
+    public Task<ServiceResult<ProfileEdit>> ProfileAsync(int id) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync()) return ServiceResult<ProfileEdit>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        var edit = await db.Set<MonitoringProfile>().AsSplitQuery().Where(p => p.Id == id).Select(p => new ProfileEdit
+        {
+            Id = p.Id, Revision = p.Revision, Name = p.Name, Description = p.Description, Platforms = p.Platforms, Enabled = p.Enabled,
+            Monitors = p.Monitors.OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name)).ToList(),
+            Groups = p.Groups.OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)).ToList(),
+            Devices = p.Devices.OrderBy(d => d.Name).Select(d => new MonitoringOption(d.Id, d.Name)).ToList()
+        }).SingleOrDefaultAsync();
+        return edit == null ? ServiceResult<ProfileEdit>.Fail(Conflict) : ServiceResult<ProfileEdit>.Ok(edit);
+    }, logger);
+
+    public Task<ServiceResult<List<MonitoringOption>>> SearchAsync(MonitoringTarget target, string? search,
+        CancellationToken ct, PolicyPlatforms platforms = PolicyPlatforms.All)
+        => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanEditAsync()) return ServiceResult<List<MonitoringOption>>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        var pattern = "%" + search?.Trim() + "%";
+        var supported = MonitorCatalog.Entries.Where(s => Compatible(s.Type, platforms)).Select(s => s.Type).ToArray();
+        var query = target switch
+        {
+            MonitoringTarget.Device => DeviceGroupMembershipQuery.AllDevices(db).Where(d => EF.Functions.ILike(d.Name, pattern))
+                .OrderBy(d => d.Name).ThenBy(d => d.Id).Select(d => new MonitoringOption(d.Id, d.Name)),
+            MonitoringTarget.Group => db.DeviceGroups.Where(g => EF.Functions.ILike(g.Name, pattern))
+                .OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)),
+            _ => db.Set<MonitorDefinition>().Where(m => supported.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
+                .OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name))
+        };
+        return ServiceResult<List<MonitoringOption>>.Ok(await query.Take(50).ToListAsync(ct));
+    }, logger);
+
+    private static bool ValidText(string name, string? description) =>
+        !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 200 && description?.Length is null or <= 2000;
+
+    public Task<ServiceResult> SaveAsync(MonitorDefinition input) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
+        if (!ValidText(input.Name, input.Description) || !System.Enum.IsDefined(input.Type) ||
+            !System.Enum.IsDefined(input.Reporting) || input.SettingsJson is not { Length: > 0 and <= 16384 })
+            return ServiceResult.Fail("Monitoring.Invalid");
+        var spec = MonitorCatalog.Get(input.Type);
+        if (!spec.SupportsHistory && input.Reporting != MonitorReporting.AlertsOnly)
+            return ServiceResult.Fail("Monitoring.Invalid");
+        if (input.SampleSeconds is < 10 or > 3600 || input.HistoryMinutes is < 1 or > 1440 ||
+            input.Reporting == MonitorReporting.AlertsAndHistory && input.HistoryMinutes * 60 < input.SampleSeconds)
+            return ServiceResult.Fail("Monitoring.Timing");
+        MonitorSettings settings;
+        try { settings = input.ReadSettings(); }
+        catch (JsonException) { return ServiceResult.Fail("Monitoring.Invalid"); }
+        if (settings.Validate() is { } error) return ServiceResult.Fail(error);
+
+        await using var db = await factory.CreateContextAsync();
+        var item = input.Id == 0 ? new MonitorDefinition() : await db.Set<MonitorDefinition>().FindAsync(input.Id);
+        if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
+        if (input.Id != 0 && item.Type != input.Type)
+        {
+            var profiles = await db.Set<MonitoringProfile>().Where(p => p.Monitors.Any(m => m.Id == input.Id))
+                .Select(p => p.Platforms).Distinct().ToListAsync();
+            if (profiles.Any(mask => !Compatible(input.Type, mask))) return ServiceResult.Fail("Monitoring.PlatformMismatch");
+        }
+        db.Entry(item).CurrentValues.SetValues(input);
+        item.SettingsJson = MonitorCatalog.Encode(settings);
+        item.Name = input.Name.Trim();
+        item.Revision = Guid.NewGuid();
+        if (input.Id == 0) db.Add(item);
+        return await CommitAsync(db, item, item.Name, input.Id == 0 ? AuditType.Create : AuditType.Update, input);
+    }, logger, mapError: MapError);
+
+    private static bool Compatible(MonitorType type, PolicyPlatforms mask) =>
+        MonitorCatalog.Get(type).Platforms.Any(os => (PolicyPlatformRules.Parse(os) & mask) != 0);
+
+    public Task<ServiceResult> SaveAsync(ProfileEdit input) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
+        if (!ValidText(input.Name, input.Description) || !PolicyPlatformRules.Valid(input.Platforms))
+            return ServiceResult.Fail("Monitoring.Invalid");
+        if (input.Enabled && (input.Monitors.Count == 0 || input.Groups.Count + input.Devices.Count == 0))
+            return ServiceResult.Fail("Monitoring.MissingTargets");
+        await using var db = await factory.CreateContextAsync();
+        var item = input.Id == 0 ? new MonitoringProfile() : await db.Set<MonitoringProfile>().AsSplitQuery()
+            .Include(p => p.Monitors).Include(p => p.Groups).Include(p => p.Devices).SingleOrDefaultAsync(p => p.Id == input.Id);
+        if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
+        if (input.Id == 0) db.Add(item);
+        item.Name = input.Name.Trim();
+        item.Description = input.Description;
+        item.Platforms = input.Platforms;
+        item.Enabled = input.Enabled;
+        item.Revision = Guid.NewGuid();
+        var monitors = input.Monitors.Select(x => x.Id).Distinct().ToArray();
+        var groups = input.Groups.Select(x => x.Id).Distinct().ToArray();
+        var devices = input.Devices.Select(x => x.Id).Distinct().ToArray();
+        item.Monitors = await db.Set<MonitorDefinition>().Where(m => monitors.Contains(m.Id)).ToListAsync();
+        if (item.Monitors.Any(m => !Compatible(m.Type, item.Platforms))) return ServiceResult.Fail("Monitoring.PlatformMismatch");
+        item.Groups = await db.DeviceGroups.Where(g => groups.Contains(g.Id)).ToListAsync();
+        item.Devices = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => devices.Contains(d.Id)).ToListAsync();
+        if (item.Monitors.Count != monitors.Length || item.Groups.Count != groups.Length || item.Devices.Count != devices.Length)
+            return ServiceResult.Fail("Monitoring.InvalidTargets");
+        return await CommitAsync(db, item, item.Name, input.Id == 0 ? AuditType.Create : AuditType.Update,
+            new { item.Name, item.Description, item.Enabled, item.Platforms, monitors, groups, devices });
+    }, logger, mapError: MapError);
+
+    public Task<ServiceResult> DeleteAsync(bool profile, int id, Guid revision) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        object? item = profile ? await db.Set<MonitoringProfile>().FindAsync(id) : await db.Set<MonitorDefinition>().FindAsync(id);
+        if (item == null || (Guid)db.Entry(item).Property("Revision").CurrentValue! != revision)
+            return ServiceResult.Fail(Conflict);
+        var name = (string)db.Entry(item).Property("Name").CurrentValue!;
+        db.Remove(item);
+        return await CommitAsync(db, item, name, AuditType.Delete, new { id, name });
+    }, logger, mapError: MapError);
+
+    private async Task<ServiceResult> CommitAsync(CloneDeployDbContext db, object item, string name, AuditType type, object details)
+    {
+        var user = await access.CurrentUserAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.SaveChangesAsync();
+        db.AuditLogs.Add(new AuditLog { AppUserId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!),
+            UserName = user.Identity?.Name ?? "", ObjectType = item.GetType().Name,
+            ObjectId = (int)db.Entry(item).Property("Id").CurrentValue!, ObjectName = name, AuditType = type,
+            ObjectJson = JsonSerializer.Serialize(details) });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return ServiceResult.Ok();
+    }
+
+    private static ServiceError? MapError(Exception ex) => ex switch
+    {
+        DbUpdateConcurrencyException => new(Conflict, []),
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => new("Monitoring.Duplicate", []),
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } } => new("Monitoring.InUse", []),
+        _ => null
+    };
+}

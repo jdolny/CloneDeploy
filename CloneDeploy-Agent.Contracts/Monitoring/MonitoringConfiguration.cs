@@ -1,0 +1,71 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace CloneDeploy_Agent.Contracts;
+
+public enum MonitorCategory { Performance, Availability, Security, Files, Logs }
+public enum MonitorType
+{
+    CpuUsage = 1, MemoryUsage = 2, DiskUsage = 3, NetworkUsage = 4,
+    ServiceStopped = 100, ProcessMissing = 101,
+    GroupChanged = 200, FailedLogins = 201, FirewallDisabled = 202, FirewallChanged = 203,
+    FileMissing = 300, FileChanged = 301,
+    LogPattern = 400, WindowsEvent = 401, JournalPattern = 402
+}
+public enum MonitorReporting { AlertsOnly = 0, AlertsAndHistory = 1 }
+public enum MonitorSeverity { Warning = 1, Critical = 2 }
+
+public sealed record MonitorSpec(MonitorType Type, MonitorCategory Category, Func<MonitorSettings> Create,
+    IReadOnlyList<string> Platforms)
+{
+    public bool SupportsHistory => Category == MonitorCategory.Performance;
+}
+
+public static class MonitorCatalog
+{
+    private static readonly string[] All = [AgentPlatform.Windows, AgentPlatform.MacOS, AgentPlatform.Linux];
+    public static readonly IReadOnlyList<MonitorSpec> Entries =
+    [
+        new(MonitorType.CpuUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
+        new(MonitorType.MemoryUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
+        new(MonitorType.DiskUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
+        new(MonitorType.NetworkUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
+        new(MonitorType.ServiceStopped, MonitorCategory.Availability, () => new NamedCheckSettings(), All),
+        new(MonitorType.ProcessMissing, MonitorCategory.Availability, () => new NamedCheckSettings(), All),
+        new(MonitorType.GroupChanged, MonitorCategory.Security, () => new GroupChangeSettings(), All),
+        new(MonitorType.FailedLogins, MonitorCategory.Security, () => new OccurrenceSettings(), All),
+        new(MonitorType.FirewallDisabled, MonitorCategory.Security, () => new ConditionSettings(), All),
+        new(MonitorType.FirewallChanged, MonitorCategory.Security, () => new ConditionSettings(), All),
+        new(MonitorType.FileMissing, MonitorCategory.Files, () => new FileCheckSettings(), All),
+        new(MonitorType.FileChanged, MonitorCategory.Files, () => new FileCheckSettings(), All),
+        new(MonitorType.LogPattern, MonitorCategory.Logs, () => new LogPatternSettings(), All),
+        new(MonitorType.WindowsEvent, MonitorCategory.Logs, () => new EventCheckSettings(), [AgentPlatform.Windows]),
+        new(MonitorType.JournalPattern, MonitorCategory.Logs, () => new JournalSettings(), [AgentPlatform.Linux])
+    ];
+
+    private static readonly Dictionary<MonitorType, MonitorSpec> ByType = Entries.ToDictionary(x => x.Type);
+    public static MonitorSpec Get(MonitorType type) => ByType[type];
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        NumberHandling = JsonNumberHandling.Strict
+    };
+
+    public static string Encode(MonitorSettings settings) => JsonSerializer.Serialize(settings, settings.GetType(), Options);
+
+    public static MonitorSettings Decode(MonitorType type, string json) =>
+        JsonSerializer.Deserialize(json, Get(type).Create().GetType(), Options) as MonitorSettings
+            ?? throw new JsonException("Missing monitor settings.");
+}
+
+public sealed record AgentMonitor(int Id, Guid Revision, MonitorType Type, int SampleSeconds,
+    int ReportSeconds, JsonElement Settings)
+{
+    public MonitorSettings ReadSettings() => MonitorCatalog.Decode(Type, Settings.GetRawText());
+}
+
+// Null current severity indicates recovery.
+public sealed record MonitorTransition(MonitorSeverity? Previous, MonitorSeverity? Current);
+
+public sealed record MonitoringConfiguration(IReadOnlyList<AgentMonitor> Monitors);

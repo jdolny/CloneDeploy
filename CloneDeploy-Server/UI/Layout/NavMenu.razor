@@ -56,6 +56,11 @@
 
     @if (_features.Management)
     {
+    <AuthorizedNavigationGroup Policies="@MonitoringPermissions" Title="@Loc["Monitoring.Title"]" Icon="@Icons.Material.Filled.MonitorHeart">
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/monitors" Text="@Loc["Monitoring.Monitors"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/profiles" Text="@Loc["Monitoring.Profiles"]" />
+    </AuthorizedNavigationGroup>
+
     <AuthorizedNavigationGroup Policies="@PoliciesPermissions" Title="@Loc[LocKeys.Ui.NavMenu.PoliciesActions]" Icon="@Icons.Material.Filled.FactCheck">
         <AuthorizedNavigationLink Policy="@Constants.Permissions.PolicyView" Href="/policies" Text="@Loc[LocKeys.Policy.Policies]" />
         <MudNavGroup Title="@Loc[LocKeys.Common.Actions]">
@@ -111,6 +116,7 @@
 
 @code {
     private static readonly string[] DevicesPermissions = [Constants.Permissions.DeviceView, Constants.Permissions.DeviceGroupView, Constants.Permissions.DeviceApprove];
+    private static readonly string[] MonitoringPermissions = [Constants.Permissions.MonitoringView];
     private static readonly string[] PoliciesPermissions = [Constants.Permissions.PolicyView];
     private static readonly string[] ImagingPermissions = [Constants.Permissions.ImageView, Constants.Permissions.DeploymentProfileView, Constants.Permissions.DeploymentRuleView, Constants.Permissions.OuNamingRuleView, Constants.Permissions.DriverPackView, Constants.Permissions.ImagePrepProfileView];
     private static readonly string[] SharedPermissions = [Constants.Permissions.RebootCoordinationView, Constants.Permissions.CustomAttributeView, Constants.Permissions.ScheduleView, Constants.Permissions.UserAudienceView, Constants.Permissions.SelfServiceCategoryView, Constants.Permissions.TagView];

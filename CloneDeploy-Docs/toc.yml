@@ -140,6 +140,12 @@
         href: ui/shared-resources/organizational-units.md
     - name: "Enrollment Requests"
       href: ui/devices/approvals.md
+  - name: "Monitoring"
+    items:
+    - name: "Monitors"
+      href: ui/monitoring/monitors.md
+    - name: "Monitoring Profiles"
+      href: ui/monitoring/profiles.md
   - name: "Policies & Actions"
     items:
     - name: "Policies"
