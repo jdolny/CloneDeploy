@@ -4,7 +4,7 @@ using CloneDeploy_Agent.Contracts;
 
 namespace CloneDeploy_Agent.Monitoring;
 
-public sealed class PerformanceWorker(Func<Guid, HttpClient> createClient, Action<string> log) : IAsyncDisposable
+public sealed class PerformanceWorker(Func<Guid, HttpClient> createClient, Action<string> log, string? directory = null) : IAsyncDisposable
 {
     private readonly CancellationTokenSource stop = new();
     private readonly SemaphoreSlim changed = new(0, 1), ready = new(0, 1);
@@ -14,6 +14,24 @@ public sealed class PerformanceWorker(Func<Guid, HttpClient> createClient, Actio
     private Guid device;
     private MonitoringConfiguration? pending;
     private Task? work;
+    private ConditionScheduler? checks;
+    private HashSet<(int Id, Guid Revision)> assigned = [];
+
+    private void Enqueue(Guid owner, MonitoringReport report)
+    {
+        lock (queue)
+        {
+            if (owner != device || !assigned.Contains((report.MonitorId, report.Revision))) return;
+            if (queue.Count >= QueueLimit)
+            {
+                var index = queue.FindIndex(r => r.Transition == null);
+                if (index < 0 && report.Transition == null) return;
+                queue.RemoveAt(Math.Max(index, 0));
+            }
+            queue.Add(report);
+            if (ready.CurrentCount == 0) ready.Release();
+        }
+    }
 
     public void Configure(Guid id, MonitoringConfiguration? config)
     {
@@ -23,6 +41,13 @@ public sealed class PerformanceWorker(Func<Guid, HttpClient> createClient, Actio
             if (device != id) queue.Clear();
             device = id;
             pending = config ?? new([]);
+            assigned = pending.Monitors.Select(m => (m.Id, m.Revision)).ToHashSet();
+            queue.RemoveAll(r => !assigned.Contains((r.MonitorId, r.Revision)));
+            if (directory != null)
+            {
+                checks ??= new(directory, createClient, Enqueue, log);
+                checks.Configure(id, pending);
+            }
             if (work == null)
             {
                 if (pending.Monitors.Count == 0) return;
@@ -47,32 +72,12 @@ public sealed class PerformanceWorker(Func<Guid, HttpClient> createClient, Actio
                     // Offset the first collection to spread reports after mass restarts.
                     engine.Configure(pending, elapsed.Elapsed + TimeSpan.FromSeconds(Random.Shared.NextDouble() * 5));
                     pending = null;
-                    queue.RemoveAll(r => !engine.Assigned(r));
                 }
             }
             var reports = new List<MonitoringReport>();
             var now = elapsed.Elapsed;
             var delay = engine.Tick(now, DateTime.UtcNow, reports.Add);
-            if (reports.Count > 0)
-            {
-                lock (queue)
-                {
-                    if (owner == device)
-                    {
-                        foreach (var report in reports)
-                        {
-                            if (queue.Count >= QueueLimit)
-                            {
-                                var index = queue.FindIndex(r => r.Transition == null);
-                                if (index < 0 && report.Transition == null) continue;
-                                queue.RemoveAt(Math.Max(index, 0));
-                            }
-                            queue.Add(report);
-                        }
-                        if (ready.CurrentCount == 0) ready.Release();
-                    }
-                }
-            }
+            foreach (var report in reports) Enqueue(owner, report);
             if (delay != Timeout.InfiniteTimeSpan)
                 delay = TimeSpan.FromMilliseconds(Math.Max(1, (delay - (elapsed.Elapsed - now)).TotalMilliseconds));
             await changed.WaitAsync(delay, stop.Token);
@@ -92,7 +97,7 @@ public sealed class PerformanceWorker(Func<Guid, HttpClient> createClient, Actio
                 lock (queue)
                 {
                     if (queue.Count == 0) break;
-                    batch = queue.OrderBy(r => r.Transition == null).Take(MonitoringReport.BatchLimit).ToArray();
+                    batch = queue.OrderBy(r => r.Transition == null).Take(16).ToArray();
                     owner = device;
                 }
                 try
@@ -117,6 +122,7 @@ public sealed class PerformanceWorker(Func<Guid, HttpClient> createClient, Actio
     public async ValueTask DisposeAsync()
     {
         await stop.CancelAsync();
+        if (checks != null) await checks.StopAsync();
         try { if (work != null) await work; }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         changed.Dispose();

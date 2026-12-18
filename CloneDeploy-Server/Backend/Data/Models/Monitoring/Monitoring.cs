@@ -12,6 +12,9 @@ public sealed class MonitorDefinition
     public string? Description { get; set; }
     public MonitorType Type { get; set; } = MonitorType.CpuUsage;
     public string SettingsJson { get; set; } = MonitorCatalog.Encode(new UsageSettings());
+    public int? WindowsScriptId { get; set; }
+    public int? MacScriptId { get; set; }
+    public int? LinuxScriptId { get; set; }
     public int SampleSeconds { get; set; } = 30;
     public MonitorReporting Reporting { get; set; }
     public int HistoryMinutes { get; set; } = 5;
@@ -41,6 +44,9 @@ public sealed class MonitoringModel : IEntityTypeConfiguration<MonitorDefinition
     public void Configure(EntityTypeBuilder<MonitorDefinition> b)
     {
         b.ToTable("MonitorDefinitions");
+        b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.WindowsScriptId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.MacScriptId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.LinuxScriptId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.SettingsJson).HasColumnType("jsonb");
         b.Property(x => x.Name).HasColumnType("citext");
         b.HasIndex(x => x.Name).IsUnique();

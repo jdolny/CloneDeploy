@@ -84,7 +84,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
                 .OrderBy(d => d.Name).ThenBy(d => d.Id).Select(d => new MonitoringOption(d.Id, d.Name)),
             MonitoringTarget.Group => db.DeviceGroups.Where(g => EF.Functions.ILike(g.Name, pattern))
                 .OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)),
-            _ => db.Set<MonitorDefinition>().Where(m => supported.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
+            _ => db.Set<MonitorDefinition>().ForPlatforms(platforms).Where(m => supported.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
                 .OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name))
         };
         return ServiceResult<List<MonitoringOption>>.Ok(await query.Take(50).ToListAsync(ct));
@@ -113,11 +113,18 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         await using var db = await factory.CreateContextAsync();
         var item = input.Id == 0 ? new MonitorDefinition() : await db.Set<MonitorDefinition>().FindAsync(input.Id);
         if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
-        if (input.Id != 0 && item.Type != input.Type)
+        if (item.Type == MonitorType.Script && !await CanDeployAsync()) return ServiceResult.Fail(Forbidden);
+        if (settings is ScriptCheckSettings script)
+        {
+            var valid = await CheckScriptsAsync(db, input, script);
+            if (!valid.Success) return valid;
+        }
+        else input.WindowsScriptId = input.MacScriptId = input.LinuxScriptId = null;
+        if (input.Id != 0 && (item.Type != input.Type || input.Type == MonitorType.Script))
         {
             var profiles = await db.Set<MonitoringProfile>().Where(p => p.Monitors.Any(m => m.Id == input.Id))
                 .Select(p => p.Platforms).Distinct().ToListAsync();
-            if (profiles.Any(mask => !Compatible(input.Type, mask))) return ServiceResult.Fail("Monitoring.PlatformMismatch");
+            if (profiles.Any(mask => !Compatible(input.Type, mask) || input.Type == MonitorType.Script && (mask & input.Platforms()) == 0)) return ServiceResult.Fail("Monitoring.PlatformMismatch");
         }
         db.Entry(item).CurrentValues.SetValues(input);
         item.SettingsJson = MonitorCatalog.Encode(settings);
@@ -150,8 +157,11 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         var monitors = input.Monitors.Select(x => x.Id).Distinct().ToArray();
         var groups = input.Groups.Select(x => x.Id).Distinct().ToArray();
         var devices = input.Devices.Select(x => x.Id).Distinct().ToArray();
+        var hadScripts = item.Monitors.Any(m => m.Type == MonitorType.Script);
         item.Monitors = await db.Set<MonitorDefinition>().Where(m => monitors.Contains(m.Id)).ToListAsync();
-        if (item.Monitors.Any(m => !Compatible(m.Type, item.Platforms))) return ServiceResult.Fail("Monitoring.PlatformMismatch");
+        if ((hadScripts || item.Monitors.Any(m => m.Type == MonitorType.Script)) && !await CanDeployAsync())
+            return ServiceResult.Fail(Forbidden);
+        if (item.Monitors.Any(m => !Compatible(m.Type, item.Platforms) || m.Type == MonitorType.Script && (m.Platforms() & item.Platforms) == 0)) return ServiceResult.Fail("Monitoring.PlatformMismatch");
         item.Groups = await db.DeviceGroups.Where(g => groups.Contains(g.Id)).ToListAsync();
         item.Devices = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => devices.Contains(d.Id)).ToListAsync();
         if (item.Monitors.Count != monitors.Length || item.Groups.Count != groups.Length || item.Devices.Count != devices.Length)

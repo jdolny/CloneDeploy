@@ -66,7 +66,7 @@ try
     var loginTracker = new MacLoginTracker(userLogins);
     var deviceTools = new MacDeviceTools();
     using var client = new MacEnrollmentClient(config, identity, store.DirectoryPath, uuid) { UserLogins = userLogins, LoginTracker = loginTracker };
-    await using var monitoring = new CloneDeploy_Agent.Monitoring.PerformanceWorker(client.MonitoringClient, Console.Error.WriteLine);
+    await using var monitoring = new CloneDeploy_Agent.Monitoring.PerformanceWorker(client.MonitoringClient, Console.Error.WriteLine, store.DirectoryPath);
     var activity = new MacActivityTracker();
     using var executionGate = new SemaphoreSlim(1, 1);
     var taskSignal = new MacTaskSignal();

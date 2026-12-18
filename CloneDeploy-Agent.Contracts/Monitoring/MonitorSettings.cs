@@ -9,6 +9,21 @@ public abstract class MonitorSettings
         !string.IsNullOrWhiteSpace(value) && value.Length <= max && !value.Any(char.IsControl);
 }
 
+public sealed record MonitorScript(ActionScriptType Runtime, string Contents, string? Arguments, string? WorkingDirectory)
+{
+    public const int MaxLength = 32768;
+}
+
+public sealed class ScriptCheckSettings : MonitorSettings
+{
+    public int TimeoutSeconds { get; set; } = 60;
+    public int Failures { get; set; } = 2;
+    public int Successes { get; set; } = 2;
+    public MonitorSeverity ErrorSeverity { get; set; } = MonitorSeverity.Warning;
+    public override string? Validate() => TimeoutSeconds is < 1 or > 300 || Failures is < 1 or > 100 ||
+        Successes is < 1 or > 100 || !Enum.IsDefined(ErrorSeverity) ? "Monitoring.Invalid" : null;
+}
+
 public sealed class UsageSettings : MonitorSettings
 {
     public int WarningPercent { get; set; } = 85;

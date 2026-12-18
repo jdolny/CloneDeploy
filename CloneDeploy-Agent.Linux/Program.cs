@@ -56,7 +56,7 @@ try
         await work.RunAsync(inventoryOnly: true, stop.Token);
         return 0;
     }
-    await using var monitoring = new CloneDeploy_Agent.Monitoring.PerformanceWorker(client.MonitoringClient, Console.Error.WriteLine);
+    await using var monitoring = new CloneDeploy_Agent.Monitoring.PerformanceWorker(client.MonitoringClient, Console.Error.WriteLine, store.DirectoryPath);
     var backoff = 15;
     while (!stop.IsCancellationRequested)
     {

@@ -23,6 +23,15 @@ public sealed class AgentMonitoringController(MonitoringConfigurationService ser
         return await writer.SaveAsync(id, reports, ct) ? Ok() : BadRequest();
     }
 
+    [HttpGet("scripts/{monitorId:int}/{revision:guid}")]
+    public async Task<IActionResult> Script(int monitorId, Guid revision, CancellationToken ct)
+    {
+        if (!Request.IsHttps) return BadRequest();
+        var id = int.Parse(User.FindFirstValue(AgentCertificateAuthentication.DeviceIdClaim)!);
+        var script = await service.ScriptAsync(id, monitorId, revision, ct);
+        return script == null ? NotFound() : Ok(script);
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken ct)
     {

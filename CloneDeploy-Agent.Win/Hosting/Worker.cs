@@ -26,7 +26,7 @@ public class Worker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await using var monitoring = new Monitoring.PerformanceWorker(client.MonitoringClient,
-            message => logger.LogWarning("{MonitoringMessage}", message));
+            message => logger.LogWarning("{MonitoringMessage}", message), options.StateDirectory);
         var startup = true;
 
         while (!stoppingToken.IsCancellationRequested)

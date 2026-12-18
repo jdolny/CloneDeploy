@@ -1,6 +1,6 @@
 # Configuration
 
-Store a script used for execution, a condition, or custom inventory. A script has one purpose; selecting both condition and inventory is not supported.
+Choose one purpose for each script.
 
 <div class="ui-controls-spacer"></div>
 
@@ -10,7 +10,11 @@ Choose Windows PowerShell, PowerShell 7, or Batch for Windows. Choose Bash or Zs
 
 **Purpose**
 
-Choose ordinary execution, condition or inventory. Conditions determine whether work proceeds.
+Choose Deployment, Condition, Custom inventory or Monitoring. Conditions determine whether work proceeds.
+
+For **Monitoring**, save the action and select it under [Monitoring > Monitors > Custom > Script](../monitoring/monitors.md#custom-scripts). The monitor controls the schedule, timeout and alert behavior. Monitoring scripts run as the agent service account without attachments or Run As credentials. They are excluded from policy and direct action deployments. Editing a script used by a monitor requires Deploy actions permission and updates all monitors using it at the next agent check-in.
+
+Use exit code 0 for OK, 1 for warning, 2 for critical or 3 for unknown. Put a short diagnostic message on standard output. This text can appear in the alert timeline and notification emails. Keep credentials and personal information out of script output.
 
 For custom inventory, assign the script to a device policy with **Collect inventory** enabled. The agent records the last nonempty line of standard output at the configured inventory times. On Linux, a Bash script containing `uname -r` records the kernel release. Find the result under **Device → Inventory → Custom Inventory**. A failed condition, unsuccessful exit, blank output or output of 4,000 characters or more preserves the previous value.
 

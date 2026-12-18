@@ -55,13 +55,20 @@ public sealed partial class MonitoringAdministration
         if (alert == null || alert.ClosedUtc != null && action != AlertEventKind.Note) return ServiceResult.Fail(Conflict);
         switch (action)
         {
+            case AlertEventKind.BaselineAccepted:
+                if (alert.FileHash == null || alert.FileHash != note || alert.BaselineAcceptedUtc != null ||
+                    !await AlertLifecycle.Targets(db).AnyAsync(t => t.DeviceId == deviceId &&
+                        t.MonitorId == alert.MonitorId && t.Revision == alert.Revision))
+                    return ServiceResult.Fail(Conflict);
+                alert.BaselineAcceptedUtc = DateTime.UtcNow;
+                break;
             case AlertEventKind.Acknowledged when alert.AcknowledgedBy == null: alert.AcknowledgedBy = actor; break;
             case AlertEventKind.Muted when !alert.Muted: alert.Muted = true; break;
             case AlertEventKind.Unmuted when alert.Muted: alert.Muted = false; break;
             case AlertEventKind.Note when !string.IsNullOrWhiteSpace(note) && note.Length <= 2000: break;
             default: return ServiceResult.Fail("Monitoring.Invalid");
         }
-        alert.Record(action, DateTime.UtcNow, action == AlertEventKind.Note ? note!.Trim() : null, actor);
+        alert.Record(action, DateTime.UtcNow, action is AlertEventKind.Note or AlertEventKind.BaselineAccepted ? note!.Trim() : null, actor);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return ServiceResult.Ok();

@@ -26,7 +26,11 @@ internal static class AlertLifecycle
         where p.Enabled
         from m in p.Monitors
         from d in DeviceGroupMembershipQuery.AllDevices(db)
-        where ((d.AgentPlatform == AgentPlatform.Windows && (p.Platforms & PolicyPlatforms.Windows) != 0) ||
+        where (m.Type != MonitorType.Script ||
+               d.AgentPlatform == AgentPlatform.Windows && m.WindowsScriptId != null ||
+               d.AgentPlatform == AgentPlatform.Linux && m.LinuxScriptId != null ||
+               d.AgentPlatform == AgentPlatform.MacOS && m.MacScriptId != null) &&
+              ((d.AgentPlatform == AgentPlatform.Windows && (p.Platforms & PolicyPlatforms.Windows) != 0) ||
                (d.AgentPlatform == AgentPlatform.Linux && (p.Platforms & PolicyPlatforms.Linux) != 0) ||
                (d.AgentPlatform == AgentPlatform.MacOS && (p.Platforms & PolicyPlatforms.MacOS) != 0)) &&
               (p.Devices.Any(x => x.Id == d.Id) || p.Groups.Any(g => g.Type == DeviceGroupType.AllDevices ||
@@ -58,11 +62,13 @@ internal static class AlertLifecycle
     }
 
     internal static async Task ApplyAsync(CloneDeployDbContext db, int deviceId, string deviceName, int monitorId,
-        string name, Guid revision, DateTime at, MonitorSeverity? level, double? value, CancellationToken ct)
+        string name, Guid revision, DateTime at, MonitorSeverity? level, double? value, CancellationToken ct,
+        string? detail = null, string? fileHash = null)
     {
         var alert = await db.Set<MonitorIncident>().SingleOrDefaultAsync(a => a.DeviceId == deviceId &&
             a.MonitorId == monitorId && a.ClosedUtc == null, ct);
-        if (alert != null && alert.Revision != revision)
+        if (alert != null && (alert.Revision != revision ||
+            alert.BaselineAcceptedUtc != null && fileHash != null && fileHash != alert.FileHash && at > alert.ChangedUtc))
         {
             await RetireAsync(db, alert, at, ct);
             alert = null;
@@ -71,7 +77,7 @@ internal static class AlertLifecycle
         if (alert == null)
         {
             if (level == null || await db.Set<MonitorIncident>().AnyAsync(a => a.DeviceId == deviceId &&
-                a.MonitorId == monitorId && a.Revision == revision && a.ClosedUtc >= at, ct)) return;
+                a.MonitorId == monitorId && a.Revision == revision && a.ClosedUtc >= at && !a.Retired, ct)) return;
             alert = new MonitorIncident { DeviceId = deviceId, MonitorId = monitorId, DeviceName = deviceName,
                 MonitorName = name, Revision = revision, StartedUtc = at };
             db.Add(alert);
@@ -79,16 +85,28 @@ internal static class AlertLifecycle
         }
         else
         {
-            if (at < alert.ChangedUtc || level != null && level <= alert.Severity) return;
+            if (at < alert.ChangedUtc) return;
+            if (level != null && level <= alert.Severity)
+            {
+                if (fileHash != null && fileHash != alert.FileHash)
+                {
+                    alert.FileHash = fileHash;
+                    alert.ChangedUtc = at;
+                    alert.Record(AlertEventKind.FileChanged, at, detail);
+                    await db.SaveChangesAsync(ct);
+                }
+                return;
+            }
             kind = level == null ? AlertEventKind.Recovered : AlertEventKind.Escalated;
             if (level == null) alert.ClosedUtc = at;
         }
+        if (fileHash != null) alert.FileHash = fileHash;
         alert.Value = value;
         alert.ChangedUtc = at;
         alert.Severity = level ?? alert.Severity;
         var windows = await db.Set<MonitorMaintenance>().AsNoTracking().Where(w => w.Enabled).ToArrayAsync(ct);
         alert.InMaintenance = await MaintenanceAsync(db, alert, windows, at, ct);
-        alert.Record(kind, at, notify: true);
+        alert.Record(kind, at, detail, notify: true);
         var state = await db.Set<ActiveMonitorAlert>().FindAsync([deviceId, monitorId], ct);
         if (level == null)
         {

@@ -23,7 +23,7 @@ public sealed partial class MonitoringAdministration
         var canView = await access.AllowedAsync(Constants.Permissions.DeviceView);
         await using var db = await factory.CreateContextAsync();
         var now = DateTime.UtcNow;
-        var types = MonitorCatalog.Entries.Where(s => s.Category == MonitorCategory.Performance || s.Type == MonitorType.DeviceOffline)
+        var types = MonitorCatalog.Entries.Where(s => s.AgentCheck || s.Type == MonitorType.DeviceOffline)
             .Select(s => s.Type).ToArray();
         var supported = db.Set<MonitorDefinition>().Where(m => types.Contains(m.Type)).Select(m => m.Id);
         var targets = AlertLifecycle.Targets(db).Where(t => supported.Contains(t.MonitorId)).Select(t => t.DeviceId);
@@ -79,7 +79,7 @@ public sealed partial class MonitoringAdministration
         var start = end.AddHours(-hours);
         var targets = AlertLifecycle.Targets(db).Where(t => t.DeviceId == deviceId);
         var compatible = MonitorCatalog.Entries.Where(x => x.Platforms.Contains(os)).Select(x => x.Type).ToArray();
-        var definitions = db.Set<MonitorDefinition>().AsNoTracking().Where(m => compatible.Contains(m.Type));
+        var definitions = db.Set<MonitorDefinition>().ForPlatforms(PolicyPlatformRules.Parse(os)).AsNoTracking().Where(m => compatible.Contains(m.Type));
         var assigned = await definitions.Where(m => targets.Any(t => t.MonitorId == m.Id)).OrderBy(m => m.Name).ToListAsync(ct);
         var ids = assigned.Select(m => m.Id).ToArray();
         var profiles = await db.Set<MonitoringProfile>().Where(p => targets.Any(t => t.ProfileId == p.Id && ids.Contains(t.MonitorId)))

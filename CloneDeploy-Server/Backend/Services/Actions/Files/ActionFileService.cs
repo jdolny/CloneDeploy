@@ -141,6 +141,8 @@ public sealed class ActionFileService(
                         AvailableAtUtc = DateTime.UtcNow, SourceType = FileSourceType.Upload,
                         Status = StoredFileStatus.Complete, Size = new FileInfo(source).Length
                     };
+                    if (await db.ScriptActions.AnyAsync(s => s.Guid == action && s.IsMonitoring))
+                        return ServiceResult.Fail("Monitoring.Attachments");
                     db.ActionFiles.Add(new ActionFile { ActionGuid = action, File = file });
                     await db.SaveChangesAsync();
                     var destination = storage.NamedPath(file);
@@ -204,6 +206,8 @@ public sealed class ActionFileService(
             else
             {
                 file = new StoredFile { StorageProviderId = await storage.SelectProviderAsync(), DirectoryGuid = action, Name = name, Url = url, SourceType = FileSourceType.Url };
+                if (await db.ScriptActions.AnyAsync(s => s.Guid == action && s.IsMonitoring))
+                    return ServiceResult.Fail("Monitoring.Attachments");
                 db.ActionFiles.Add(new ActionFile { ActionGuid = action, File = file });
             }
 

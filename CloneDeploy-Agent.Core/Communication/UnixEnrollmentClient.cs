@@ -69,7 +69,7 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
             ClientVersion = clientVersion, Architecture = architecture, Platform = platform,
             UserLogins = logins, CertificateRenewalCsr = identity.PrepareRenewal(),
             SupportsLinuxPackageUpdates = platform == AgentPlatform.Linux,
-            SupportsPerformanceMonitoring = true, SupportsCertificateRenewal = true, SupportsMacPackageUpdates = platform == AgentPlatform.MacOS
+            SupportsPerformanceMonitoring = true, SupportsMonitorChecks = true, SupportsCertificateRenewal = true, SupportsMacPackageUpdates = platform == AgentPlatform.MacOS
         }, ct);
         if (checkin.StatusCode == HttpStatusCode.TooManyRequests) return RateLimited(checkin);
         RequireSuccess(checkin, "Check-in");

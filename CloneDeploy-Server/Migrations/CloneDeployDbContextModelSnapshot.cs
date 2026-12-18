@@ -3959,6 +3959,12 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<int>("HistoryMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("LinuxScriptId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MacScriptId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("citext");
@@ -3980,10 +3986,19 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("WindowsScriptId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("LinuxScriptId");
+
+                    b.HasIndex("MacScriptId");
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("WindowsScriptId");
 
                     b.ToTable("MonitorDefinitions", (string)null);
                 });
@@ -4082,6 +4097,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<string>("AcknowledgedBy")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("BaselineAcceptedUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("ChangedUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -4093,6 +4111,9 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<string>("DeviceName")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FileHash")
                         .HasColumnType("text");
 
                     b.Property<bool>("InMaintenance")
@@ -5220,6 +5241,9 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<bool>("IsCondition")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsMonitoring")
                         .HasColumnType("boolean");
 
                     b.Property<int?>("ManagedCredentialId")
@@ -8101,6 +8125,24 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired();
 
                     b.Navigation("ActionReference");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.ScriptAction", null)
+                        .WithMany()
+                        .HasForeignKey("LinuxScriptId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.ScriptAction", null)
+                        .WithMany()
+                        .HasForeignKey("MacScriptId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.ScriptAction", null)
+                        .WithMany()
+                        .HasForeignKey("WindowsScriptId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MonitorDelivery", b =>

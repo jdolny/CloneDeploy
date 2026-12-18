@@ -7,7 +7,7 @@ namespace CloneDeploy_Server.Backend.Data.Models;
 public enum AlertEventKind
 {
     Opened, Escalated, Recovered, Retired, Acknowledged, Note, Muted, Unmuted,
-    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder
+    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder, BaselineAccepted, FileChanged
 }
 public enum MaintenanceRepeat { Once, Daily, Weekly }
 
@@ -25,6 +25,8 @@ public sealed class MonitorIncident
     public DateTime StartedUtc { get; set; }
     public DateTime ChangedUtc { get; set; }
     public DateTime? ClosedUtc { get; set; }
+    public string? FileHash { get; set; }
+    public DateTime? BaselineAcceptedUtc { get; set; }
     public bool Retired { get; set; }
     public string? AcknowledgedBy { get; set; }
     public bool Muted { get; set; }

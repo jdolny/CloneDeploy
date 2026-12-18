@@ -3,14 +3,14 @@ using System.Text.Json.Serialization;
 
 namespace CloneDeploy_Agent.Contracts;
 
-public enum MonitorCategory { Performance, Availability, Security, Files, Logs }
+public enum MonitorCategory { Performance, Availability, Security, Files, Logs, Custom }
 public enum MonitorType
 {
     CpuUsage = 1, MemoryUsage = 2, DiskUsage = 3, NetworkUsage = 4,
     ServiceStopped = 100, ProcessMissing = 101, DeviceOffline = 102,
     GroupChanged = 200, FailedLogins = 201, FirewallDisabled = 202, FirewallChanged = 203,
     FileMissing = 300, FileChanged = 301,
-    LogPattern = 400, WindowsEvent = 401, JournalPattern = 402
+    LogPattern = 400, WindowsEvent = 401, JournalPattern = 402, Script = 500
 }
 public enum MonitorReporting { AlertsOnly = 0, AlertsAndHistory = 1 }
 public enum MonitorSeverity { Warning = 1, Critical = 2 }
@@ -18,6 +18,8 @@ public enum MonitorSeverity { Warning = 1, Critical = 2 }
 public sealed record MonitorSpec(MonitorType Type, MonitorCategory Category, Func<MonitorSettings> Create,
     IReadOnlyList<string> Platforms)
 {
+    public bool AgentCheck => Category == MonitorCategory.Performance || Type is MonitorType.ServiceStopped
+        or MonitorType.ProcessMissing or MonitorType.FileMissing or MonitorType.FileChanged or MonitorType.Script;
     public bool SupportsHistory => Category == MonitorCategory.Performance;
 }
 
@@ -41,6 +43,7 @@ public static class MonitorCatalog
         new(MonitorType.FileChanged, MonitorCategory.Files, () => new FileCheckSettings(), All),
         new(MonitorType.LogPattern, MonitorCategory.Logs, () => new LogPatternSettings(), All),
         new(MonitorType.WindowsEvent, MonitorCategory.Logs, () => new EventCheckSettings(), [AgentPlatform.Windows]),
+        new(MonitorType.Script, MonitorCategory.Custom, () => new ScriptCheckSettings(), All),
         new(MonitorType.JournalPattern, MonitorCategory.Logs, () => new JournalSettings(), [AgentPlatform.Linux])
     ];
 
@@ -63,6 +66,8 @@ public static class MonitorCatalog
 public sealed record AgentMonitor(int Id, Guid Revision, MonitorType Type, int SampleSeconds,
     int ReportSeconds, JsonElement Settings, MonitorSeverity? Active = null)
 {
+    [JsonIgnore] public MonitorScript? Script { get; init; }
+    public string? AcceptedHash { get; init; }
     public MonitorSettings ReadSettings() => MonitorCatalog.Decode(Type, Settings.GetRawText());
 }
 

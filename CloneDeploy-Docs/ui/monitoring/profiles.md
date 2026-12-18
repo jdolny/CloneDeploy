@@ -1,6 +1,6 @@
 # Monitoring Profiles
 
-Open **Monitoring > Monitoring Profiles**. Profiles assign [monitors](monitors.md) independently of deployment policies. Devices without matching enabled profiles have no background monitoring configuration. Performance checks start or stop at the next successful check-in. Use Check In Now to apply a change sooner. Keep the combined assignment at or below 256 distinct performance checks per device.
+Open **Monitoring > Monitoring Profiles**. Profiles assign [monitors](monitors.md) independently of deployment policies. Devices without matching enabled profiles have no background monitoring configuration. Agent checks start or stop at the next successful check-in. Use Check In Now to apply a change sooner. Keep the combined assignment at or below 256 distinct agent checks per device.
 
 1. Choose **New Monitoring Profile** and enter a unique **Name** and optional **Description**.
 2. Select one or more **Platforms**. The platform filter applies to both direct and group assignments. Each check must support at least one selected platform. A mixed profile can include Windows Event Log and Linux system journal monitors. Each device receives only compatible checks. When names or paths vary by operating system, use separate monitors and platform-specific profiles.
@@ -14,4 +14,4 @@ For a small deployment, assign a profile to a server group and leave workstation
 
 Disable a profile to suspend its assignments or delete it to remove them. The monitor definitions remain available. A device can still receive a monitor through another enabled profile.
 
-Monitoring View allows inspection of profiles and assignments. Changes require both Monitoring View and Monitoring Edit.
+Monitoring View allows inspection of profiles and assignments. Changes require both Monitoring View and Monitoring Edit. Profiles containing script checks also require Deploy actions permission.

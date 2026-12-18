@@ -34,6 +34,7 @@ namespace CloneDeploy_Server.Backend.Data.Models
         public bool AddInventoryCollection { get; set; }
         
         public bool IsCondition { get; set; }
+        public bool IsMonitoring { get; set; }
 
         public int? ManagedCredentialId { get; set; }
 

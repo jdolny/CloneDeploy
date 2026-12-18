@@ -6099,4 +6099,15 @@ Please describe your issue:
   <data name="Monitoring.NoSamples" xml:space="preserve"><value>No samples in this interval</value></data>
   <data name="Monitoring.Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Monitoring.Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="Monitoring.Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Monitoring.Script" xml:space="preserve"><value>Script</value></data>
+  <data name="Monitoring.Failures" xml:space="preserve"><value>Consecutive failures</value></data>
+  <data name="Monitoring.Successes" xml:space="preserve"><value>Consecutive successes</value></data>
+  <data name="Monitoring.ErrorSeverity" xml:space="preserve"><value>Unknown and execution error severity</value></data>
+  <data name="Monitoring.Timeout" xml:space="preserve"><value>Timeout (seconds)</value></data>
+  <data name="Monitoring.ScriptTiming" xml:space="preserve"><value>Use a script interval of at least 60 seconds and a timeout no longer than the interval.</value></data>
+  <data name="Monitoring.ScriptRequired" xml:space="preserve"><value>Choose a compatible Monitoring script for at least one platform.</value></data>
+  <data name="Monitoring.Attachments" xml:space="preserve"><value>Monitoring scripts cannot use attached files.</value></data>
+  <data name="Monitoring.BaselineAccepted" xml:space="preserve"><value>File baseline accepted</value></data>
+  <data name="Monitoring.AcceptBaseline" xml:space="preserve"><value>Accept file baseline</value></data>
 </root>

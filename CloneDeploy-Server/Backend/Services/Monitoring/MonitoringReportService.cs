@@ -19,8 +19,8 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
             .Select(d => new { d.AgentPlatform, d.Name }).SingleOrDefaultAsync(ct);
         if (device == null) return false;
         var monitorIds = batch.Select(r => r.MonitorId).Distinct().ToArray();
-        var rules = await MonitoringConfigurationService.PerformanceDefinitions(db, deviceId, device.AgentPlatform)
-            .Where(m => monitorIds.Contains(m.Id)).Select(m => new { m.Id, m.Name, m.Revision, m.Reporting })
+        var rules = await MonitoringConfigurationService.AgentDefinitions(db, deviceId, device.AgentPlatform)
+            .Where(m => monitorIds.Contains(m.Id)).Select(m => new { m.Id, m.Name, m.Revision, m.Reporting, m.Type })
             .ToDictionaryAsync(m => m.Id, ct);
         var ids = batch.Select(r => r.Id).ToArray();
         var seen = await db.Set<MonitorReading>().Where(r => r.DeviceId == deviceId && ids.Contains(r.ReportId))
@@ -32,6 +32,9 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
             if (seen.Contains(report.Id) || !rules.TryGetValue(report.MonitorId, out var rule) || rule.Revision != report.Revision ||
                 report.Transition == null && rule.Reporting == MonitorReporting.AlertsOnly || report.ObservedUtc < now.AddDays(-30) ||
                 report.ObservedUtc > now.AddMinutes(5)) continue;
+            var performance = MonitorCatalog.Get(rule.Type).SupportsHistory;
+            if (report.FileHash != null && rule.Type != MonitorType.FileChanged ||
+                performance && report.Detail != null || !performance && report.Transition == null) continue;
             db.Add(new MonitorReading
             {
                 DeviceId = deviceId, ReportId = report.Id, MonitorId = rule.Id, Revision = rule.Revision,
@@ -41,7 +44,7 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
             });
             if (report.Transition is { } change)
                 await AlertLifecycle.ApplyAsync(db, deviceId, device.Name, rule.Id, rule.Name, rule.Revision,
-                    report.ObservedUtc, change.Current, report.Average, ct);
+                    report.ObservedUtc, change.Current, performance ? report.Average : null, ct, report.Detail, report.FileHash);
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

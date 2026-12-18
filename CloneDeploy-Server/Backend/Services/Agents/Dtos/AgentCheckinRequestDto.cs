@@ -7,6 +7,7 @@ public sealed record AgentCheckinRequestDto([Required, StringLength(64)] string 
     [MaxLength(1000)] List<AgentUserLogin>? UserLogins = null)
 {
     [StringLength(128)] public string? ComputerName { get; init; }
+    public bool SupportsMonitorChecks { get; init; }
     public bool SupportsPerformanceMonitoring { get; init; }
     public bool SupportsCertificateRenewal { get; init; }
     public bool SupportsLinuxPackageUpdates { get; init; }

@@ -14,10 +14,29 @@ public sealed class MonitoringConfigurationService(ICloneDeployDbFactory factory
             .Where(d => d.Id == deviceId).Select(d => d.AgentPlatform).SingleOrDefaultAsync(ct));
         if (platform == PolicyPlatforms.None) return new([]);
 
-        var definitions = await Assigned(db, deviceId, platform).Where(m => m.Type != MonitorType.DeviceOffline).OrderBy(m => m.Id).ToListAsync(ct);
         var os = PolicyPlatformRules.Name(platform);
-        return new(definitions.Where(m => MonitorCatalog.Get(m.Type).Platforms.Contains(os))
-            .Select(m => m.ToAgent()).ToArray());
+        return await LoadAsync(db, Assigned(db, deviceId, platform).ForPlatforms(platform)
+            .Where(m => m.Type != MonitorType.DeviceOffline), deviceId, os, ct);
+    }
+
+    // Script bodies stay out of the size-limited check-in response. Resolve the platform from the
+    // authenticated device and require a current assignment for this exact monitor revision.
+    public async Task<MonitorScript?> ScriptAsync(int deviceId, int monitorId, Guid revision, CancellationToken ct)
+    {
+        await using var db = await factory.CreateContextAsync();
+        var os = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => d.Id == deviceId)
+            .Select(d => d.AgentPlatform).SingleOrDefaultAsync(ct);
+        if (os == null || PolicyPlatformRules.Parse(os) == PolicyPlatforms.None) return null;
+        var query = AgentDefinitions(db, deviceId, os)
+            .Where(m => m.Id == monitorId && m.Revision == revision && m.Type == MonitorType.Script);
+        var script = await (from m in query
+                            join s in MonitorScripts.Available(db) on
+                                (os == AgentPlatform.Windows ? m.WindowsScriptId :
+                                 os == AgentPlatform.MacOS ? m.MacScriptId : m.LinuxScriptId) equals s.Id
+                            select new MonitorScript(s.ScriptType, s.ScriptContents!, s.Arguments, s.WorkingDirectory))
+            .SingleOrDefaultAsync(ct);
+        return script != null && (PolicyPlatformRules.Script(script.Runtime, false) & PolicyPlatformRules.Parse(os)) != 0
+            ? script : null;
     }
 
     private static IQueryable<MonitorDefinition> Assigned(CloneDeployDbContext db, int deviceId, PolicyPlatforms platform)
@@ -30,25 +49,45 @@ public sealed class MonitoringConfigurationService(ICloneDeployDbFactory factory
         return db.Set<MonitorDefinition>().AsNoTracking().Where(m => ids.Contains(m.Id));
     }
 
-    internal static IQueryable<MonitorDefinition> PerformanceDefinitions(CloneDeployDbContext db, int deviceId, string os)
+    internal static IQueryable<MonitorDefinition> AgentDefinitions(CloneDeployDbContext db, int deviceId, string os,
+        bool checks = true)
     {
-        var types = MonitorCatalog.Entries.Where(x => x.Category == MonitorCategory.Performance && x.Platforms.Contains(os))
+        var types = MonitorCatalog.Entries.Where(x => (checks ? x.AgentCheck : x.SupportsHistory) && x.Platforms.Contains(os))
             .Select(x => x.Type).ToArray();
-        return Assigned(db, deviceId, PolicyPlatformRules.Parse(os)).Where(m => types.Contains(m.Type));
+        var platform = PolicyPlatformRules.Parse(os);
+        return Assigned(db, deviceId, platform).ForPlatforms(platform).Where(m => types.Contains(m.Type));
     }
 
-    // Project only the supported rules and open alert levels in one check-in query.
-    internal static async Task<MonitoringConfiguration> PerformanceAsync(CloneDeployDbContext db, int deviceId,
-        string os, CancellationToken ct)
+    internal static Task<MonitoringConfiguration> AgentAsync(CloneDeployDbContext db, int deviceId,
+        string os, CancellationToken ct, bool checks = true) =>
+        LoadAsync(db, AgentDefinitions(db, deviceId, os, checks), deviceId, os, ct);
+
+    private static async Task<MonitoringConfiguration> LoadAsync(CloneDeployDbContext db, IQueryable<MonitorDefinition> definitions,
+        int deviceId, string os, CancellationToken ct)
     {
-        var rules = await PerformanceDefinitions(db, deviceId, os)
-            .OrderBy(m => m.Id).Select(m => new
-            {
-                Definition = m,
-                Active = db.Set<ActiveMonitorAlert>().Where(a => a.DeviceId == deviceId && a.MonitorId == m.Id && a.Revision == m.Revision)
-                    .Select(a => (MonitorSeverity?)a.Severity).FirstOrDefault()
-            }).Take(257).ToListAsync(ct);
-        if (rules.Count > 256) throw new InvalidDataException("More than 256 performance rules assigned to one agent.");
-        return new(rules.Select(r => r.Definition.ToAgent() with { Active = r.Active }).ToArray());
+        var rules = await definitions.AsNoTracking().OrderBy(m => m.Id).Select(m => new
+        {
+            Definition = m,
+            Active = db.Set<ActiveMonitorAlert>().Where(a => a.DeviceId == deviceId && a.MonitorId == m.Id && a.Revision == m.Revision)
+                .Select(a => (MonitorSeverity?)a.Severity).FirstOrDefault()
+        }).Take(257).ToListAsync(ct);
+        if (rules.Count > 256) throw new InvalidDataException("More than 256 monitoring rules assigned to one agent.");
+        var accepted = new Dictionary<(int, Guid), string>();
+        if (rules.Any(r => r.Definition.Type == MonitorType.FileChanged))
+        {
+            var hashes = await db.Set<MonitorIncident>().Where(a => a.DeviceId == deviceId && a.BaselineAcceptedUtc != null)
+                .GroupBy(a => new { a.MonitorId, a.Revision })
+                .Select(g => new { g.Key.MonitorId, g.Key.Revision,
+                    Hash = g.OrderByDescending(a => a.BaselineAcceptedUtc).Select(a => a.FileHash).First() }).ToListAsync(ct);
+            foreach (var h in hashes) accepted[(h.MonitorId, h.Revision)] = h.Hash!;
+        }
+        var result = new List<AgentMonitor>();
+        foreach (var r in rules)
+        {
+            var m = r.Definition;
+            if (!MonitorCatalog.Get(m.Type).Platforms.Contains(os)) continue;
+            result.Add(m.ToAgent() with { Active = r.Active, AcceptedHash = accepted.GetValueOrDefault((m.Id, m.Revision)) });
+        }
+        return new(result);
     }
 }

@@ -137,6 +137,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 var value = ev.Value is double percent ? $" ({percent:0.##}%)" : "";
                 var body = $"{alert.DeviceName} / {alert.MonitorName}{value}\n{status} / {ev.Severity}\n" +
                     $"Started {alert.StartedUtc:u}\nEvent {ev.AtUtc:u}\nRule {rule.Name}\nAlert {alert.Id}";
+                if (!string.IsNullOrEmpty(ev.Detail)) body += "\n" + ev.Detail;
                 EmailSendOutcome outcome;
                 try
                 {

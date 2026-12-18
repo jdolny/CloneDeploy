@@ -16,11 +16,38 @@
         </MudSelect>
     </MudItem>
     <MudItem xs="12" sm="8">
-        <MudTextField T="string" ReadOnly="true" Value="@(string.Join(", ", Spec.Platforms))" Label="@Loc["Monitoring.Platforms"]" Variant="Variant.Outlined" />
+        <MudTextField T="string" ReadOnly="true" Value="@(Definition.Type == MonitorType.Script ? PolicyPlatformRules.Labels(Definition.Platforms()) : string.Join(", ", Spec.Platforms))" Label="@Loc["Monitoring.Platforms"]" Variant="Variant.Outlined" />
     </MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="Definition.SampleSeconds" Label="@Loc["Monitoring.Sample"]" Min="10" Max="3600" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="Definition.SampleSeconds" Label="@Loc["Monitoring.Sample"]" Min="@(Definition.Type == MonitorType.Script ? 60 : 10)" Max="3600" Variant="Variant.Outlined" /></MudItem>
 </MudGrid>
 <MudGrid Spacing="3" @key="Definition.Type">
+@if (_settings is ScriptCheckSettings script)
+{
+    @foreach (var platform in PolicyPlatformRules.Choices)
+    {
+        var os = PolicyPlatformRules.Name(platform);
+        <MudItem xs="12" md="4">
+            <MudSelect T="int?" Label="@($"{os} {Loc["Monitoring.Script"]}")" Clearable="true"
+                       Value="@Definition.IdFor(os)" ValueChanged="@(id => SetScript(platform, id))" Variant="Variant.Outlined">
+                @foreach (var option in _scripts.Where(s => (PolicyPlatformRules.Script(s.Runtime, false) & platform) != 0))
+                {
+                    <MudSelectItem T="int?" Value="@((int?)option.Id)">@option.Name (@option.Runtime)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    }
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="script.TimeoutSeconds" Min="1" Max="@Math.Min(300, Definition.SampleSeconds)" Label="@Loc["Monitoring.Timeout"]" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6">
+        <MudSelect T="MonitorSeverity" @bind-Value="script.ErrorSeverity" Label="@Loc["Monitoring.ErrorSeverity"]" Variant="Variant.Outlined">
+            @foreach (var severity in System.Enum.GetValues<MonitorSeverity>())
+            {
+                <MudSelectItem Value="@severity">@Loc["Monitoring.Severity" + severity]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="script.Failures" Min="1" Max="100" Label="@Loc["Monitoring.Failures"]" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="script.Successes" Min="1" Max="100" Label="@Loc["Monitoring.Successes"]" Variant="Variant.Outlined" /></MudItem>
+}
 @if (_settings is UsageSettings usage)
 {
     <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.WarningPercent" Label="@Loc["Monitoring.Warning"]" Min="1" Max="99" Variant="Variant.Outlined" /></MudItem>
@@ -94,19 +121,45 @@
     private MonitorSpec Spec => MonitorCatalog.Get(Definition.Type);
     private MonitorSettings _settings = null!;
 
-    protected override void OnInitialized() => _settings = Definition.ReadSettings();
-    public void Apply() => Definition.SettingsJson = MonitorCatalog.Encode(_settings);
-
-    private void ChangeCategory(MonitorCategory category)
+    private List<MonitorScriptOption> _scripts = [];
+    protected override async Task OnInitializedAsync()
     {
-        if (category != Spec.Category) ChangeType(MonitorCatalog.Entries.First(s => s.Category == category).Type);
+        _settings = Definition.ReadSettings();
+        if (_settings is ScriptCheckSettings) await LoadScripts();
     }
 
-    private void ChangeType(MonitorType type)
+    private async Task LoadScripts()
+    {
+        var result = await Monitoring.ScriptsAsync();
+        if (result.HasData) _scripts = result.Data;
+        else Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+    }
+
+    private void SetScript(PolicyPlatforms platform, int? id)
+    {
+        if (platform == PolicyPlatforms.Windows) Definition.WindowsScriptId = id;
+        else if (platform == PolicyPlatforms.MacOS) Definition.MacScriptId = id;
+        else Definition.LinuxScriptId = id;
+    }
+
+    public void Apply() => Definition.SettingsJson = MonitorCatalog.Encode(_settings);
+
+    private async Task ChangeCategory(MonitorCategory category)
+    {
+        if (category != Spec.Category) await ChangeType(MonitorCatalog.Entries.First(s => s.Category == category).Type);
+    }
+
+    private async Task ChangeType(MonitorType type)
     {
         if (type == Definition.Type) return;
+        if (Definition.Type == MonitorType.Script) Definition.SampleSeconds = 30;
         Definition.Type = type;
         _settings = Spec.Create();
+        if (type == MonitorType.Script)
+        {
+            Definition.SampleSeconds = 900;
+            await LoadScripts();
+        }
         if (!Spec.SupportsHistory) Definition.Reporting = MonitorReporting.AlertsOnly;
     }
 }

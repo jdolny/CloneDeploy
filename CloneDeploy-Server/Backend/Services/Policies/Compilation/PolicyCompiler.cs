@@ -205,7 +205,7 @@ internal static class PolicyCompiler
                 var script = await db.ScriptActions.AsNoTracking().SingleOrDefaultAsync(x => x.Guid == guid);
                 if (script is not null && ScriptRuntime.ValidationError(script.ScriptType) is { } runtimeError)
                     return (null, runtimeError);
-                if (script is null || script.IsCondition != condition || string.IsNullOrWhiteSpace(script.ScriptContents) || !System.Enum.IsDefined(script.ScriptType))
+                if (script is null || script.IsMonitoring || script.IsCondition != condition || string.IsNullOrWhiteSpace(script.ScriptContents) || !System.Enum.IsDefined(script.ScriptType))
                     return (null, "A script or condition is missing its contents or has an invalid type.");
                 var scriptError = await ValidateRunAsync(db, script!.Timeout, script.SuccessCodes, script.ManagedCredentialId);
                 if (scriptError is not null) return (null, scriptError);

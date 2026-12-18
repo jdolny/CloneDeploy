@@ -63,7 +63,7 @@
         </TemplateColumn>
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
             <CellTemplate>
-                <DeployActionButton CanDeploy="canDeploy" ActionGuid="context.Item.Guid" Compact="true" Disabled="_busy" Archived="@(context.Item.ActionReference?.ArchivedAtUtc is not null)" IsCondition="context.Item.IsCondition" />
+                <DeployActionButton CanDeploy="canDeploy" ActionGuid="context.Item.Guid" Compact="true" Disabled="_busy" Archived="@(context.Item.ActionReference?.ArchivedAtUtc is not null)" IsCondition="@(context.Item.IsCondition || context.Item.IsMonitoring)" />
                 @if (canEdit && context.Item.ActionReference?.ArchivedAtUtc is null)
                 {
                     <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ManagePoliciesPage.Archive0, (context.Item.Name)))"><MudIconButton Icon="@Icons.Material.Filled.Archive" Color="Color.Primary" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Policy.Archive), [context.Item]))" Disabled="_busy" aria-label="@Loc[LocKeys.Ui.CommandPage.ArchiveAction]" /></MudTooltip>

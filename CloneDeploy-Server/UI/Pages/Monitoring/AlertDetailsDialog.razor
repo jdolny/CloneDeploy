@@ -11,6 +11,11 @@
                 @if (_alert.ClosedUtc == null && _canEdit)
                 {
                     <MudStack Row="true" Wrap="Wrap.Wrap">
+                        @if (_alert.FileHash != null && _alert.BaselineAcceptedUtc == null)
+                        {
+                            <MudButton Disabled="_busy" Color="Color.Primary" Variant="Variant.Outlined"
+                                OnClick="@(() => ChangeAsync(AlertEventKind.BaselineAccepted))">@Loc["Monitoring.AcceptBaseline"]</MudButton>
+                        }
                         <MudButton Disabled="@(_busy || _alert.AcknowledgedBy != null)" Color="Color.Primary" Variant="Variant.Filled"
                             OnClick="@(() => ChangeAsync(AlertEventKind.Acknowledged))">@Loc["Monitoring.Acknowledge"]</MudButton>
                         <MudButton Disabled="_busy" Color="Color.Primary" Variant="Variant.Outlined"
@@ -73,7 +78,7 @@
         _busy = true;
         try
         {
-            var result = await Monitoring.UpdateAlertAsync(Id, kind, _note);
+            var result = await Monitoring.UpdateAlertAsync(Id, kind, kind == AlertEventKind.BaselineAccepted ? _alert?.FileHash : _note);
             if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
             else if (kind == AlertEventKind.Note) _note = null;
             await LoadAsync();
