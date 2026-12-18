@@ -6194,4 +6194,161 @@ Please describe your issue:
   <data name="Monitoring.SnmpLocation" xml:space="preserve"><value>Location</value></data>
   <data name="Monitoring.SnmpCollected" xml:space="preserve"><value>Last collected</value></data>
   <data name="Monitoring.SnmpNone" xml:space="preserve"><value>None</value></data>
+  <data name="Monitoring.Interfaces" xml:space="preserve"><value>Interfaces</value></data>
+  <data name="Monitoring.PortMap" xml:space="preserve"><value>Switch ports</value></data>
+  <data name="Monitoring.InterfaceIndex" xml:space="preserve"><value>Index</value></data>
+  <data name="Monitoring.InterfaceName" xml:space="preserve"><value>Interface</value></data>
+  <data name="Monitoring.InterfaceAlias" xml:space="preserve"><value>Alias</value></data>
+  <data name="Monitoring.InterfaceDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="Monitoring.AdminStatus" xml:space="preserve"><value>Administrative status</value></data>
+  <data name="Monitoring.OperStatus" xml:space="preserve"><value>Operational status</value></data>
+  <data name="Monitoring.LinkSpeed" xml:space="preserve"><value>Link speed</value></data>
+  <data name="Monitoring.InterfaceType" xml:space="preserve"><value>Interface type</value></data>
+  <data name="Monitoring.LinkUp" xml:space="preserve"><value>Up</value></data>
+  <data name="Monitoring.LinkDown" xml:space="preserve"><value>Down</value></data>
+  <data name="Monitoring.LinkUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Monitoring.LinkMissing" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Monitoring.LinkDormant" xml:space="preserve"><value>Dormant</value></data>
+  <data name="Monitoring.LinkTesting" xml:space="preserve"><value>Testing</value></data>
+  <data name="Monitoring.LinkNotPresent" xml:space="preserve"><value>Not present</value></data>
+  <data name="Monitoring.LinkLowerLayerDown" xml:space="preserve"><value>Lower layer down</value></data>
+  <data name="Monitoring.LinkDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Monitoring.PreviousSnapshot" xml:space="preserve"><value>Last known status</value></data>
+  <data name="Monitoring.PartialSnapshot" xml:space="preserve"><value>Partial results</value></data>
+  <data name="Monitoring.NoInterfaces" xml:space="preserve"><value>No interface data</value></data>
+  <data name="Monitoring.PhysicalPorts" xml:space="preserve"><value>Physical ports</value></data>
+  <data name="Monitoring.Speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="Monitoring.InterfaceSearch" xml:space="preserve"><value>Search interfaces</value></data>
+  <data name="Monitoring.InterfaceDetails" xml:space="preserve"><value>Interface details</value></data>
+  <data name="Monitoring.OtherSpeed" xml:space="preserve"><value>Other</value></data>
+  <data name="Monitoring.PortGroup" xml:space="preserve"><value>Ports</value></data>
+  <data name="Monitoring.ClosePort" xml:space="preserve"><value>Close interface details</value></data>
+  <data name="Monitoring.PortMonitoring" xml:space="preserve"><value>Port monitoring</value></data>
+  <data name="Monitoring.ApplyPorts" xml:space="preserve"><value>Apply to selected ports</value></data>
+  <data name="Monitoring.Bandwidth" xml:space="preserve"><value>Bandwidth</value></data>
+  <data name="Monitoring.TrackBandwidth" xml:space="preserve"><value>Monitor bandwidth</value></data>
+  <data name="Monitoring.TrafficHistory" xml:space="preserve"><value>Record bandwidth history</value></data>
+  <data name="Monitoring.HighTraffic" xml:space="preserve"><value>Alert on high utilization</value></data>
+  <data name="Monitoring.Inbound" xml:space="preserve"><value>Inbound</value></data>
+  <data name="Monitoring.Outbound" xml:space="preserve"><value>Outbound</value></data>
+  <data name="Monitoring.InCapacity" xml:space="preserve"><value>Inbound capacity (Mbps)</value></data>
+  <data name="Monitoring.OutCapacity" xml:space="preserve"><value>Outbound capacity (Mbps)</value></data>
+  <data name="Monitoring.AlertDown" xml:space="preserve"><value>Alert when link is down</value></data>
+  <data name="Monitoring.AlertSpeed" xml:space="preserve"><value>Alert on speed change</value></data>
+  <data name="Monitoring.AlertErrors" xml:space="preserve"><value>Alert on errors or discards</value></data>
+  <data name="Monitoring.ExpectedSpeed" xml:space="preserve"><value>Expected speed (Mbps)</value></data>
+  <data name="Monitoring.ErrorLimit" xml:space="preserve"><value>Errors and discards per sample</value></data>
+  <data name="Monitoring.InvalidPort" xml:space="preserve"><value>Check port selection, polling interval, capacities and thresholds. Speed alerts need a known or specified speed.</value></data>
+  <data name="Monitoring.PortsSaved" xml:space="preserve"><value>Port settings saved.</value></data>
+  <data name="Monitoring.Peak" xml:space="preserve"><value>Peak</value></data>
+  <data name="Monitoring.PortSelected" xml:space="preserve"><value>Selected ports</value></data>
+  <data name="Monitoring.TargetName" xml:space="preserve"><value>Network target</value></data>
+  <data name="Monitoring.PortLoad" xml:space="preserve"><value>Utilization</value></data>
+  <data name="Monitoring.NoRate" xml:space="preserve"><value>No rate</value></data>
+  <data name="Monitoring.SnmpTemplate" xml:space="preserve"><value>SNMP template</value></data>
+  <data name="Monitoring.TemplateName" xml:space="preserve"><value>Template name</value></data>
+  <data name="Monitoring.NewTemplate" xml:space="preserve"><value>New template</value></data>
+  <data name="Monitoring.CopyTemplate" xml:space="preserve"><value>Copy template</value></data>
+  <data name="Monitoring.SaveTemplate" xml:space="preserve"><value>Save template</value></data>
+  <data name="Monitoring.InvalidTemplate" xml:space="preserve"><value>Select a valid SNMP template or check its OIDs and multipliers.</value></data>
+  <data name="Monitoring.TemplateInUse" xml:space="preserve"><value>This template is assigned to a network target.</value></data>
+  <data name="Monitoring.HostResources" xml:space="preserve"><value>Host resources</value></data>
+  <data name="Monitoring.Sensors" xml:space="preserve"><value>Temperature sensors</value></data>
+  <data name="Monitoring.Vlans" xml:space="preserve"><value>Port VLANs</value></data>
+  <data name="Monitoring.Power" xml:space="preserve"><value>PoE totals</value></data>
+  <data name="Monitoring.CpuOid" xml:space="preserve"><value>CPU % OID</value></data>
+  <data name="Monitoring.MemoryOid" xml:space="preserve"><value>Memory % or used OID</value></data>
+  <data name="Monitoring.FreeOid" xml:space="preserve"><value>Free memory OID</value></data>
+  <data name="Monitoring.TemperatureOid" xml:space="preserve"><value>Temperature OID</value></data>
+  <data name="Monitoring.TemperatureFactor" xml:space="preserve"><value>Temperature multiplier</value></data>
+  <data name="Monitoring.PortPowerColumn" xml:space="preserve"><value>PoE power column OID (ifIndex)</value></data>
+  <data name="Monitoring.PowerFactor" xml:space="preserve"><value>Power multiplier</value></data>
+  <data name="Monitoring.Pvid" xml:space="preserve"><value>PVID</value></data>
+  <data name="Monitoring.PoeWatts" xml:space="preserve"><value>PoE (W)</value></data>
+  <data name="Monitoring.HwCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Monitoring.HwMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Monitoring.HwTemperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="Monitoring.HwPower" xml:space="preserve"><value>PoE usage</value></data>
+  <data name="Monitoring.HwBudget" xml:space="preserve"><value>PoE budget</value></data>
+  <data name="Monitoring.SnmpValue" xml:space="preserve"><value>SNMP value</value></data>
+  <data name="Monitoring.InvalidMetric" xml:space="preserve"><value>Check the numeric OIDs, unit, multiplier and threshold.</value></data>
+  <data name="Monitoring.MetricPreset" xml:space="preserve"><value>Reading preset</value></data>
+  <data name="Monitoring.MetricCustom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Monitoring.MetricUpsCharge" xml:space="preserve"><value>UPS · battery charge</value></data>
+  <data name="Monitoring.MetricUpsMinutes" xml:space="preserve"><value>UPS · runtime remaining</value></data>
+  <data name="Monitoring.MetricUpsSource" xml:space="preserve"><value>UPS · output source</value></data>
+  <data name="Monitoring.MetricPrinterSupply" xml:space="preserve"><value>Printer · supply level</value></data>
+  <data name="Monitoring.MetricPrinterCount" xml:space="preserve"><value>Printer · lifetime count</value></data>
+  <data name="Monitoring.MetricUnifiClients" xml:space="preserve"><value>UniFi AP · connected clients</value></data>
+  <data name="Monitoring.MetricFortiSessions" xml:space="preserve"><value>FortiGate · active sessions</value></data>
+  <data name="Monitoring.MetricOid" xml:space="preserve"><value>Value OID</value></data>
+  <data name="Monitoring.CapacityOid" xml:space="preserve"><value>Capacity OID</value></data>
+  <data name="Monitoring.MetricUnit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Monitoring.MetricFactor" xml:space="preserve"><value>Multiplier</value></data>
+  <data name="Monitoring.MetricRule" xml:space="preserve"><value>Alert when</value></data>
+  <data name="Monitoring.MetricThreshold" xml:space="preserve"><value>Threshold</value></data>
+  <data name="Monitoring.MetricObserve" xml:space="preserve"><value>No threshold</value></data>
+  <data name="Monitoring.MetricAbove" xml:space="preserve"><value>Above</value></data>
+  <data name="Monitoring.MetricBelow" xml:space="preserve"><value>Below</value></data>
+  <data name="Monitoring.MetricEqual" xml:space="preserve"><value>Equal to</value></data>
+  <data name="Monitoring.MetricNotEqual" xml:space="preserve"><value>Not equal to</value></data>
+  <data name="Monitoring.RecordMetric" xml:space="preserve"><value>Record value history</value></data>
+  <data name="Monitoring.MetricNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Monitoring.MetricTriggered" xml:space="preserve"><value>Threshold met</value></data>
+  <data name="Monitoring.MetricMissing" xml:space="preserve"><value>Reading unavailable</value></data>
+  <data name="Monitoring.NetworkMap" xml:space="preserve"><value>Network Map</value></data>
+  <data name="Monitoring.MapIssues" xml:space="preserve"><value>Issues only</value></data>
+  <data name="Monitoring.MapDevices" xml:space="preserve"><value>Managed devices</value></data>
+  <data name="Monitoring.MapStandalone" xml:space="preserve"><value>Unlinked targets</value></data>
+  <data name="Monitoring.MapZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Monitoring.MapZoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="Monitoring.MapReset" xml:space="preserve"><value>Reset zoom</value></data>
+  <data name="Monitoring.MapClose" xml:space="preserve"><value>Close selection</value></data>
+  <data name="Monitoring.TargetProbeUnavailable" xml:space="preserve"><value>The selected monitoring probe is unavailable. Choose another monitoring source.</value></data>
+  <data name="Monitoring.TargetProfileRequired" xml:space="preserve"><value>Select at least one network monitoring profile or turn off Enabled.</value></data>
+  <data name="Monitoring.TargetProfileUnavailable" xml:space="preserve"><value>A selected network monitoring profile is unavailable. Remove it and select another profile.</value></data>
+  <data name="Monitoring.NetworkProfiles" xml:space="preserve"><value>Network monitoring profiles</value></data>
+  <data name="Monitoring.CiscoDiscovery" xml:space="preserve"><value>Cisco switch discovery</value></data>
+  <data name="Monitoring.StackMember" xml:space="preserve"><value>Member {0}</value></data>
+  <data name="Monitoring.PortVlan" xml:space="preserve"><value>VLAN</value></data>
+  <data name="Monitoring.AccessVlan" xml:space="preserve"><value>Access</value></data>
+  <data name="Monitoring.NativeVlan" xml:space="preserve"><value>Trunk · native</value></data>
+  <data name="Monitoring.Trunk" xml:space="preserve"><value>Trunk</value></data>
+  <data name="Monitoring.DiscoverSnmp" xml:space="preserve"><value>Discover SNMP</value></data>
+  <data name="Monitoring.TestOid" xml:space="preserve"><value>Test OID</value></data>
+  <data name="Monitoring.ReadOid" xml:space="preserve"><value>Read value</value></data>
+  <data name="Monitoring.CloseDiscovery" xml:space="preserve"><value>Close SNMP results</value></data>
+  <data name="Monitoring.DiscoveryBusy" xml:space="preserve"><value>SNMP discovery is busy. Try again shortly.</value></data>
+  <data name="Monitoring.DiscoveryProbe" xml:space="preserve"><value>The selected probe did not respond. Check its connection and try again.</value></data>
+  <data name="Monitoring.DiscoveryResult" xml:space="preserve"><value>Calculated value</value></data>
+  <data name="Monitoring.DiscoveryVlanPorts" xml:space="preserve"><value>Ports with VLANs</value></data>
+  <data name="Monitoring.DiscoveryPoePorts" xml:space="preserve"><value>Ports with power readings</value></data>
+  <data name="Monitoring.DiscoveryStack" xml:space="preserve"><value>Stack members</value></data>
+  <data name="Monitoring.DiscoveryResults" xml:space="preserve"><value>SNMP discovery results</value></data>
+  <data name="Monitoring.DiscoveryMetric" xml:space="preserve"><value>Reading</value></data>
+  <data name="Monitoring.DiscoveryValue" xml:space="preserve"><value>Value</value></data>
+  <data name="Monitoring.DiscoverySource" xml:space="preserve"><value>MIB, OID or calculation</value></data>
+  <data name="Monitoring.DiscoveryEmpty" xml:space="preserve"><value>No reading</value></data>
+  <data name="Monitoring.CpuIdle" xml:space="preserve"><value>CPU idle %</value></data>
+  <data name="Monitoring.MemoryFormula" xml:space="preserve"><value>Memory calculation</value></data>
+  <data name="Monitoring.MemoryPercent" xml:space="preserve"><value>Used percentage</value></data>
+  <data name="Monitoring.MemoryUsedFree" xml:space="preserve"><value>Used and free</value></data>
+  <data name="Monitoring.MemoryUsedTotal" xml:space="preserve"><value>Used and total</value></data>
+  <data name="Monitoring.MemoryFreeTotal" xml:space="preserve"><value>Free and total</value></data>
+  <data name="Monitoring.TotalOid" xml:space="preserve"><value>Total memory OID</value></data>
+  <data name="Monitoring.UsedOid" xml:space="preserve"><value>Used memory OID</value></data>
+  <data name="Monitoring.PercentOid" xml:space="preserve"><value>Memory % OID</value></data>
+  <data name="Monitoring.VlanColumn" xml:space="preserve"><value>VLAN column OID</value></data>
+  <data name="Monitoring.BridgeIndexed" xml:space="preserve"><value>Indexed by bridge port</value></data>
+  <data name="Monitoring.SnmpBrowser" xml:space="preserve"><value>SNMP browser</value></data>
+  <data name="Monitoring.SnmpBranch" xml:space="preserve"><value>MIB branch</value></data>
+  <data name="Monitoring.CustomColumn" xml:space="preserve"><value>Custom numeric column</value></data>
+  <data name="Monitoring.BranchOid" xml:space="preserve"><value>Branch OID</value></data>
+  <data name="Monitoring.ReadBranch" xml:space="preserve"><value>Read branch</value></data>
+  <data name="Monitoring.OidSearch" xml:space="preserve"><value>Search OIDs, names and values</value></data>
+  <data name="Monitoring.MoreOids" xml:space="preserve"><value>Load more</value></data>
+  <data name="Monitoring.MapReading" xml:space="preserve"><value>Map reading</value></data>
+  <data name="Monitoring.InvalidBranch" xml:space="preserve"><value>Select a MIB branch or enter a numeric column OID.</value></data>
+  <data name="Monitoring.BrowserUnavailable" xml:space="preserve"><value>The selected probe did not return an SNMP browser page.</value></data>
+  <data name="Monitoring.TemplateSaved" xml:space="preserve"><value>Saved template {0}.</value></data>
 </root>

@@ -71,9 +71,9 @@ internal sealed class NetworkWorker(IServiceScopeFactory scopes, TimeProvider cl
 }
 
 internal sealed record NetworkJob(int TargetId, int MonitorId, Guid Lease, int? ProbeId, Guid DeviceGuid,
-    string Host, MonitorDefinition? Definition);
+    string Host, MonitorDefinition? Definition, int? WatchId = null);
 
-internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServerInstance instance,
+internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, AgentServerInstance instance,
     TimeProvider clock, INetworkSource source, ISecretProtector? protector = null)
 {
     // Claim work in a short transaction. Never hold a database connection across a network check.
@@ -144,6 +144,7 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
                 state.Lease = Guid.Empty;
                 state.Healthy = null;
                 state.Detail = null;
+                state.HardwareJson = null;
                 state.SnmpSystemJson = null;
                 state.SnmpCollectedUtc = null;
                 state.CheckedUtc = state.SinceUtc = null;
@@ -186,12 +187,16 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
             jobs.Add(new(state.TargetId, state.MonitorId, state.Lease, item.ProbeId,
                 item.ProbeId is int id ? ready[id] : Guid.Empty, item.Address, item.Monitor));
         }
+        if (jobs.Count < capacity)
+            await ClaimPortsAsync(db, jobs, capacity, ready, blocked, initial, waiting, now, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return jobs;
     }
 
-    private async Task<SnmpAccess?> ResolveSnmpAsync(NetworkJob job, NetworkSettings settings, CancellationToken ct)
+    private sealed record Binding(SnmpAccess? Access, int? TemplateId, SnmpHardwarePlan? Plan);
+
+    private async Task<Binding?> ResolveSnmpAsync(NetworkJob job, NetworkSettings settings, CancellationToken ct)
     {
         if (protector == null) return null;
         await using var db = await factory.CreateContextAsync();
@@ -202,25 +207,31 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
             where n.Enabled && n.Id == job.TargetId && n.ProbeId == job.ProbeId && n.Address == job.Host &&
                 s.Lease == job.Lease && s.MonitorId == job.MonitorId && s.TargetRevision == n.CheckRevision &&
                 c.Kind != CredentialKind.Password && n.Profiles.Any(p => p.Network && p.Enabled &&
-                    p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == s.MonitorRevision && m.Type == MonitorType.SnmpSystem))
-            select new { n.SnmpPort, Credential = c }).SingleOrDefaultAsync(ct);
+                    p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == s.MonitorRevision && m.Type == job.Definition!.Type))
+            select new { n.SnmpPort, n.SnmpTemplateId, Plan = n.SnmpTemplate!.PlanJson, Credential = c }).SingleOrDefaultAsync(ct);
         if (row == null) return null;
         settings.Port = row.SnmpPort;
-        return ManagedCredentialAdministration.ReadSnmp(row.Credential, protector);
+        return new(ManagedCredentialAdministration.ReadSnmp(row.Credential, protector), row.SnmpTemplateId,
+            row.Plan == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(row.Plan));
     }
 
     internal async Task ExecuteAsync(NetworkJob job, CancellationToken ct)
     {
+        if (job.WatchId.HasValue) { await ExecutePortAsync(job, ct); return; }
         var settings = (NetworkSettings?)job.Definition?.ReadSettings();
-        var snmp = job.Definition?.Type == MonitorType.SnmpSystem;
-        var access = snmp ? await ResolveSnmpAsync(job, settings!, ct) : null;
+        var system = job.Definition?.Type == MonitorType.SnmpSystem;
+        var numeric = job.Definition?.Type == MonitorType.SnmpValue;
+        var snmp = system || numeric;
+        var binding = snmp ? await ResolveSnmpAsync(job, settings!, ct) : null;
         var start = clock.GetUtcNow();
         var request = new NetworkRequest(Guid.NewGuid(), job.DeviceGuid, start.AddSeconds((settings?.TimeoutSeconds ?? 2) + 4),
-            job.Host, job.Definition?.Type ?? default, settings, access);
-        var reply = snmp && access?.Valid() != true ? new NetworkReply(request.Id, NetworkOutcome.SnmpNotConfigured, 0)
+            job.Host, job.Definition?.Type ?? default, settings, binding?.Access, DiscoverInterfaces: system, Hardware: system ? binding?.Plan : null);
+        var reply = snmp && binding?.Access?.Valid() != true ? new NetworkReply(request.Id, NetworkOutcome.SnmpNotConfigured, 0)
             : await source.RunAsync(job.ProbeId, request, ct);
-        if (snmp && reply?.Outcome == NetworkOutcome.Available && reply.SystemInfo?.Valid() != true)
+        if (system && reply?.Outcome == NetworkOutcome.Available && reply.SystemInfo?.Valid() != true)
             reply = new NetworkReply(request.Id, NetworkOutcome.SnmpInvalid, 0);
+        var payload = system && reply?.Outcome == NetworkOutcome.Available &&
+            SnmpInterfaces.Unpack(reply.InterfacePayload) is { Rows.Length: > 0 } ? reply.InterfacePayload : null;
         var now = clock.GetUtcNow().UtcDateTime;
         await using var db = await factory.CreateContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -266,24 +277,57 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
             var target = await db.Set<NetworkTarget>().SingleOrDefaultAsync(n => n.Id == job.TargetId &&
                 n.Enabled && n.CheckRevision == state.TargetRevision && n.ProbeId == job.ProbeId && n.Profiles.Any(p =>
                     p.Enabled && p.Network && p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == state.MonitorRevision)), ct);
-            if (target == null) return;
+            if (target == null || binding != null && target.SnmpTemplateId != binding.TemplateId) return;
             var monitor = job.Definition!;
             state.NextUtc = start.UtcDateTime.AddSeconds(monitor.SampleSeconds);
             state.Lease = Guid.Empty;
             bool? success = reply == null || reply.Outcome is NetworkOutcome.Unavailable or NetworkOutcome.Blocked or NetworkOutcome.SnmpNotConfigured
                 ? null : reply.Outcome == NetworkOutcome.Available;
+            var metric = numeric ? settings!.Metric : null;
+            var reading = success == true ? metric?.ConvertReading(reply!.RawValue, reply.Capacity) : null;
+            // A missing OID has no threshold state. A separate availability check handles device outages.
+            if (numeric) success = reading.HasValue ? !metric!.Triggered(reading.Value) : null;
             if (state.Healthy != success || state.CheckedUtc == null || state.CheckedUtc < now.AddSeconds(-2 * monitor.SampleSeconds))
                 state.SinceUtc = now;
-            if (snmp && success == true)
+            if (system && success == true)
             {
                 state.SnmpSystemJson = System.Text.Json.JsonSerializer.Serialize(reply!.SystemInfo);
+                state.HardwareJson = binding?.Plan != null && reply.Hardware?.ForPlan(binding.Plan) is { } hardware
+                    ? System.Text.Json.JsonSerializer.Serialize(hardware) : null;
                 state.SnmpCollectedUtc = now;
+                if (payload != null)
+                {
+                    var interfaces = db.Set<NetworkInterfaceSnapshot>();
+                    var snapshot = await interfaces.FindAsync([target.Id, monitor.Id], ct);
+                    if (snapshot == null)
+                    {
+                        snapshot = new() { TargetId = target.Id, MonitorId = monitor.Id };
+                        interfaces.Add(snapshot);
+                    }
+                    snapshot.TargetRevision = target.CheckRevision;
+                    snapshot.MonitorRevision = monitor.Revision;
+                    snapshot.CollectedUtc = now;
+                    snapshot.Payload = payload;
+                }
             }
             state.Healthy = success;
             state.CheckedUtc = now;
-            state.Milliseconds = success == true ? reply!.Milliseconds : null;
+            state.Milliseconds = success == true || reading != null ? reply!.Milliseconds : null;
             state.Detail = (reply?.Outcome ?? NetworkOutcome.Unavailable).ToString() +
                 (reply?.Value is int value ? $" ({value})" : "");
+            string? metricDetail = null;
+            if (reading != null)
+            {
+                var status = success == true ? "MetricNormal" : "MetricTriggered";
+                var formatted = $"{reading.Value:G10} {metric!.Unit.Trim()}".TrimEnd();
+                state.Detail = $"{status} ({formatted})";
+                metricDetail = success == true ? formatted :
+                    $"{formatted} · {metric.Comparison} {metric.Threshold:G10} {metric.Unit}".TrimEnd();
+            }
+            else if (numeric && reply?.Outcome == NetworkOutcome.Available) state.Detail = "MetricMissing";
+            if (settings!.TrackLatency && (numeric ? reading != null : success == true))
+                db.Add(new NetworkSample { TargetId = target.Id, MonitorId = monitor.Id, TargetRevision = target.CheckRevision,
+                    MonitorRevision = monitor.Revision, AtUtc = now, Milliseconds = reply!.Milliseconds, Reading = reading });
             if (success != null && state.SinceUtc <= now.AddSeconds(-(success.Value ? settings!.RecoverySeconds : settings!.DurationSeconds)))
             {
                 // On the first failure, check upstream availability before opening a downstream incident.
@@ -304,11 +348,8 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
                 if ((success.Value ? open : !open) &&
                     !(await NetworkDependencies.ReadAsync(db, now, ct)).Blocked.Contains(-target.Id))
                     await AlertLifecycle.ApplyAsync(db, -target.Id, target.Name, monitor.Id, monitor.Name, monitor.Revision,
-                        now, success.Value ? null : settings.Severity, null, ct, state.Detail);
+                        now, success.Value ? null : settings.Severity, null, ct, metricDetail ?? state.Detail);
             }
-            if (settings!.TrackLatency && success == true)
-                db.Add(new NetworkSample { TargetId = target.Id, MonitorId = monitor.Id, TargetRevision = target.CheckRevision,
-                    MonitorRevision = monitor.Revision, AtUtc = now, Milliseconds = reply!.Milliseconds });
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

@@ -25,8 +25,18 @@ internal static class NetworkAssignments
         select new AlertLifecycle.Target { ProfileId = p.Id, DeviceId = n.Probe!.DeviceId,
             DeviceName = n.Probe.Device.Name, MonitorId = 0, Revision = n.Probe.Revision };
 
+    // A negative monitor id identifies an independent per-port alert rule.
+    internal static IQueryable<AlertLifecycle.Target> Ports(CloneDeployDbContext db) =>
+        from r in db.Set<PortAlertRule>()
+        let w = r.Watch
+        let n = w.Target
+        where w.Enabled && n.Enabled && n.SnmpCredentialId != null && w.Address == n.Address && w.SnmpPort == n.SnmpPort
+        from p in n.Profiles where p.Enabled && p.Network && p.Monitors.Any(m => m.Type == MonitorType.SnmpSystem)
+        select new AlertLifecycle.Target { ProfileId = p.Id, DeviceId = -n.Id, DeviceName = n.Name,
+            MonitorId = -r.Id, Revision = w.Revision };
+
     internal static IQueryable<AlertLifecycle.Target> All(CloneDeployDbContext db) =>
-        AlertLifecycle.Targets(db).Concat(Targets(db)).Concat(Probes(db));
+        AlertLifecycle.Targets(db).Concat(Targets(db)).Concat(Probes(db)).Concat(Ports(db));
 
     internal static IQueryable<int> Unavailable(CloneDeployDbContext db, DateTime now)
     {

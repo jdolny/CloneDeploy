@@ -1,0 +1,96 @@
+@if (Single is { } watch && (watch.Options.Bandwidth || watch.ObservedUtc != null))
+{
+    <TrafficChart Watch="watch" />
+}
+@if (CanEdit)
+{
+    <MudDivider Class="my-4" />
+    <div class="d-flex gap-3 align-center flex-wrap mb-2">
+        <MudText Typo="Typo.subtitle1">@Loc["Monitoring.PortMonitoring"] (@Rows.Count)</MudText>
+        <MudSpacer />
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Save" Disabled="_busy">
+            @(Rows.Count > 1 ? Loc["Monitoring.ApplyPorts"] : Loc[LocKeys.Common.Save])
+        </MudButton>
+    </div>
+    @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+    <MudForm @ref="_form" Disabled="_busy">
+        <MudGrid Spacing="3">
+            <MudItem xs="12" sm="6" md="4">
+                <MudSwitch T="bool" Value="_edit.Bandwidth" ValueChanged="Bandwidth" Color="Color.Primary" Label="@Loc["Monitoring.TrackBandwidth"]" />
+            </MudItem>
+            @if (_edit.Bandwidth)
+            {
+                <MudItem xs="12" sm="6" md="4"><MudSwitch @bind-Value="_edit.History" Color="Color.Primary" Label="@Loc["Monitoring.TrafficHistory"]" /></MudItem>
+                <MudItem xs="12" sm="6" md="4"><MudSwitch @bind-Value="_edit.Utilization" Color="Color.Primary" Label="@Loc["Monitoring.HighTraffic"]" /></MudItem>
+                <MudItem xs="12" sm="6"><MudNumericField T="double?" @bind-Value="_edit.InMbps" Min="0.001" Max="100000000" Clearable="true" Label="@Loc["Monitoring.InCapacity"]" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" sm="6"><MudNumericField T="double?" @bind-Value="_edit.OutMbps" Min="0.001" Max="100000000" Clearable="true" Label="@Loc["Monitoring.OutCapacity"]" Variant="Variant.Outlined" /></MudItem>
+                @if (_edit.Utilization)
+                {
+                    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="_edit.WarningPercent" Min="1" Max="99" Label="@Loc["Monitoring.Warning"]" Variant="Variant.Outlined" /></MudItem>
+                    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="_edit.CriticalPercent" Min="2" Max="100" Label="@Loc["Monitoring.Critical"]" Variant="Variant.Outlined" /></MudItem>
+                }
+            }
+            <MudItem xs="12" sm="6" md="4"><MudSwitch @bind-Value="_edit.Down" Color="Color.Primary" Label="@Loc["Monitoring.AlertDown"]" /></MudItem>
+            <MudItem xs="12" sm="6" md="4"><MudSwitch @bind-Value="_edit.Speed" Color="Color.Primary" Label="@Loc["Monitoring.AlertSpeed"]" /></MudItem>
+            <MudItem xs="12" sm="6" md="4"><MudSwitch @bind-Value="_edit.Errors" Color="Color.Primary" Label="@Loc["Monitoring.AlertErrors"]" /></MudItem>
+            @if (_edit.Speed)
+            {
+                <MudItem xs="12" sm="6"><MudNumericField T="double?" @bind-Value="SpeedMbps" Min="0.001" Max="4294967295" Clearable="true" Label="@Loc["Monitoring.ExpectedSpeed"]" Variant="Variant.Outlined" /></MudItem>
+            }
+            @if (_edit.Errors)
+            {
+                <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="_edit.ErrorCount" Min="1" Label="@Loc["Monitoring.ErrorLimit"]" Variant="Variant.Outlined" /></MudItem>
+            }
+            @if (_edit.Enabled)
+            {
+                <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="_edit.IntervalSeconds" Min="30" Max="3600" Label="@Loc["Monitoring.Sample"]" Variant="Variant.Outlined" /></MudItem>
+                @if (_edit.Down || _edit.Utilization || _edit.Speed || _edit.Errors)
+                {
+                    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="_edit.DurationSeconds" Min="0" Max="86400" Label="@Loc["Monitoring.Duration"]" Variant="Variant.Outlined" /></MudItem>
+                }
+            }
+        </MudGrid>
+    </MudForm>
+}
+@code {
+    [Parameter, EditorRequired] public NetworkEdit Target { get; set; } = null!;
+    [Parameter, EditorRequired] public List<SnmpInterface> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public Dictionary<int, PortView> Watches { get; set; } = [];
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    private PortView? Single => Rows.Count == 1 ? Watches.GetValueOrDefault(Rows[0].Index) : null;
+    private PortOptions _edit = new();
+    private string? _error;
+    private bool _busy;
+    private MudForm _form = null!;
+    private double? SpeedMbps
+    {
+        get => _edit.ExpectedSpeed / 1e6;
+        set => _edit.ExpectedSpeed = value.HasValue ? (long)Math.Round(value.Value * 1e6) : null;
+    }
+
+    protected override void OnInitialized() => _edit = Single is { } watch ? watch.Options with { } : new PortOptions();
+    private void Bandwidth(bool enabled)
+    {
+        _edit.Bandwidth = enabled;
+        if (!enabled) _edit.History = _edit.Utilization = false;
+    }
+    private async Task Save()
+    {
+        if (_busy || !CanEdit || Rows.Count == 0) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _busy = true;
+        _error = null;
+        var selected = Rows.Select(row => new PortSelection(row.Index, PortSelection.Identity(row), row.Type,
+            Watches.GetValueOrDefault(row.Index)?.Port.Revision ?? Guid.Empty)).ToList();
+        var result = await Monitoring.SavePortsAsync(Target.Id, Target.Revision, selected, _edit);
+        if (result.Success)
+        {
+            Snackbar.Add(Loc["Monitoring.PortsSaved"], Severity.Success);
+            await Changed.InvokeAsync();
+        }
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+        _busy = false;
+    }
+}

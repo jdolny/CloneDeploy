@@ -1,0 +1,189 @@
+@page "/monitoring/map"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+@implements IDisposable
+
+<AppPageTitle Text="@Loc["Monitoring.NetworkMap"]" />
+<MudPaper Class="device-list-filters device-search-panel" Elevation="0">
+    <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" @bind-Value:after="Filter" DebounceInterval="250" Clearable="true"
+        Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+        Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+    <MudSwitch T="bool" @bind-Value="_issues" @bind-Value:after="Filter" Color="Color.Primary" Label="@Loc["Monitoring.MapIssues"]" />
+    @if (_map?.CanViewDevices == true)
+    {
+        <MudSwitch T="bool" @bind-Value="_devices" @bind-Value:after="Load" Disabled="_busy" Color="Color.Primary" Label="@Loc["Monitoring.MapDevices"]" />
+    }
+</MudPaper>
+<MudPaper Outlined="true" Elevation="0" Class="mb-8">
+    <div class="d-flex align-center flex-wrap gap-2 px-4 py-2">
+        <MudIcon Icon="@Icons.Material.Filled.AccountTree" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">@Loc["Monitoring.NetworkMap"]</MudText>
+        <MudSpacer />
+        @if (_map != null)
+        {
+            <MudText Typo="Typo.caption">@_map.AsOfUtc.ToString("T") UTC</MudText>
+        }
+        <MudButton Href="/monitoring/targets" StartIcon="@Icons.Material.Filled.List">@Loc["Monitoring.NetworkTargets"]</MudButton>
+        <MudButton OnClick="Load" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
+    </div>
+    <MudDivider />
+    @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+    @if (_busy && _map == null) { <MudProgressLinear Indeterminate="true" /> }
+    @if (_layout is { } layout)
+    {
+        <div class="d-flex align-center flex-wrap gap-3 px-4 py-2">
+            <div class="legend">
+                @foreach (var group in _nodes.Values.GroupBy(n => n.Status).OrderBy(g => g.Key))
+                {
+                    <span class="@Tone(group.Key)"><i></i>@Loc["Monitoring." + group.Key] <b>@group.Count()</b></span>
+                }
+            </div>
+            <MudSpacer />
+            @if (layout.Cards.Count > 0)
+            {
+                <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
+                    <MudButton Disabled="@(_zoom <= 40)" OnClick="@(() => _zoom -= 20)" aria-label="@Loc["Monitoring.MapZoomOut"]">−</MudButton>
+                    <MudButton OnClick="@(() => _zoom = 100)" aria-label="@Loc["Monitoring.MapReset"]">@(_zoom)%</MudButton>
+                    <MudButton Disabled="@(_zoom >= 160)" OnClick="@(() => _zoom += 20)" aria-label="@Loc["Monitoring.MapZoomIn"]">+</MudButton>
+                </MudButtonGroup>
+            }
+        </div>
+        @if (_nodes.TryGetValue(_selected, out var selected))
+        {
+            <div class="selection">
+                <div class="d-flex align-center gap-2">
+                    <MudLink Href="@Url(selected)" Typo="Typo.subtitle1">@selected.Name</MudLink>
+                    <MudText Typo="Typo.caption">@selected.Address</MudText>
+                    <MudSpacer />
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="@(() => _selected = 0)" aria-label="@Loc["Monitoring.MapClose"]" />
+                </div>
+                <div class="connections">
+                    @foreach (var line in layout.Lines.Where(l => l.Link.Child == _selected || l.Link.Parent == _selected))
+                    {
+                        var edge = line.Link;
+                        var up = edge.Child == _selected;
+                        var other = _nodes[up ? edge.Parent : edge.Child];
+                        <button type="button" class="@Tone(edge.Status)" @onclick="@(() => _selected = other.Id)">
+                            <i></i>@(up ? "←" : "→") @other.Name · @edge.Monitor · @Loc["Monitoring." + edge.Status]
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+        @if (layout.Cards.Count != 0)
+        {
+            <div class="viewport" tabindex="0" aria-label="@Loc["Monitoring.NetworkMap"]">
+                <div class="canvas" style="@($"width:{layout.Width}px;height:{layout.Height}px;zoom:{_zoom}%")">
+                    <svg width="@(layout.Width)" height="@(layout.Height)" aria-hidden="true">
+                        @foreach (var line in layout.Lines)
+                        {
+                            var edge = line.Link;
+                            <path class="@($"{Tone(edge.Status)} {(_selected == edge.Parent || _selected == edge.Child ? "active" : "")}")" d="@line.Path">
+                                <title>@_nodes[edge.Parent].Name → @_nodes[edge.Child].Name · @edge.Monitor · @Loc["Monitoring." + edge.Status]</title>
+                            </path>
+                        }
+                    </svg>
+                    @foreach (var card in layout.Cards)
+                    {
+                        <div @key="card.Node.Id" class="slot" style="@($"left:{card.X}px;top:{card.Y}px;width:{TopologyLayout.WidthPx}px;height:{TopologyLayout.HeightPx}px")">
+                            @Tile(card.Node)
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        @if (layout.Standalone.Count != 0)
+        {
+            <MudText Class="px-4 pt-3" Typo="Typo.subtitle2">@Loc["Monitoring.MapStandalone"] (@(layout.Standalone.Count))</MudText>
+            <div class="standalone">
+                @foreach (var node in layout.Standalone) { @Tile(node) }
+            </div>
+        }
+        @if (_nodes.Count == 0) { <MudText Class="pa-4">@Loc["Monitoring.Empty"]</MudText> }
+    }
+</MudPaper>
+
+@code {
+    private RenderFragment Tile(MapNode node) => @<div class="@($"tile {Tone(node.Status)} {(node.Id == _selected ? "selected" : "")}")">
+        <button type="button" title="@($"{node.Name} · {node.Address}")" aria-pressed="@(node.Id == _selected ? "true" : "false")"
+                @onclick="@(() => _selected = _selected == node.Id ? 0 : node.Id)">
+            <span class="kind"><MudIcon Icon="@Icon(node.Kind)" Size="Size.Small" />@Loc[node.Kind == null ? "Monitoring.Device" : "Monitoring.Kind" + node.Kind]</span>
+            <strong>@node.Name</strong>
+            <span class="address">@node.Address</span>
+            <span class="health"><i></i>@Loc["Monitoring." + node.Status]</span>
+        </button>
+        <a href="@Url(node)" aria-label="@node.Name" title="@node.Name"><MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" /></a>
+    </div>;
+
+    private static string Url(MapNode n) => n.Id < 0 ? $"/monitoring/targets/{-n.Id}" : $"/devices/manage/{n.Id}?tab=monitoring";
+    private static string Tone(string status) => status switch
+    {
+        "Healthy" or "HealthNoAlerts" => "good",
+        "Failed" or "HealthCritical" => "bad",
+        "Unreachable" or "HealthWarning" => "warning",
+        _ => "muted"
+    };
+    private static string Icon(NetworkDeviceType? kind) => kind switch
+    {
+        NetworkDeviceType.Switch => Icons.Material.Filled.SettingsEthernet,
+        NetworkDeviceType.Router => Icons.Material.Filled.Router,
+        NetworkDeviceType.Firewall => Icons.Material.Filled.Security,
+        NetworkDeviceType.AccessPoint => Icons.Material.Filled.Wifi,
+        NetworkDeviceType.Printer => Icons.Material.Filled.Print,
+        NetworkDeviceType.Ups => Icons.Material.Filled.BatteryChargingFull,
+        null => Icons.Material.Filled.Computer,
+        _ => Icons.Material.Filled.Dns
+    };
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(30));
+    private NetworkMap? _map;
+    private TopologyLayout? _layout;
+    private Dictionary<int, MapNode> _nodes = [];
+    private int _zoom = 100, _selected;
+    private string? _search, _error;
+    private bool _issues, _devices, _disposed, _busy;
+
+    private void Filter()
+    {
+        if (_map == null) return;
+        _layout = TopologyLayout.Build(_map, n =>
+            (!_issues || n.Status is not ("Healthy" or "Disabled" or "HealthNoAlerts")) &&
+            (string.IsNullOrWhiteSpace(_search) || n.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                n.Address.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)));
+        _nodes = _layout.Cards.Select(c => c.Node).Concat(_layout.Standalone).ToDictionary(n => n.Id);
+        if (!_nodes.ContainsKey(_selected)) _selected = 0;
+    }
+
+    protected override Task OnInitializedAsync() => Load();
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = Refresh();
+    }
+
+    private async Task Refresh()
+    {
+        while (await _timer.WaitForNextTickAsync())
+        {
+            await Load();
+            if (!_disposed) StateHasChanged();
+        }
+    }
+
+    private async Task Load()
+    {
+        if (_busy || _disposed) return;
+        _busy = true;
+        var result = await Monitoring.NetworkMapAsync(_devices);
+        _busy = false;
+        if (_disposed) return;
+        _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
+        _map = result.HasData ? result.Data : null;
+        if (_map == null) { _nodes.Clear(); _layout = null; return; }
+        _devices &= _map.CanViewDevices;
+        Filter();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer.Dispose();
+    }
+}

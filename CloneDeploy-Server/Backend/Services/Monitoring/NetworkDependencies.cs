@@ -18,6 +18,8 @@ internal static class NetworkDependencies
     private static readonly MonitorType[] Availability =
         [MonitorType.Ping, MonitorType.TcpPort, MonitorType.Http, MonitorType.Internet, MonitorType.SnmpSystem];
 
+    internal static bool IsAvailability(MonitorType type) => Availability.Contains(type);
+
     internal static IQueryable<ParentCheck> Options(CloneDeployDbContext db, int subject) =>
         (from a in NetworkAssignments.Targets(db)
          join m in db.Set<MonitorDefinition>() on a.MonitorId equals m.Id
@@ -39,9 +41,10 @@ internal static class NetworkDependencies
     }
 
     // Negative subjects are network targets, positive subjects are managed devices.
-    internal static async Task<DependencyState> ReadAsync(CloneDeployDbContext db, DateTime now, CancellationToken ct)
+    internal static async Task<DependencyState> ReadAsync(CloneDeployDbContext db, DateTime now, CancellationToken ct,
+        List<NetworkDependency>? links = null)
     {
-        var links = await db.Set<NetworkDependency>().AsNoTracking().ToListAsync(ct);
+        links ??= await db.Set<NetworkDependency>().AsNoTracking().ToListAsync(ct);
         if (links.Count == 0) return new([], [], []);
         var unavailable = NetworkAssignments.Unavailable(db, now);
         var samples = await (from s in db.Set<NetworkCheckState>()

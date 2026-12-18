@@ -1,0 +1,95 @@
+@using System.Globalization
+<MudPaper Class="pa-4 mt-3" Outlined="true">
+    <div class="d-flex align-center flex-wrap gap-3">
+        <MudText Typo="Typo.subtitle1">@Loc["Monitoring.Bandwidth"]</MudText>
+        <MudSpacer />
+        <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+            @foreach (int h in new[] { 1, 6, 24, 168, 720 })
+            {
+                <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => Load(h))">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
+            }
+        </MudButtonGroup>
+    </div>
+    <div class="d-flex flex-wrap gap-4 my-3">
+        <MudText Color="Color.Info">● @Loc["Monitoring.Inbound"] · @Rate(Watch.InBps)</MudText>
+        <MudText Color="Color.Success">● @Loc["Monitoring.Outbound"] · @Rate(Watch.OutBps)</MudText>
+        @if (Watch.ObservedUtc.HasValue)
+        {
+            <MudText Typo="Typo.caption">@Watch.ObservedUtc?.ToString("g") UTC</MudText>
+        }
+    </div>
+    @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+    else if (_history == null) { <MudProgressLinear Indeterminate="true" /> }
+    else if (_history.Points.Count == 0) { <MudText Color="Color.Secondary">@Loc["Monitoring.NoSamples"]</MudText> }
+    else
+    {
+        <div class="d-flex gap-3">
+            <div class="d-flex flex-column justify-space-between" style="font-size:.78rem;white-space:nowrap">
+                <span>@Rate(_max)</span><span>@Rate(_max / 2)</span><span>0</span>
+            </div>
+            <svg width="100%" height="160" viewBox="0 0 720 160" preserveAspectRatio="none" role="img" aria-label="@Loc["Monitoring.Bandwidth"]">
+                <path d="M0 2H720 M0 80H720 M0 158H720" fill="none" stroke="var(--mud-palette-divider)" />
+                <path d="@_in" stroke="var(--mud-palette-info)" fill="none" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                <path d="@_out" stroke="var(--mud-palette-success)" fill="none" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                @foreach (var hit in _hits)
+                {
+                    <rect x="@hit.X" width="@hit.Width" height="160" fill="transparent"><title>@hit.Label</title></rect>
+                }
+            </svg>
+        </div>
+        <div class="d-flex justify-space-between mt-1" style="font-size:.78rem">
+            <span>@_history.Start.ToString("g")</span>
+            <span>@Loc["Monitoring.Peak"] · @Rate(_history.Points.Max(p => p.PeakIn)) / @Rate(_history.Points.Max(p => p.PeakOut))</span>
+            <span>@_history.End.ToString("g") UTC</span>
+        </div>
+    }
+</MudPaper>
+@code {
+    [Parameter, EditorRequired] public PortView Watch { get; set; } = null!;
+    private TrafficHistory? _history;
+    private PortView? _loaded;
+    private int _hours = 24;
+    private double _max;
+    private string? _error;
+    private string _in = "", _out = "";
+    private readonly List<(string X, string Width, string Label)> _hits = [];
+
+    internal static string Rate(double? value) => value switch
+    {
+        null => "—", >= 1e9 => $"{value / 1e9:0.##} Gbps", >= 1e6 => $"{value / 1e6:0.##} Mbps",
+        >= 1000 => $"{value / 1000:0.##} Kbps", _ => $"{value:0.#} bps"
+    };
+    protected override Task OnParametersSetAsync() => ReferenceEquals(Watch, _loaded) ? Task.CompletedTask : Load(_hours);
+    private static string N(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
+    private async Task Load(int hours)
+    {
+        var watch = _loaded = Watch;
+        _hours = hours;
+        _history = null;
+        _error = null;
+        var result = await Monitoring.TrafficAsync(watch.TargetId, watch.Port, hours);
+        if (!ReferenceEquals(watch, Watch) || hours != _hours) return;
+        if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
+        _history = result.Data;
+        if (_history.Points.Count == 0) return;
+        _max = Math.Max(1, _history.Points.Max(p => Math.Max(p.InBps, p.OutBps)));
+        _hits.Clear();
+        var scale = 720d / (_history.End - _history.Start).TotalSeconds;
+        var width = Math.Max(1, scale * _history.Seconds);
+        var inbound = new System.Text.StringBuilder();
+        var outbound = new System.Text.StringBuilder();
+        DateTime? last = null;
+        foreach (var p in _history.Points)
+        {
+            var x = (p.AtUtc - _history.Start).TotalSeconds * scale;
+            var move = !last.HasValue || (p.AtUtc - last.Value).TotalSeconds > _history.Seconds * 2;
+            string Segment(double rate) => $"{(move ? "M" : "L")}{N(x)} {N(158 - rate / _max * 156)}{(move ? "h0.1" : "")}";
+            inbound.Append(Segment(p.InBps));
+            outbound.Append(Segment(p.OutBps));
+            _hits.Add((N(x - width / 2), N(width), $"{p.AtUtc:g} UTC · {Loc["Monitoring.Inbound"]} {Rate(p.InBps)} · {Loc["Monitoring.Outbound"]} {Rate(p.OutBps)}"));
+            last = p.AtUtc;
+        }
+        _in = inbound.ToString();
+        _out = outbound.ToString();
+    }
+}

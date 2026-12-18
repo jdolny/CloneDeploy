@@ -157,12 +157,16 @@
       items:
       - name: "Overview"
         href: ui/monitoring/target-overview.md
+      - name: "Interfaces"
+        href: ui/monitoring/target-interfaces.md
       - name: "Performance"
         href: ui/monitoring/target-performance.md
       - name: "Active Alerts"
         href: ui/monitoring/target-alerts.md
       - name: "Dependencies"
         href: ui/monitoring/target-dependencies.md
+    - name: "Network Map"
+      href: ui/monitoring/network-map.md
     - name: "Monitors"
       href: ui/monitoring/monitors.md
     - name: "Monitoring Profiles"

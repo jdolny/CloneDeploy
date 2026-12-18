@@ -50,6 +50,11 @@
   "href": "ui/monitoring/target-overview.html"
 },
 {
+  "route": "/monitoring/map",
+  "title": "Network Map",
+  "href": "ui/monitoring/network-map.html"
+},
+{
   "route": "/monitoring/targets",
   "title": "Network Targets",
   "href": "ui/monitoring/targets.html"

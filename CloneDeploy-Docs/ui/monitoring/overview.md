@@ -16,4 +16,6 @@ Select a status to filter the device table. Select it again to clear the filter.
 
 The two alert lists show up to five [active alerts](alerts.md) by severity and most recent change, and the five latest recoveries. These lists cover all monitored devices regardless of the table filters. Select a monitor name for the alert timeline. Times are in UTC.
 
-Use [Network Targets](targets.md) to inspect service status and response time history.
+The **Bandwidth** table lists [monitored interfaces](target-interfaces.md) with current inbound and outbound rates and peak directional utilization. Select a port name to open its chart.
+
+Use [Network Targets](targets.md) to inspect service status and response time history. Open [Network Map](network-map.md) to trace parent checks and downstream outages.

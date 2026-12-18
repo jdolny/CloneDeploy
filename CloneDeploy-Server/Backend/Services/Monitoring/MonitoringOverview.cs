@@ -10,7 +10,7 @@ public sealed record MonitoredDevice(int Id, string Name, string Platform, Monit
 public sealed record MonitoringOverview(Dictionary<MonitoringHealth, int> Counts, List<MonitoredDevice> Devices,
     int Matching, List<MonitorIncident> Active, List<MonitorIncident> Recoveries, bool CanViewDevices, DateTime AsOfUtc);
 public sealed record MetricPoint(DateTime AtUtc, double? Average, double? Minimum, double? Maximum, int Samples);
-public sealed record MonitorSeries(int Id, string Name, MonitorType Type, int IntervalSeconds, List<MetricPoint> Points);
+public sealed record MonitorSeries(int Id, string Name, MonitorType Type, int IntervalSeconds, List<MetricPoint> Points, string? Unit = null);
 public sealed record DeviceMonitoring(DateTime StartUtc, DateTime EndUtc, List<string> Profiles,
     List<MonitorDefinition> Definitions, List<MonitorIncident> Active, List<MonitorIncident> Recent, List<MonitorSeries> Charts);
 

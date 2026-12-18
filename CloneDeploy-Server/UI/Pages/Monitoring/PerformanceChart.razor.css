@@ -5,3 +5,5 @@ rect:hover { fill:currentColor; fill-opacity:.12 }
 .scale { position:absolute; right:calc(100% + 8px); top:-8px; bottom:-8px; flex-direction:column; text-align:right }
 .axis { margin-left:42px; gap:6px; flex-wrap:wrap }
 .empty { position:absolute; inset:0; align-items:center; justify-content:center; background:var(--mud-palette-surface) }
+.plot.metric { margin-left:82px }
+.plot.metric + .axis { margin-left:82px }

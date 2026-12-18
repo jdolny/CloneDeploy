@@ -8,6 +8,13 @@
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Interfaces\"]",
+    "title": "Interfaces",
+    "href": "ui/monitoring/target-interfaces.html",
+    "label": "Interfaces"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
     "tab": "@Loc[\"Monitoring.Performance\"]",
     "title": "Performance",
     "href": "ui/monitoring/target-performance.html",

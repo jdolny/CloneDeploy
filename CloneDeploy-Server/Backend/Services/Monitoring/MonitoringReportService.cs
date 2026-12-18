@@ -69,6 +69,8 @@ public sealed class MonitoringRetention(IServiceScopeFactory scopes, TimeProvide
                 await using var scope = scopes.CreateAsyncScope();
                 await using var db = await scope.ServiceProvider.GetRequiredService<ICloneDeployDbFactory>().CreateContextAsync();
                 var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-30);
+                while (await db.Set<PortSample>().Where(s => s.AtUtc < cutoff).OrderBy(s => s.AtUtc)
+                    .Take(5000).ExecuteDeleteAsync(ct) == 5000) await Task.Delay(TimeSpan.FromSeconds(1), ct);
                 while (await db.Set<NetworkSample>().Where(s => s.AtUtc < cutoff).OrderBy(s => s.Id)
                     .Take(5000).ExecuteDeleteAsync(ct) == 5000) await Task.Delay(TimeSpan.FromSeconds(1), ct);
                 while (await ExpireBatchAsync(db, cutoff, ct) == 5000)

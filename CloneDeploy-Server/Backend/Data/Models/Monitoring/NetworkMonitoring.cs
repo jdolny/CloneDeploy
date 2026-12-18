@@ -25,6 +25,8 @@ public sealed class NetworkDependency
 
 public sealed class NetworkTarget
 {
+    public int? SnmpTemplateId { get; set; }
+    public SnmpTemplate? SnmpTemplate { get; set; }
     public int? SnmpCredentialId { get; set; }
     public int SnmpPort { get; set; } = 161;
     public NetworkDeviceType DeviceType { get; set; }
@@ -51,10 +53,21 @@ public sealed class NetworkCheckState
     public bool? Healthy { get; set; }
     public DateTime? SinceUtc { get; set; }
     public DateTime? CheckedUtc { get; set; }
+    public string? HardwareJson { get; set; }
     public string? SnmpSystemJson { get; set; }
     public DateTime? SnmpCollectedUtc { get; set; }
     public string? Detail { get; set; }
     public double? Milliseconds { get; set; }
+}
+
+public sealed class NetworkInterfaceSnapshot
+{
+    public int TargetId { get; set; }
+    public int MonitorId { get; set; }
+    public Guid TargetRevision { get; set; }
+    public Guid MonitorRevision { get; set; }
+    public DateTime CollectedUtc { get; set; }
+    public byte[] Payload { get; set; } = [];
 }
 
 public sealed class NetworkSample
@@ -66,11 +79,21 @@ public sealed class NetworkSample
     public Guid MonitorRevision { get; set; }
     public DateTime AtUtc { get; set; }
     public double Milliseconds { get; set; }
+    public double? Reading { get; set; }
 }
 
 public sealed class NetworkModel : IEntityTypeConfiguration<NetworkProbe>, IEntityTypeConfiguration<NetworkTarget>,
-    IEntityTypeConfiguration<NetworkCheckState>, IEntityTypeConfiguration<NetworkSample>, IEntityTypeConfiguration<NetworkDependency>
+    IEntityTypeConfiguration<NetworkCheckState>, IEntityTypeConfiguration<NetworkSample>, IEntityTypeConfiguration<NetworkDependency>,
+    IEntityTypeConfiguration<NetworkInterfaceSnapshot>
 {
+    public void Configure(EntityTypeBuilder<NetworkInterfaceSnapshot> b)
+    {
+        b.ToTable("NetworkInterfaceSnapshots");
+        b.HasKey(x => new { x.TargetId, x.MonitorId });
+        b.HasOne<NetworkCheckState>().WithOne().HasForeignKey<NetworkInterfaceSnapshot>(x => new { x.TargetId, x.MonitorId })
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
     public void Configure(EntityTypeBuilder<NetworkDependency> b)
     {
         b.ToTable("NetworkDependencies", t => t.HasCheckConstraint("CK_NetworkDependencies_Child",
@@ -93,6 +116,7 @@ public sealed class NetworkModel : IEntityTypeConfiguration<NetworkProbe>, IEnti
     public void Configure(EntityTypeBuilder<NetworkTarget> b)
     {
         b.ToTable("NetworkTargets");
+        b.HasOne(x => x.SnmpTemplate).WithMany().HasForeignKey(x => x.SnmpTemplateId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.SnmpPort).HasDefaultValue(161);
         b.HasOne<ManagedCredential>().WithMany().HasForeignKey(x => x.SnmpCredentialId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Name).HasColumnType("citext");

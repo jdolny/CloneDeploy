@@ -32,6 +32,22 @@
             <MonitorIncidents Title="@Loc["Monitoring.Recoveries"]" Rows="data.Recoveries" ShowDevice="true" Changed="Load" />
         </MudItem>
     </MudGrid>
+    @if (_ports.Count != 0)
+    {
+        <MudDataGrid T="PortView" Items="_ports" Dense="true" Outlined="true" Elevation="0" Class="mt-4" RowsPerPage="10" HorizontalScrollbar="true">
+            <ToolBarContent><MudText Typo="Typo.h6">@Loc["Monitoring.Bandwidth"]</MudText></ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.Target" Title="@Loc["Monitoring.NetworkTarget"]" />
+                <PropertyColumn Property="x => x.Port.Name" Title="@Loc["Monitoring.InterfaceName"]">
+                    <CellTemplate><MudLink Href="@($"/monitoring/targets/{context.Item.TargetId}?port={context.Item.Port.Index}")">@context.Item.Port.Name</MudLink></CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.InBps" Title="@Loc["Monitoring.Inbound"]"><CellTemplate>@TrafficChart.Rate(context.Item.InBps)</CellTemplate></PropertyColumn>
+                <PropertyColumn Property="x => x.OutBps" Title="@Loc["Monitoring.Outbound"]"><CellTemplate>@TrafficChart.Rate(context.Item.OutBps)</CellTemplate></PropertyColumn>
+                <PropertyColumn Property="x => x.Utilization" Title="@Loc["Monitoring.PortLoad"]"><CellTemplate>@(context.Item.Utilization is double load ? $"{load:0.#}%" : "—")</CellTemplate></PropertyColumn>
+            </Columns>
+            <PagerContent><MudDataGridPager T="PortView" /></PagerContent>
+        </MudDataGrid>
+    }
     <div class="d-flex align-center mt-4 mb-2 gap-3 flex-wrap">
         <MudText Typo="Typo.h6">@Loc["Monitoring.Devices"] (@data.Matching)</MudText>
         <MudSpacer />
@@ -77,6 +93,7 @@ else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
     private const int SizePerPage = 20;
     private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(30));
     private MonitoringOverview? _data;
+    private List<PortView> _ports = [];
     private MonitoringHealth? _health;
     private string? _search, _error;
     private int _page = 1;
@@ -122,6 +139,9 @@ else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
         using var request = _request = new();
         var result = await Monitoring.OverviewAsync(_search, _health, _page - 1, SizePerPage, request.Token);
         if (request.IsCancellationRequested) return;
+        var ports = await Monitoring.PortsAsync();
+        if (request.IsCancellationRequested) return;
+        _ports = ports.Data ?? [];
         _request = null;
         _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
         if (!result.HasData) return;

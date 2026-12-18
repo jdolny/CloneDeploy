@@ -4,48 +4,83 @@
     </TitleContent>
     <DialogContent>
         @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
-        <MudForm @ref="_form" Disabled="Locked">
-            <MudStack Class="pt-3" Spacing="3">
-                <MudTextField @bind-Value="_edit.Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
-                <MudSelect T="NetworkDeviceType" @bind-Value="_edit.DeviceType" Label="@Loc["Monitoring.DeviceType"]" Variant="Variant.Outlined">
-                    @foreach (var type in System.Enum.GetValues<NetworkDeviceType>())
-                    {
-                        <MudSelectItem Value="@type">@Loc["Monitoring.Kind" + type]</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudTextField @bind-Value="_edit.Address" Disabled="BindingLocked" Label="@Loc["Monitoring.Address"]" MaxLength="253" Required="true" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_edit.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
-                <MudSelect T="int" @bind-Value="Probe" Disabled="BindingLocked" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
-                    <MudSelectItem T="int" Value="0">@Loc["Monitoring.Server"]</MudSelectItem>
-                    @foreach (var p in _probes)
-                    {
-                        <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
-                    }
-                </MudSelect>
-                @if (_bindSnmp)
-                {
-                    <MudSelect T="int" @bind-Value="Credential" Label="@Loc["Monitoring.SnmpCredential"]" Variant="Variant.Outlined">
-                        <MudSelectItem T="int" Value="0">@Loc["Monitoring.SnmpNone"]</MudSelectItem>
-                        @foreach (var credential in _credentials)
+        @if (_plan != null)
+        {
+            <MudForm @ref="_templateForm" Disabled="_busy">
+                <MudStack Class="pt-3" Spacing="2">
+                    <MudTextField @bind-Value="_templateName" Label="@Loc["Monitoring.TemplateName"]" Required="true" MaxLength="200" Variant="Variant.Outlined" />
+                    <SnmpTemplateFields Plan="_plan" />
+                </MudStack>
+            </MudForm>
+        }
+        else
+        {
+            <MudForm @ref="_form" Disabled="Locked">
+                <MudStack Class="pt-3" Spacing="3">
+                    <MudTextField @bind-Value="_edit.Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
+                    <MudSelect T="NetworkDeviceType" @bind-Value="_edit.DeviceType" Label="@Loc["Monitoring.DeviceType"]" Variant="Variant.Outlined">
+                        @foreach (var type in System.Enum.GetValues<NetworkDeviceType>())
                         {
-                            <MudSelectItem T="int" Value="credential.Id">@credential.Name</MudSelectItem>
+                            <MudSelectItem Value="@type">@Loc["Monitoring.Kind" + type]</MudSelectItem>
                         }
                     </MudSelect>
-                    @if (Credential != 0)
+                    <MudTextField @bind-Value="_edit.Address" Disabled="BindingLocked" Label="@Loc["Monitoring.Address"]" MaxLength="253" Required="true" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="_edit.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
+                    <MudSelect T="int" @bind-Value="Probe" Disabled="BindingLocked" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
+                        <MudSelectItem T="int" Value="0">@Loc["Monitoring.Server"]</MudSelectItem>
+                        @foreach (var p in _probes)
+                        {
+                            <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (_bindSnmp)
                     {
-                        <MudNumericField T="int" @bind-Value="_edit.SnmpPort" Label="@Loc["Monitoring.SnmpPort"]" Min="1" Max="65535" Variant="Variant.Outlined" />
+                        <MudSelect T="int" @bind-Value="Credential" Label="@Loc["Monitoring.SnmpCredential"]" Variant="Variant.Outlined">
+                            <MudSelectItem T="int" Value="0">@Loc["Monitoring.SnmpNone"]</MudSelectItem>
+                            @foreach (var credential in _credentials)
+                            {
+                                <MudSelectItem T="int" Value="credential.Id">@credential.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        @if (Credential != 0)
+                        {
+                            <MudNumericField T="int" @bind-Value="_edit.SnmpPort" Label="@Loc["Monitoring.SnmpPort"]" Min="1" Max="65535" Variant="Variant.Outlined" />
+                            <MudSelect T="int" @bind-Value="Template" Label="@Loc["Monitoring.SnmpTemplate"]" Variant="Variant.Outlined">
+                                <MudSelectItem T="int" Value="0">@Loc["Monitoring.SnmpNone"]</MudSelectItem>
+                                @foreach (var template in _templates)
+                                {
+                                    <MudSelectItem T="int" Value="template.Id">@template.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudStack Row="true">
+                                <MudButton OnClick="CopyTemplate" StartIcon="@Icons.Material.Outlined.Add" Disabled="Locked">@Loc[Template == 0 ? "Monitoring.NewTemplate" : "Monitoring.CopyTemplate"]</MudButton>
+                                @if (Template > 0)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="Locked" OnClick="DeleteTemplate" aria-label="@Loc[LocKeys.Common.Delete]" />
+                                }
+                            </MudStack>
+                        }
                     }
-                }
-                <MonitoringPicker Target="MonitoringTarget.NetworkProfile" Label="@Loc["Monitoring.Profiles"]" Selected="_edit.Profiles" Disabled="Locked" />
-                <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
-            </MudStack>
-        </MudForm>
+                    <MonitoringPicker Target="MonitoringTarget.NetworkProfile" Label="@Loc["Monitoring.NetworkProfiles"]" Selected="_edit.Profiles" Disabled="Locked"
+                                      Required="_edit.Enabled" ShowValidation="_submitted" />
+                    <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
+                </MudStack>
+            </MudForm>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
-        @if (CanEdit)
+        @if (_plan != null)
         {
-            <MudButton OnClick="Save" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc[Row == null ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
+            <MudButton OnClick="@(() => { _plan = null; _error = null; })" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+            <MudButton OnClick="SaveTemplate" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc["Monitoring.SaveTemplate"]</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+            @if (CanEdit)
+            {
+                <MudButton OnClick="Save" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc[Row == null ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
+            }
         }
     </DialogActions>
 </MudDialog>
@@ -56,19 +91,73 @@
     [Parameter] public bool CanEdit { get; set; }
     private NetworkEdit _edit = new();
     private MudForm _form = null!;
-    private bool _busy = true;
+    private bool _busy = true, _submitted;
     private bool Locked => !CanEdit || _busy;
     private List<MonitoringOption> _probes = [], _credentials = [];
     private bool _bindSnmp;
     private bool BindingLocked => Locked || !_bindSnmp && _edit.SnmpCredentialId != null;
-    private int Credential { get => _edit.SnmpCredentialId ?? 0; set => _edit.SnmpCredentialId = value == 0 ? null : value; }
+    private List<SnmpTemplate> _templates = [];
+    private SnmpHardwarePlan? _plan;
+    private string _templateName = "";
+    private MudForm _templateForm = null!;
+    private int Template { get => _edit.SnmpTemplateId ?? 0; set => _edit.SnmpTemplateId = value == 0 ? null : value; }
+
+    private async Task<bool> LoadTemplates()
+    {
+        var result = await Monitoring.TemplatesAsync();
+        if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return false; }
+        _templates = result.Data;
+        return true;
+    }
+
+    private void CopyTemplate()
+    {
+        _error = null;
+        _templateName = "";
+        _plan = Template == 0 ? new() : System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(
+            _templates.Single(t => t.Id == Template).PlanJson);
+    }
+
+    private async Task SaveTemplate()
+    {
+        await _templateForm.ValidateAsync();
+        if (!_templateForm.IsValid || _plan == null || Locked) return;
+        _busy = true;
+        var result = await Monitoring.CreateTemplateAsync(_templateName, _plan);
+        if (!result.Success) _error = Loc[result.Error!.Code, result.Error.Args];
+        else if (await LoadTemplates())
+        {
+            Template = _templates.SingleOrDefault(t => t.Name == _templateName.Trim())?.Id ?? 0;
+            _plan = null;
+            _error = null;
+        }
+        _busy = false;
+    }
+
+    private async Task DeleteTemplate()
+    {
+        var item = _templates.Single(t => t.Id == Template);
+        var args = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["Monitoring.Delete", item.Name] },
+            { x => x.ButtonText, Loc[LocKeys.Common.Delete] }, { x => x.Color, Color.Error }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false }) return;
+        _busy = true;
+        var result = await Monitoring.DeleteTemplateAsync(item.Id);
+        if (!result.Success) _error = Loc[result.Error!.Code, result.Error.Args];
+        else { Template = 0; _templates.Remove(item); _error = null; }
+        _busy = false;
+    }
+    private int Credential { get => _edit.SnmpCredentialId ?? 0; set { _edit.SnmpCredentialId = value == 0 ? null : value; if (value == 0) Template = 0; } }
     private string? _error;
     private int Probe { get => _edit.ProbeId ?? 0; set => _edit.ProbeId = value == 0 ? null : value; }
     protected override async Task OnInitializedAsync()
     {
         if (Row?.Target is { } t)
             _edit = new NetworkEdit { Name = t.Name, DeviceType = t.DeviceType, Address = t.Address, Enabled = t.Enabled, Revision = t.Revision,
-                SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort, Description = t.Description, Id = t.Id, Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
+                SnmpTemplateId = t.SnmpTemplateId, SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort, Description = t.Description, Id = t.Id, Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
         if (CanEdit)
         {
             _bindSnmp = await Monitoring.CanBindSnmpAsync();
@@ -77,6 +166,7 @@
                 var credentials = await Monitoring.SnmpCredentialsAsync();
                 if (!credentials.HasData) { _error = Loc[credentials.Error!.Code, credentials.Error.Args]; return; }
                 _credentials = credentials.Data;
+                if (!await LoadTemplates()) return;
             }
             var result = await Monitoring.ProbesAsync();
             if (result.HasData) _probes = result.Data;
@@ -89,8 +179,10 @@
     private async Task Save()
     {
         if (Locked) return;
+        _error = null;
+        _submitted = true;
         await _form.ValidateAsync();
-        if (!_form.IsValid) return;
+        if (!_form.IsValid || _edit.Enabled && _edit.Profiles.Count == 0) return;
         _busy = true;
         var result = await Monitoring.SaveTargetAsync(_edit);
         _busy = false;

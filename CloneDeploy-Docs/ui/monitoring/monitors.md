@@ -6,11 +6,31 @@ To run network checks, create a **Network monitoring profile** and assign it to 
 
 ## Network checks
 
-For **SNMP system**, select a sample interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md).
+For **SNMP system**, select a sample interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The monitor also collects [interface status and speed](target-interfaces.md) within its timeout.
 
 Set **Timeout (seconds)** between 1 and 30 within the sample interval. Enable **Record response time history** to graph successful checks. TCP, HTTP and certificate checks use the specified **Port**.
 
 For web checks, choose **HTTPS** for TLS, set **Request path** starting with a slash, and specify **Expected HTTP status**. Optionally enter **Expected response text**. For certificate checks, set **Alert when days remaining are at or below** to the renewal threshold. For DNS checks, leave **Expected IP address** empty to accept any successful resolution.
+
+## SNMP values
+
+Choose **Network** and **SNMP value**. Creating or changing an OID monitor requires administrator access and Monitoring Edit. Pick a **Reading preset** or **Custom**, then add the monitor to a network profile. Assign the profile and a read-only SNMP credential to the target. Each monitor makes one GET per attempt using the target's source and port. The default interval is five minutes. SNMP system inventory is optional.
+
+| Preset | Starting configuration |
+|---|---|
+| [UPS battery charge, runtime or output source](https://www.rfc-editor.org/rfc/rfc1628.html) | Alert below 30% charge, below 10 minutes of runtime, or when the output source equals 5 (battery). Select one reading per monitor. |
+| [Printer supply level](https://www.rfc-editor.org/rfc/rfc3805.html) | Alert below 15%. The default indexes are device 1 and supply 1. Match the last two numbers of both OIDs to the intended cartridge. A waste container reports its fill level, so choose an upper threshold for it. |
+| Printer lifetime count | Device 1, marker 1. Check the printer's counter unit before labeling this as pages or impressions. |
+| [UniFi AP connected clients](https://mibs.librenms.org/object/ubnt/UBNT-UniFi-MIB/unifiVapNumStations/) | Stations on one virtual AP. Replace the last index with the desired virtual AP index. |
+| [FortiGate active sessions](https://docs.fortinet.com/document/fortigate/latest/fortigate-mib-information-overview/293724/fortigate-system-mibs) | Current session count. |
+
+Use **Test OID** on the [target overview](target-overview.md) to check the OID instances against your device. Changing presets replaces the reading fields and threshold. For **Value OID**, enter a numeric instance under 1.3.6.1.2.1 or 1.3.6.1.4.1 without a leading dot. Include .0 for scalars. Integer, gauge and counter readings are supported. Counters show their current total.
+
+An optional **Capacity OID** converts the value to a percentage of capacity. The **Multiplier** applies after conversion. Set **Unit** for display. For example, a temperature in tenths of degrees uses a multiplier of 0.1 and °C.
+
+Choose **Alert when** and set the **Threshold**, severity, duration and recovery time. **Above** and **Below** are strict comparisons. **Equal to** and **Not equal to** work well for numeric states. Choose **No threshold** for observation alone. Enable **Record value history** for a [performance chart](target-performance.md).
+
+Missing or nonnumeric readings and invalid capacity ratios interrupt the threshold timer and leave an existing alert open. Pair the monitor with a ping or SNMP system check for availability alerts.
 
 ## Create a monitor
 
@@ -18,7 +38,7 @@ Choose **New Monitor**. Enter a unique **Name** and an optional **Description**.
 
 | Category | Checks | Settings |
 |---|---|---|
-| Network | SNMP system, ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
+| Network | SNMP system, SNMP value, ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
 | Performance | CPU utilization, memory utilization, disk space used, network utilization | Warning, critical and recovery percentages, optional history |
 | Availability | Device offline | Offline duration (seconds), recovery duration, severity and sample interval |
 | Availability | Service stopped, process missing | Service name or process name |

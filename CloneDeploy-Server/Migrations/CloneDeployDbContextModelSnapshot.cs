@@ -4469,6 +4469,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<string>("Detail")
                         .HasColumnType("text");
 
+                    b.Property<string>("HardwareJson")
+                        .HasColumnType("text");
+
                     b.Property<bool?>("Healthy")
                         .HasColumnType("boolean");
 
@@ -4544,6 +4547,32 @@ namespace CloneDeploy_Server.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkInterfaceSnapshot", b =>
+                {
+                    b.Property<int>("TargetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MonitorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CollectedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("MonitorRevision")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Payload")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("TargetRevision")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TargetId", "MonitorId");
+
+                    b.ToTable("NetworkInterfaceSnapshots", (string)null);
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", b =>
                 {
                     b.Property<int>("DeviceId")
@@ -4583,6 +4612,9 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<Guid>("MonitorRevision")
                         .HasColumnType("uuid");
+
+                    b.Property<double?>("Reading")
+                        .HasColumnType("double precision");
 
                     b.Property<int>("TargetId")
                         .HasColumnType("integer");
@@ -4644,6 +4676,9 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(161);
 
+                    b.Property<int?>("SnmpTemplateId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
@@ -4652,6 +4687,8 @@ namespace CloneDeploy_Server.Migrations
                     b.HasIndex("ProbeId");
 
                     b.HasIndex("SnmpCredentialId");
+
+                    b.HasIndex("SnmpTemplateId");
 
                     b.ToTable("NetworkTargets", (string)null);
                 });
@@ -5085,6 +5122,126 @@ namespace CloneDeploy_Server.Migrations
                     b.HasIndex("SelfServiceAudienceId");
 
                     b.ToTable("PolicyUserAccess");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PortAlertRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Condition")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CriticalSinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("WatchId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WatchId", "Condition")
+                        .IsUnique();
+
+                    b.ToTable("PortAlertRules", (string)null);
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PortSample", b =>
+                {
+                    b.Property<int>("WatchId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("InBps")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OutBps")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("WatchId", "AtUtc");
+
+                    b.HasIndex("AtUtc");
+
+                    b.ToTable("PortSamples", (string)null);
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PortWatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<double?>("InBps")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("Index")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InterfaceType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IntervalSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Lease")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("NextUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ObservedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("OutBps")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ReadingJson")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SnmpPort")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TargetId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextUtc");
+
+                    b.HasIndex("TargetId", "Address", "SnmpPort", "Index", "Name", "InterfaceType")
+                        .IsUnique();
+
+                    b.ToTable("PortWatches", (string)null);
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PrinterAction", b =>
@@ -5828,6 +5985,50 @@ namespace CloneDeploy_Server.Migrations
                     b.HasIndex("PreviousCertificateSha256");
 
                     b.ToTable("SiteServices");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.SnmpTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("citext");
+
+                    b.Property<string>("PlanJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SnmpTemplates", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = -1,
+                            Name = "Generic Switch",
+                            PlanJson = "{\"HostResources\":true,\"Sensors\":true,\"Vlans\":true,\"Power\":true}"
+                        },
+                        new
+                        {
+                            Id = -2,
+                            Name = "Cisco IOS (index 1)",
+                            PlanJson = "{\"Cisco\":true,\"CpuOid\":\"1.3.6.1.4.1.9.9.109.1.1.1.1.8.1\",\"MemoryOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.5.1\",\"FreeOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.6.1\",\"Sensors\":true,\"Vlans\":true,\"Power\":true}"
+                        },
+                        new
+                        {
+                            Id = -3,
+                            Name = "FortiGate",
+                            PlanJson = "{\"CpuOid\":\"1.3.6.1.4.1.12356.101.4.1.3.0\",\"MemoryOid\":\"1.3.6.1.4.1.12356.101.4.1.4.0\"}"
+                        });
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.SocketConnection", b =>
@@ -8471,6 +8672,15 @@ namespace CloneDeploy_Server.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkInterfaceSnapshot", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkCheckState", null)
+                        .WithOne()
+                        .HasForeignKey("CloneDeploy_Server.Backend.Data.Models.NetworkInterfaceSnapshot", "TargetId", "MonitorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", b =>
                 {
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
@@ -8509,7 +8719,14 @@ namespace CloneDeploy_Server.Migrations
                         .HasForeignKey("SnmpCredentialId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.SnmpTemplate", "SnmpTemplate")
+                        .WithMany()
+                        .HasForeignKey("SnmpTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Probe");
+
+                    b.Navigation("SnmpTemplate");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NotificationAction", b =>
@@ -8644,6 +8861,37 @@ namespace CloneDeploy_Server.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PortAlertRule", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.PortWatch", "Watch")
+                        .WithMany("Rules")
+                        .HasForeignKey("WatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Watch");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PortSample", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.PortWatch", null)
+                        .WithMany()
+                        .HasForeignKey("WatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PortWatch", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", "Target")
+                        .WithMany()
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Target");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PrinterAction", b =>
@@ -9181,6 +9429,11 @@ namespace CloneDeploy_Server.Migrations
                     b.Navigation("PolicyActions");
 
                     b.Navigation("PolicyTags");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.PortWatch", b =>
+                {
+                    b.Navigation("Rules");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationGroup", b =>

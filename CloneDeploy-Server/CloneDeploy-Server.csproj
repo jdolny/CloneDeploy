@@ -68,6 +68,7 @@
     <ItemGroup>
       <Compile Include="../CloneDeploy-Agent.Core/Monitoring/NetworkRunner.cs" Link="Backend/Services/Monitoring/NetworkRunner.cs" />
       <Compile Include="../CloneDeploy-Agent.Core/Monitoring/SnmpRunner.cs" Link="Backend/Services/Monitoring/SnmpRunner.cs" />
+      <Compile Include="../CloneDeploy-Agent.Core/Monitoring/HardwareRunner.cs" Link="Backend/Services/Monitoring/HardwareRunner.cs" />
       <Compile Include="../CloneDeploy-Agent.Linux/Updates/LinuxRelease.cs" Link="Backend/Services/Agents/Installation/LinuxRelease.cs" />
       <Content Condition="'$(SkipLinuxAgentUpdates)' != 'true'" Include="../artifacts/linux-agent/signed/CloneDeploy-Agent-Linux-*.run;../artifacts/linux-agent/signed/CloneDeploy-Agent-Linux-*.run.sig" Link="Packaging/Agent/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <Content Include="../artifacts/mac-agent/CloneDeploy-Agent-macOS-arm64.pkg.json" Condition="Exists('../artifacts/mac-agent/CloneDeploy-Agent-macOS-arm64.pkg.json')" Link="Packaging/Agent/CloneDeploy-Agent-macOS-arm64.pkg.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

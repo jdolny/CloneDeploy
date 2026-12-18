@@ -1,0 +1,243 @@
+@implements IDisposable
+@inject SnmpDiscovery Discovery
+
+<MudPaper Outlined="true" Class="pa-4 mt-3">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="5">
+            <MudSelect T="string" @bind-Value="_branch" @bind-Value:after="Reset" Disabled="_busy"
+                       Label="@Loc["Monitoring.SnmpBranch"]" Variant="Variant.Outlined">
+                @foreach (var entry in SnmpBrowse.Branches)
+                {
+                    <MudSelectItem Value="@entry.Key">@entry.Value</MudSelectItem>
+                }
+                <MudSelectItem Value="@Custom">@Loc["Monitoring.CustomColumn"]</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="5">
+            <MudTextField T="string" Value="@Root" ValueChanged="SetRoot" ReadOnly="@(_branch != Custom)" Disabled="_busy"
+                          Label="@Loc["Monitoring.BranchOid"]" Variant="Variant.Outlined" MaxLength="128" />
+        </MudItem>
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudButton Disabled="_busy" Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => Read(false))">@Loc["Monitoring.ReadBranch"]</MudButton>
+        </MudItem>
+    </MudGrid>
+    @if (_error != null) { <MudAlert Class="mt-2" Severity="Severity.Error">@_error</MudAlert> }
+    @if (_at != null)
+    {
+        <div class="d-flex gap-3 flex-wrap align-center my-2">
+            <MudTextField T="string" @bind-Value="_search" DebounceInterval="250" Clearable="true" Label="@Loc["Monitoring.OidSearch"]"
+                          Margin="Margin.Dense" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+            <MudText Typo="Typo.caption">@_at.Value.ToString("G") UTC</MudText>
+            @if (_next != null)
+            {
+                <MudButton Disabled="_busy" Color="Color.Primary" OnClick="@(() => Read(true))">@Loc["Monitoring.MoreOids"]</MudButton>
+            }
+        </div>
+        <MudDataGrid T="SnmpCell" Items="_cells" QuickFilter="Matches" Dense="true" Outlined="true" Elevation="0" RowsPerPage="10" HorizontalScrollbar="true">
+            <Columns>
+                <PropertyColumn Property="c => c.Oid" Title="OID" Sortable="false" />
+                <TemplateColumn Title="@Loc["Monitoring.DiscoveryMetric"]">
+                    <CellTemplate>@Label(context.Item.Oid)</CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="c => c.Value" Title="@Loc["Monitoring.DiscoveryValue"]" />
+                <TemplateColumn Title="@Loc[LocKeys.Common.Actions]">
+                    <CellTemplate>
+                        <MudMenu Label="@Loc["Monitoring.MapReading"]" Disabled="_busy" Color="Color.Primary" Size="Size.Small">
+                            @foreach (var slot in Slots)
+                            {
+                                <MudMenuItem OnClick="@(() => Map(context.Item, slot))">@Loc["Monitoring." + slot]</MudMenuItem>
+                            }
+                        </MudMenu>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <PagerContent><MudDataGridPager T="SnmpCell" /></PagerContent>
+            <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+        </MudDataGrid>
+    }
+    @if (_plan != null)
+    {
+        <MudDivider Class="my-4" />
+        <MudForm @ref="_form" Disabled="_busy">
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.subtitle1">@Loc["Monitoring.NewTemplate"]</MudText>
+                <MudTextField @bind-Value="_name" Label="@Loc["Monitoring.TemplateName"]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
+                <SnmpTemplateFields Plan="_plan" />
+                @if (_templateError != null) { <MudAlert Severity="Severity.Error">@_templateError</MudAlert> }
+                <div class="d-flex justify-end gap-2">
+                    <MudButton Disabled="_busy" OnClick="Discard">@Loc[LocKeys.Common.Cancel]</MudButton>
+                    <MudButton Disabled="_busy" Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">@Loc["Monitoring.SaveTemplate"]</MudButton>
+                </div>
+            </MudStack>
+        </MudForm>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public NetworkEdit Target { get; set; } = null!;
+    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+    private const string Custom = "custom";
+    private static readonly string[] Slots = ["CpuOid", "CpuIdle", "PercentOid", "UsedOid", "FreeOid", "TotalOid",
+        "TemperatureOid", "VlanColumn", "PortPowerColumn"];
+    private string _branch = SnmpBrowse.Branches.Keys.First();
+    private string? _custom, _error, _search, _next, _name, _templateError;
+    private string Root => _branch == Custom ? _custom?.Trim() ?? "" : _branch;
+    private DateTime? _at;
+    private bool _busy, _disposed;
+    private List<SnmpCell> _cells = [];
+    private CancellationTokenSource? _operation;
+    private SnmpHardwarePlan? _plan;
+    private MudForm? _form;
+
+    private void SetRoot(string? input) { _custom = input; Reset(); }
+    private void Reset()
+    {
+        _cells = [];
+        _at = null;
+        _next = _error = _search = null;
+    }
+
+    private bool Matches(SnmpCell cell) => string.IsNullOrWhiteSpace(_search) ||
+        $"{cell.Oid} {cell.Value} {Label(cell.Oid)}".Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private string Label(string oid) => oid switch
+    {
+        SnmpHardwarePlan.Idle => "ssCpuIdle",
+        SnmpHardwarePlan.FreeRam => "memAvailReal",
+        SnmpHardwarePlan.TotalRam => "memTotalReal",
+        _ => SnmpBrowse.Branches.GetValueOrDefault(Root) ?? Loc["Monitoring.CustomColumn"].Value
+    };
+
+    private async Task Read(bool append)
+    {
+        if (_busy) return;
+        if (!append) Reset();
+        _error = null;
+        _busy = true;
+        using var op = _operation = new CancellationTokenSource();
+        await BusyChanged.InvokeAsync(true);
+        try
+        {
+            var result = await Discovery.RunAsync(Target.Id, Target.Revision, null, op.Token, new(Root, _next));
+            if (op.IsCancellationRequested) return;
+            if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
+            var page = result.Data.Page!;
+            _at = result.Data.AtUtc;
+            var remaining = SnmpInterfaces.MaxRows - _cells.Count;
+            _cells = [.. _cells, .. page.Cells.Take(remaining)];
+            _next = page.Next;
+            if (page.Cells.Count() > remaining || (_cells.Count >= SnmpInterfaces.MaxRows && _next != null))
+            {
+                _next = null;
+                _error = Loc["Monitoring.PartialSnapshot"];
+            }
+        }
+        catch (OperationCanceledException) when (op.IsCancellationRequested) { }
+        finally
+        {
+            _busy = false;
+            _operation = null;
+            if (!_disposed) await BusyChanged.InvokeAsync(false);
+        }
+    }
+
+    private async Task Map(SnmpCell cell, string slot)
+    {
+        if (_busy) return;
+        _templateError = null;
+        if (_plan == null && Target.SnmpTemplateId is int id)
+        {
+            _busy = true;
+            var templates = await Monitoring.TemplatesAsync();
+            _busy = false;
+            if (!templates.HasData) { _error = Loc[templates.Error!.Code, templates.Error.Args]; return; }
+            var current = templates.Data.SingleOrDefault(t => t.Id == id);
+            if (current == null) { _error = Loc["Monitoring.Conflict"]; return; }
+            _plan = System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(current.PlanJson);
+        }
+        _plan ??= new() { HostResources = true, Sensors = true, Power = true, Vlans = true };
+        Assign(_plan, cell.Oid, slot);
+    }
+
+    internal static void Assign(SnmpHardwarePlan plan, string oid, string slot)
+    {
+        var column = oid[..oid.LastIndexOf('.')];
+        switch (slot)
+        {
+            case "CpuOid": case "CpuIdle":
+                plan.CpuOid = oid;
+                plan.CpuIdle = slot == "CpuIdle";
+                break;
+            case "PercentOid":
+                plan.Formula = MemoryFormula.Percent;
+                plan.MemoryOid = oid;
+                plan.FreeOid = null;
+                break;
+            case "UsedOid":
+                if (plan.Calculation == MemoryFormula.Percent) plan.Formula = MemoryFormula.UsedFree;
+                if (plan.Calculation == MemoryFormula.FreeTotal) plan.Formula = MemoryFormula.UsedTotal;
+                plan.MemoryOid = oid;
+                break;
+            case "FreeOid":
+                if (oid == SnmpHardwarePlan.FreeRam)
+                {
+                    plan.Formula = MemoryFormula.FreeTotal;
+                    plan.MemoryOid = oid;
+                    plan.FreeOid = SnmpHardwarePlan.TotalRam;
+                }
+                else if (plan.Calculation is MemoryFormula.FreeTotal or MemoryFormula.UsedTotal)
+                {
+                    plan.Formula = MemoryFormula.FreeTotal;
+                    plan.MemoryOid = oid;
+                }
+                else
+                {
+                    if (plan.Calculation == MemoryFormula.Percent) plan.MemoryOid = null;
+                    plan.Formula = MemoryFormula.UsedFree;
+                    plan.FreeOid = oid;
+                }
+                break;
+            case "TotalOid":
+                if (plan.Calculation == MemoryFormula.Percent) plan.MemoryOid = null;
+                if (string.IsNullOrEmpty(plan.MemoryOid) && plan.Calculation == MemoryFormula.UsedFree && !string.IsNullOrEmpty(plan.FreeOid))
+                {
+                    plan.MemoryOid = plan.FreeOid;
+                    plan.Formula = MemoryFormula.FreeTotal;
+                }
+                else if (string.IsNullOrEmpty(plan.MemoryOid) && oid == SnmpHardwarePlan.TotalRam)
+                {
+                    plan.MemoryOid = SnmpHardwarePlan.FreeRam;
+                    plan.Formula = MemoryFormula.FreeTotal;
+                }
+                else if (plan.Calculation != MemoryFormula.FreeTotal) plan.Formula = MemoryFormula.UsedTotal;
+                plan.FreeOid = oid;
+                break;
+            case "TemperatureOid":
+                plan.TemperatureOid = oid;
+                plan.TemperatureFactor = column == "1.3.6.1.4.1.2021.13.16.2.1.3" ? .001 : 1;
+                break;
+            case "VlanColumn":
+                plan.VlanColumn = column;
+                plan.BridgeIndexed = column == "1.3.6.1.2.1.17.7.1.4.5.1.1";
+                plan.Vlans = true;
+                break;
+            case "PortPowerColumn": plan.PortPowerColumn = column; break;
+        }
+    }
+
+    private void Discard() { _plan = null; _name = _templateError = null; }
+    private async Task Save()
+    {
+        if (_busy || _plan == null || _form == null) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _busy = true;
+        var result = await Monitoring.CreateTemplateAsync(_name ?? "", _plan);
+        _busy = false;
+        if (!result.Success) _templateError = Loc[result.Error!.Code, result.Error.Args];
+        else { Snackbar.Add(Loc["Monitoring.TemplateSaved", _name ?? ""], Severity.Success); Discard(); }
+    }
+
+    public void Cancel() => _operation?.Cancel();
+    public void Dispose() { _disposed = true; Cancel(); }
+}

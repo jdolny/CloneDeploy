@@ -17,7 +17,7 @@
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="Edit">@Loc["Common.Edit"]</MudButton>
         }
     </div>
-    <MudTabs @key="Id" TabPanelsClass="pa-4" KeepPanelsAlive="false" Elevation="0" Rounded="true">
+    <MudTabs @key="Id" @bind-ActivePanelIndex="_tab" TabPanelsClass="pa-4" KeepPanelsAlive="false" Elevation="0" Rounded="true">
         <MudTabPanel Text="@Loc["Monitoring.Overview"]">
             <TabHelp Href="ui/monitoring/target-overview.html" Title="@Loc["Monitoring.Overview"]" />
             <MudGrid Spacing="3">
@@ -32,6 +32,10 @@
                 }
             </MudGrid>
             <MudText Class="mt-3">@Row.Target.Description</MudText>
+            @if (_canDiscover && Row.Target.SnmpCredentialId != null)
+            {
+                <SnmpDiscoveryPanel @key="Row.Target.Revision" Target="Row.Target" />
+            }
             @if (Row.Checks.Where(c => c.SystemInfo != null).MaxBy(c => c.SnmpCollectedUtc) is { SystemInfo: { } system } latest)
             {
                 <MudDivider Class="my-4" />
@@ -41,6 +45,19 @@
                     <MudText Typo="Typo.caption">@Loc["Monitoring.SnmpCollected"] @latest.SnmpCollectedUtc?.ToString("g") UTC</MudText>
                 </div>
                 <MudGrid Spacing="3" Class="mt-1">
+                    @if (Row.Target.SnmpTemplateId != null)
+                    {
+                        var h = latest.Hardware;
+                        @foreach (var metric in new[] { ("HwCpu", h?.Cpu, "%"), ("HwMemory", h?.Memory, "%"),
+                            ("HwTemperature", h?.Celsius, " °C"), ("HwPower", h?.Watts, " W"), ("HwBudget", h?.Budget, " W") })
+                        {
+                            <MudItem xs="6" md="2">
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring." + metric.Item1]</MudText>
+                                <MudText Typo="Typo.h6">@(metric.Item2 is double n ? $"{n:0.##}{metric.Item3}" : "—")</MudText>
+                            </MudItem>
+                        }
+                        <MudItem xs="12"><MudDivider /></MudItem>
+                    }
                     @foreach (var pair in new[] { ("SnmpName", system.Name), ("SnmpLocation", system.Location),
                         ("SnmpContact", system.Contact), ("SnmpUptime", Uptime(system.UptimeTicks)),
                         ("SnmpObjectId", system.ObjectId), ("SnmpDescription", system.Description) })
@@ -70,10 +87,17 @@
                 </tbody>
             </MudSimpleTable>
         </MudTabPanel>
+        @if (Row.Target.SnmpCredentialId != null)
+        {
+            <MudTabPanel Text="@Loc["Monitoring.Interfaces"]">
+                <TabHelp Href="ui/monitoring/target-interfaces.html" Title="@Loc["Monitoring.Interfaces"]" />
+                <NetworkInterfaces Target="Row" InitialPort="Port" />
+            </MudTabPanel>
+        }
         <MudTabPanel Text="@Loc["Monitoring.Performance"]">
             <TabHelp Href="ui/monitoring/target-performance.html" Title="@Loc["Monitoring.Performance"]" />
             <div class="d-flex align-center flex-wrap mt-4 mb-2 gap-2">
-                <MudText Typo="Typo.h6">@Loc["Monitoring.Latency"]</MudText>
+                <MudText Typo="Typo.h6">@Loc["Monitoring.Performance"]</MudText>
                 <MudSpacer />
                 <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
                     @foreach (var h in new[] { 1, 6, 24, 168, 720 })
@@ -105,17 +129,21 @@
 
 @code {
     [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery(Name = "port")] public int? Port { get; set; }
+    private int _tab;
     private NetworkRow? _row;
     private NetworkHistory? _history;
     private int _hours = 24;
     private List<MonitorIncident> _active = [], _recent = [];
     private string? _error;
-    private bool _canEdit;
+    private bool _canEdit, _canDiscover;
 
     protected override async Task OnParametersSetAsync()
     {
         _row = null;
+        _tab = Port is > 0 ? 1 : 0;
         _canEdit = await Monitoring.CanEditAsync();
+        _canDiscover = _canEdit && await Monitoring.CanBindSnmpAsync();
         await Load();
     }
 

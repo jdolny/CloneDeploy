@@ -11,6 +11,7 @@ public sealed class NetworkEdit
     public int Id { get; init; }
     public Guid Revision { get; init; }
     public string Name { get; set; } = "";
+    public int? SnmpTemplateId { get; set; }
     public int? SnmpCredentialId { get; set; }
     public int SnmpPort { get; set; } = 161;
     public NetworkDeviceType DeviceType { get; set; }
@@ -22,8 +23,9 @@ public sealed class NetworkEdit
 }
 
 public sealed record NetworkStatus(string Name, bool? Healthy, string? Detail, double? Milliseconds, DateTime? CheckedUtc,
-    SnmpSystemInfo? SystemInfo = null, DateTime? SnmpCollectedUtc = null);
+    SnmpSystemInfo? SystemInfo = null, DateTime? SnmpCollectedUtc = null, SnmpHardware? Hardware = null);
 public sealed record NetworkRow(NetworkEdit Target, string? Probe, string Status, List<NetworkStatus> Checks);
+public sealed record InterfaceInventory(DateTime? CollectedUtc, SnmpInterfaces? Snapshot, bool Stale);
 public sealed record NetworkHistory(DateTime Start, DateTime End, List<MonitorSeries> Charts);
 
 public sealed partial class MonitoringAdministration
@@ -77,6 +79,34 @@ public sealed partial class MonitoringAdministration
             .OrderBy(c => c.Name).Select(c => new MonitoringOption(c.Id, c.Name)).ToListAsync());
     }, logger);
 
+    public Task<ServiceResult<List<SnmpTemplate>>> TemplatesAsync() => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanBindSnmpAsync()) return ServiceResult<List<SnmpTemplate>>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        return ServiceResult<List<SnmpTemplate>>.Ok(await db.Set<SnmpTemplate>().AsNoTracking().OrderBy(t => t.Name).ToListAsync());
+    }, logger);
+
+    public Task<ServiceResult> CreateTemplateAsync(string name, SnmpHardwarePlan plan) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanBindSnmpAsync()) return ServiceResult.Fail(Forbidden);
+        if (!ValidText(name, null) || !plan.Valid()) return ServiceResult.Fail("Monitoring.InvalidTemplate");
+        await using var db = await factory.CreateContextAsync();
+        var item = new SnmpTemplate { Name = name.Trim(), PlanJson = System.Text.Json.JsonSerializer.Serialize(plan) };
+        db.Add(item);
+        return await CommitAsync(db, item, item.Name, AuditType.Create, plan);
+    }, logger, mapError: MapError);
+
+    public Task<ServiceResult> DeleteTemplateAsync(int id) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanBindSnmpAsync() || id <= 0) return ServiceResult.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        var item = await db.Set<SnmpTemplate>().FindAsync(id);
+        if (item == null) return ServiceResult.Fail(Conflict);
+        if (await db.Set<NetworkTarget>().AnyAsync(t => t.SnmpTemplateId == id)) return ServiceResult.Fail("Monitoring.TemplateInUse");
+        db.Remove(item);
+        return await CommitAsync(db, item, item.Name, AuditType.Delete, new { id });
+    }, logger, mapError: MapError);
+
     public Task<ServiceResult> SaveTargetAsync(NetworkEdit input) => ServiceOperations.RunAsync(async () =>
     {
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
@@ -87,26 +117,31 @@ public sealed partial class MonitoringAdministration
             .SingleOrDefaultAsync(t => t.Id == input.Id);
         if (target == null || target.Revision != input.Revision) return ServiceResult.Fail(Conflict);
         var bindingChanged = target.SnmpCredentialId != input.SnmpCredentialId || target.SnmpPort != input.SnmpPort;
-        if ((bindingChanged || target.SnmpCredentialId != null &&
+        if ((bindingChanged || target.SnmpTemplateId != input.SnmpTemplateId || target.SnmpCredentialId != null &&
             (target.Address != input.Address!.Trim() || target.ProbeId != input.ProbeId)) && !await CanBindSnmpAsync())
             return ServiceResult.Fail(Forbidden);
+        if (input.SnmpTemplateId is int template && (input.SnmpCredentialId == null ||
+            !await db.Set<SnmpTemplate>().AnyAsync(t => t.Id == template))) return ServiceResult.Fail("Monitoring.InvalidTemplate");
         if (input.SnmpPort is < 1 or > 65535 || input.SnmpCredentialId is int credential &&
             !await db.ManagedCredentials.IgnoreQueryFilters().AnyAsync(c => c.Id == credential &&
                 (c.Kind == CredentialKind.SnmpV2c || c.Kind == CredentialKind.SnmpV3)))
             return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
         if (input.ProbeId is int probe && !await DeviceGroupMembershipQuery.AllDevices(db)
                 .AnyAsync(d => d.Id == probe && db.Set<NetworkProbe>().Any(p => p.DeviceId == d.Id)))
-            return ServiceResult.Fail("Monitoring.InvalidTargets");
+            return ServiceResult.Fail("Monitoring.TargetProbeUnavailable");
         var profiles = input.Profiles.Select(p => p.Id).Distinct().ToArray();
+        if (input.Enabled && profiles.Length == 0)
+            return ServiceResult.Fail("Monitoring.TargetProfileRequired");
         var changed = bindingChanged || input.Id == 0 || target.Address != input.Address!.Trim() || target.Enabled != input.Enabled ||
             target.ProbeId != input.ProbeId || !target.Profiles.Select(p => p.Id).ToHashSet().SetEquals(profiles);
         if (changed) target.CheckRevision = Guid.NewGuid();
         target.Profiles = await db.Set<MonitoringProfile>().Where(p => p.Network && profiles.Contains(p.Id)).ToListAsync();
-        if (target.Profiles.Count != profiles.Length || input.Enabled && profiles.Length == 0)
-            return ServiceResult.Fail("Monitoring.InvalidTargets");
+        if (target.Profiles.Count != profiles.Length)
+            return ServiceResult.Fail("Monitoring.TargetProfileUnavailable");
         if (input.Enabled && input.SnmpCredentialId == null && await db.Set<MonitoringProfile>()
-                .AnyAsync(p => profiles.Contains(p.Id) && p.Monitors.Any(m => m.Type == MonitorType.SnmpSystem)))
+                .AnyAsync(p => profiles.Contains(p.Id) && p.Monitors.Any(m => m.Type == MonitorType.SnmpSystem || m.Type == MonitorType.SnmpValue)))
             return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
+        target.SnmpTemplateId = input.SnmpTemplateId;
         target.SnmpCredentialId = input.SnmpCredentialId;
         target.SnmpPort = input.SnmpPort;
         target.DeviceType = input.DeviceType;
@@ -118,7 +153,7 @@ public sealed partial class MonitoringAdministration
         target.Revision = Guid.NewGuid();
         if (input.Id == 0) db.Add(target);
         return await CommitAsync(db, target, target.Name, input.Id == 0 ? AuditType.Create : AuditType.Update,
-            new { target.DeviceType, target.Address, target.Enabled, target.ProbeId, target.SnmpCredentialId, target.SnmpPort, profiles });
+            new { target.DeviceType, target.Address, target.Enabled, target.ProbeId, target.SnmpCredentialId, target.SnmpPort, target.SnmpTemplateId, profiles });
     }, logger, mapError: MapError);
 
     public Task<ServiceResult> DeleteTargetAsync(int id, Guid revision) => ServiceOperations.RunAsync(async () =>
@@ -161,13 +196,13 @@ public sealed partial class MonitoringAdministration
                 else rows.Add(new(m.Name, s.Healthy, s.Detail, s.Milliseconds, s.CheckedUtc));
                 if (s?.SnmpSystemJson != null && s.TargetRevision == t.CheckRevision && s.MonitorRevision == m.Revision)
                     rows[^1] = rows[^1] with { SystemInfo = System.Text.Json.JsonSerializer.Deserialize<SnmpSystemInfo>(s.SnmpSystemJson),
+                        Hardware = s.HardwareJson == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardware>(s.HardwareJson),
                         SnmpCollectedUtc = s.SnmpCollectedUtc };
             }
-            var status = !t.Enabled ? "Disabled" : blocked.Contains(-t.Id) ? "Unreachable" : rows.Any(r => r.Healthy == false) ? "Failed" :
-                rows.Count == 0 || rows.Any(r => r.Healthy == null) ? "Unknown" : "Healthy";
+            var status = TargetHealth(t.Enabled, blocked.Contains(-t.Id), rows.Select(r => r.Healthy));
             result.Add(new(new NetworkEdit
             {
-                SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort,
+                SnmpTemplateId = t.SnmpTemplateId, SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort,
                 Id = t.Id, Name = t.Name, DeviceType = t.DeviceType, Revision = t.Revision, Description = t.Description, Address = t.Address,
                 Enabled = t.Enabled, ProbeId = t.ProbeId,
                 Profiles = t.Profiles.OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name)).ToList()
@@ -188,6 +223,26 @@ public sealed partial class MonitoringAdministration
         return ServiceResult<(List<MonitorIncident>, List<MonitorIncident>)>.Ok((active, recent));
     }, logger);
 
+    public Task<ServiceResult<InterfaceInventory>> InterfacesAsync(int id) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync()) return ServiceResult<InterfaceInventory>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        var result = await (from snapshot in db.Set<NetworkInterfaceSnapshot>()
+            join target in db.Set<NetworkTarget>() on snapshot.TargetId equals target.Id
+            join monitor in db.Set<MonitorDefinition>() on snapshot.MonitorId equals monitor.Id
+            join state in db.Set<NetworkCheckState>() on new { snapshot.TargetId, snapshot.MonitorId }
+                equals new { state.TargetId, state.MonitorId }
+            where target.Id == id && target.CheckRevision == snapshot.TargetRevision &&
+                monitor.Revision == snapshot.MonitorRevision && monitor.Type == MonitorType.SnmpSystem &&
+                NetworkAssignments.Targets(db).Any(a => a.DeviceId == -id && a.MonitorId == monitor.Id)
+            orderby snapshot.CollectedUtc descending
+            select new { snapshot.CollectedUtc, snapshot.Payload, state.CheckedUtc, state.Healthy, monitor.SampleSeconds })
+            .FirstOrDefaultAsync();
+        var stale = result != null && (result.Healthy != true || result.CheckedUtc != result.CollectedUtc ||
+            result.CollectedUtc < DateTime.UtcNow.AddSeconds(-2 * result.SampleSeconds - 30));
+        return ServiceResult<InterfaceInventory>.Ok(new(result?.CollectedUtc, SnmpInterfaces.Unpack(result?.Payload), stale));
+    }, logger);
+
     public Task<ServiceResult<NetworkHistory>> NetworkHistoryAsync(int id, int hours) => ServiceOperations.RunAsync(async () =>
     {
         if (!await ViewAsync()) return ServiceResult<NetworkHistory>.Fail(Forbidden);
@@ -201,17 +256,21 @@ public sealed partial class MonitoringAdministration
                    join m in db.Set<MonitorDefinition>() on s.MonitorId equals m.Id
                    where s.TargetId == id && s.TargetRevision == n.CheckRevision && s.MonitorRevision == m.Revision &&
                        s.AtUtc >= start && s.AtUtc <= end
-                   select new { s.AtUtc, s.Milliseconds, m.Id, m.Name, m.Type, m.SampleSeconds };
+                   select new { s.AtUtc, Sample = s.Reading ?? s.Milliseconds, m.Id, m.Name, m.Type, m.SampleSeconds };
         var buckets = await data.GroupBy(x => new { x.Id, x.Name, x.Type, x.SampleSeconds,
             Bucket = Math.Floor((x.AtUtc - start).TotalSeconds / seconds) }).Select(g => new
             {
                 g.Key.Id, g.Key.Name, g.Key.Type, g.Key.SampleSeconds, At = g.Max(x => x.AtUtc),
-                Average = g.Average(x => x.Milliseconds), Min = g.Min(x => x.Milliseconds),
-                Max = g.Max(x => x.Milliseconds), Count = g.Count()
+                Average = g.Average(x => x.Sample), Min = g.Min(x => x.Sample),
+                Max = g.Max(x => x.Sample), Count = g.Count()
             }).ToListAsync();
+        var ids = buckets.Where(x => x.Type == MonitorType.SnmpValue).Select(x => x.Id).Distinct().ToArray();
+        var units = ids.Length == 0 ? new Dictionary<int, string>() : (await db.Set<MonitorDefinition>().AsNoTracking()
+            .Where(m => ids.Contains(m.Id) && m.Type == MonitorType.SnmpValue).ToListAsync())
+            .ToDictionary(m => m.Id, m => ((NetworkSettings)m.ReadSettings()).Metric!.Unit);
         var series = buckets.GroupBy(x => new { x.Id, x.Name, x.Type, x.SampleSeconds }).Select(g =>
             new MonitorSeries(g.Key.Id, g.Key.Name, g.Key.Type, Math.Max(seconds, g.Key.SampleSeconds),
-                g.OrderBy(x => x.At).Select(x => new MetricPoint(x.At, x.Average, x.Min, x.Max, x.Count)).ToList())).ToList();
+                g.OrderBy(x => x.At).Select(x => new MetricPoint(x.At, x.Average, x.Min, x.Max, x.Count)).ToList(), units.GetValueOrDefault(g.Key.Id))).ToList();
         return ServiceResult<NetworkHistory>.Ok(new(start, end, series));
     }, logger);
 }

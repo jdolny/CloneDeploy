@@ -14,9 +14,11 @@ public sealed class NetworkSettings : ConditionSettings
     public string? ExpectedContent { get; set; }
     public string? ExpectedAddress { get; set; }
     public int CertificateDays { get; set; } = 30;
+    public SnmpMetric? Metric { get; set; }
     public bool TrackLatency { get; set; }
 
     public override string? Validate() =>
+        Metric != null && !Metric.Valid() ? "Monitoring.InvalidMetric" :
         Retries is < 0 or > 2 || TimeoutSeconds is < 1 or > 30 || Port is < 1 or > 65535 || ExpectedStatus is < 200 or > 599 ||
         CertificateDays is < 1 or > 3650 || !Text(Path, 1024) || !Path.StartsWith('/') ||
         Path.StartsWith("//", StringComparison.Ordinal) || Path.Contains('\\') || Path.Contains('#') ||
@@ -52,10 +54,10 @@ public enum NetworkOutcome
 }
 
 public sealed record NetworkRequest(Guid Id, Guid DeviceGuid, DateTimeOffset ExpiresUtc,
-    string Host, MonitorType Type, NetworkSettings? Settings, SnmpAccess? Snmp = null);
+    string Host, MonitorType Type, NetworkSettings? Settings, SnmpAccess? Snmp = null, bool DiscoverInterfaces = false, PortRequest? Port = null, SnmpHardwarePlan? Hardware = null, SnmpBrowse? Browse = null);
 
-public sealed record NetworkReply(Guid Id, NetworkOutcome Outcome, double Milliseconds, int? Value = null, SnmpSystemInfo? SystemInfo = null)
+public sealed record NetworkReply(Guid Id, NetworkOutcome Outcome, double Milliseconds, int? Value = null, SnmpSystemInfo? SystemInfo = null, byte[]? InterfacePayload = null, PortReading? Reading = null, SnmpHardware? Hardware = null, double? RawValue = null, double? Capacity = null, SnmpPage? Page = null, bool HostFallbacks = false)
 {
     public bool Valid(Guid expected) => expected != Guid.Empty && Id == expected && Enum.IsDefined(Outcome) &&
-        Milliseconds is >= 0 and <= 60000 && (SystemInfo == null || SystemInfo.Valid());
+        Milliseconds is >= 0 and <= 60000 && (Reading == null || Reading.Valid()) && InterfacePayload is not { Length: > SnmpInterfaces.MaxPayload } && (SystemInfo == null || SystemInfo.Valid());
 }

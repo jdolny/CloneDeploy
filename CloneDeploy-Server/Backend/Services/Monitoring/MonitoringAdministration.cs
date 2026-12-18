@@ -119,6 +119,10 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         var item = input.Id == 0 ? new MonitorDefinition() : await db.Set<MonitorDefinition>().FindAsync(input.Id);
         if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
         if (item.Type == MonitorType.Script && !await CanDeployAsync()) return ServiceResult.Fail(Forbidden);
+        if ((input.Type == MonitorType.SnmpValue || item.Type == MonitorType.SnmpValue) && !await CanBindSnmpAsync())
+            return ServiceResult.Fail(Forbidden);
+        if (settings is NetworkSettings net && (net.Metric != null) != (input.Type == MonitorType.SnmpValue))
+            return ServiceResult.Fail("Monitoring.InvalidMetric");
         if (settings is NetworkSettings network && input.SampleSeconds < network.TimeoutSeconds)
             return ServiceResult.Fail("Monitoring.InvalidNetwork");
         if (settings is ScriptCheckSettings script)
@@ -200,6 +204,16 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
     {
         var user = await access.CurrentUserAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
+        if (item is NetworkTarget edited && type == AuditType.Update &&
+            db.Entry(edited).Property(t => t.SnmpTemplateId).OriginalValue != edited.SnmpTemplateId)
+        {
+            // Refresh inventory without retiring existing availability and port incidents.
+            await AlertLifecycle.LockAsync(db, -edited.Id, default);
+            await db.Set<NetworkInterfaceSnapshot>().Where(x => x.TargetId == edited.Id).ExecuteDeleteAsync();
+            await db.Set<NetworkCheckState>().Where(x => x.TargetId == edited.Id && x.SnmpSystemJson != null)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.HardwareJson, (string?)null)
+                    .SetProperty(x => x.NextUtc, DateTime.UtcNow).SetProperty(x => x.Lease, Guid.Empty));
+        }
         if (item is NetworkTarget target && type != AuditType.Create &&
             (type == AuditType.Delete || db.Entry(target).Property(t => t.CheckRevision).OriginalValue != target.CheckRevision))
         {

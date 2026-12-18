@@ -76,9 +76,37 @@
             <MudNumericField T="int" @bind-Value="network.TimeoutSeconds" Label="@Loc["Monitoring.Timeout"]" Min="1"
                              Max="@Math.Min(30, Definition.SampleSeconds)" Variant="Variant.Outlined" />
         </MudItem>
-        @if (Definition.Type == MonitorType.SnmpSystem)
+        @if (Definition.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue)
         {
             <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.Retries" Label="@Loc["Monitoring.SnmpRetries"]" Min="0" Max="2" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (network.Metric is { } metric)
+        {
+            <MudItem xs="12">
+                <MudSelect T="SnmpPreset" Value="metric.Preset" ValueChanged="@(preset => network.Metric = SnmpMetric.Create(preset))"
+                           Label="@Loc["Monitoring.MetricPreset"]" Variant="Variant.Outlined">
+                    @foreach (var preset in System.Enum.GetValues<SnmpPreset>())
+                    {
+                        <MudSelectItem Value="@preset">@Loc["Monitoring.Metric" + preset]</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="metric.Oid" Required="true" MaxLength="128" Label="@Loc["Monitoring.MetricOid"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="metric.CapacityOid" MaxLength="128" Label="@Loc["Monitoring.CapacityOid"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="6"><MudNumericField T="double" @bind-Value="metric.Multiplier" Min="1e-9" Max="1e9" Label="@Loc["Monitoring.MetricFactor"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField Value="metric.Unit" ValueChanged="@((string? unit) => metric.Unit = unit ?? string.Empty)" T="string" MaxLength="16" Label="@Loc["Monitoring.MetricUnit"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="SnmpComparison" @bind-Value="metric.Comparison" Label="@Loc["Monitoring.MetricRule"]" Variant="Variant.Outlined">
+                    @foreach (var rule in System.Enum.GetValues<SnmpComparison>())
+                    {
+                        <MudSelectItem Value="@rule">@Loc["Monitoring.Metric" + rule]</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            @if (metric.Comparison != SnmpComparison.Observe)
+            {
+                <MudItem xs="12" sm="6"><MudNumericField T="double" @bind-Value="metric.Threshold" Label="@Loc["Monitoring.MetricThreshold"]" Variant="Variant.Outlined" /></MudItem>
+            }
         }
         @if (Definition.Type is MonitorType.TcpPort or MonitorType.Http or MonitorType.CertificateExpiry)
         {
@@ -102,7 +130,7 @@
         {
             <MudItem xs="12" sm="6"><MudTextField @bind-Value="network.ExpectedAddress" Label="@Loc["Monitoring.ExpectedAddress"]" Variant="Variant.Outlined" /></MudItem>
         }
-        <MudItem xs="12"><MudSwitch @bind-Value="network.TrackLatency" Color="Color.Primary" Label="@Loc["Monitoring.TrackLatency"]" /></MudItem>
+        <MudItem xs="12"><MudSwitch @bind-Value="network.TrackLatency" Color="Color.Primary" Label="@Loc[network.Metric == null ? "Monitoring.TrackLatency" : "Monitoring.RecordMetric"]" /></MudItem>
     }
     @if (condition is NamedCheckSettings named)
     {
@@ -137,6 +165,8 @@
     <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="occurrence.Count" Label="@Loc["Monitoring.Count"]" Min="1" Max="1000000" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="occurrence.WindowMinutes" Label="@Loc["Monitoring.Window"]" Min="1" Max="1440" Variant="Variant.Outlined" /></MudItem>
     }
+    @if (condition is not NetworkSettings { Metric.Comparison: SnmpComparison.Observe })
+    {
     <MudItem xs="12" sm="4">
         <MudSelect T="MonitorSeverity" @bind-Value="condition.Severity" Label="@Loc["Monitoring.Severity"]" Variant="Variant.Outlined">
             @foreach (var severity in System.Enum.GetValues<MonitorSeverity>())
@@ -147,6 +177,7 @@
     </MudItem>
     <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.DurationSeconds" Label="@Loc[Definition.Type == MonitorType.DeviceOffline ? "Monitoring.OfflineDuration" : "Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.RecoverySeconds" Label="@Loc["Monitoring.RecoveryTime"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    }
 }
 </MudGrid>
 
@@ -189,7 +220,7 @@
         if (Definition.Type == MonitorType.Script || Spec.Category is MonitorCategory.Security or MonitorCategory.Network) Definition.SampleSeconds = 30;
         Definition.Type = type;
         _settings = Spec.Create();
-        if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type switch { MonitorType.CertificateExpiry => 3600, MonitorType.SnmpSystem => 300, _ => 60 };
+        if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type switch { MonitorType.CertificateExpiry => 3600, MonitorType.SnmpSystem or MonitorType.SnmpValue => 300, _ => 60 };
         if (Spec.Category == MonitorCategory.Security)
             Definition.SampleSeconds = type == MonitorType.FirewallChanged ? 300 : 60;
         if (type == MonitorType.Script)
