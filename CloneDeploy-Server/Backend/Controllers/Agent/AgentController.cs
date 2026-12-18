@@ -129,7 +129,18 @@ public sealed class AgentController(AgentEnrollmentService enrollment, AgentChec
             var branding = await BrandingSettings.ReadAsync(db, ct);
             var linux = request.Platform == AgentPlatform.Linux && request.SupportsLinuxPackageUpdates
                 ? await linuxReleases.CurrentAsync(request.Architecture, ct) : null;
+            MonitoringConfiguration? monitoring = null;
+            if (request.SupportsPerformanceMonitoring)
+            {
+                try { monitoring = await MonitoringConfigurationService.PerformanceAsync(db, deviceId, request.Platform, ct); }
+                catch (Exception ex) when (!ct.IsCancellationRequested)
+                {
+                    HttpContext.RequestServices.GetRequiredService<ILogger<AgentController>>()
+                        .LogWarning(ex, "Monitoring configuration deferred for device {DeviceId}", deviceId);
+                }
+            }
             return Ok(result.Data! with {
+                Monitoring = monitoring,
                 LinuxReleaseVersion = linux?.Version,
                 LinuxUpdate = linux != null && Version.TryParse(request.ClientVersion, out var installed) &&
                     installed < Version.Parse(linux.Version) ? linux : null,

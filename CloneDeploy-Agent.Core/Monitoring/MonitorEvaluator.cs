@@ -4,10 +4,10 @@ namespace CloneDeploy_Agent.Monitoring;
 
 // One instance per monitor revision. Call with monotonic time and consecutive samples.
 // A collector that misses a sample calls Unavailable so the gap cannot count toward a duration.
-public sealed class MonitorEvaluator(MonitorSettings settings)
+public sealed class MonitorEvaluator(MonitorSettings settings, MonitorSeverity? active = null)
 {
     private TimeSpan? _warningSince, _criticalSince, _healthySince;
-    public MonitorSeverity? Active { get; private set; }
+    public MonitorSeverity? Active { get; private set; } = active;
 
     public void Unavailable() => _warningSince = _criticalSince = _healthySince = null;
 

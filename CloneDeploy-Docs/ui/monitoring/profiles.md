@@ -1,6 +1,6 @@
 # Monitoring Profiles
 
-Open **Monitoring > Monitoring Profiles**. Profiles assign [monitors](monitors.md) independently of deployment policies. Devices without matching enabled profiles have no background monitoring configuration.
+Open **Monitoring > Monitoring Profiles**. Profiles assign [monitors](monitors.md) independently of deployment policies. Devices without matching enabled profiles have no background monitoring configuration. Performance checks start or stop at the next successful check-in. Use Check In Now to apply a change sooner. Keep the combined assignment at or below 256 distinct performance checks per device.
 
 1. Choose **New Monitoring Profile** and enter a unique **Name** and optional **Description**.
 2. Select one or more **Platforms**. The platform filter applies to both direct and group assignments. Each check must support at least one selected platform. A mixed profile can include Windows Event Log and Linux system journal monitors. Each device receives only compatible checks. When names or paths vary by operating system, use separate monitors and platform-specific profiles.

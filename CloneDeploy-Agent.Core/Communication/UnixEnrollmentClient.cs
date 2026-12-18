@@ -4,7 +4,7 @@ using System.Net.NetworkInformation;
 using CloneDeploy_Agent.Contracts;
 namespace CloneDeploy_Agent;
 
-public sealed record UnixCycleResult(string Status, TimeSpan RetryAfter, Guid? DeviceGuid = null, AgentUpdateOffer? Update = null, string? LinuxReleaseVersion = null);
+public sealed record UnixCycleResult(string Status, TimeSpan RetryAfter, Guid? DeviceGuid = null, AgentUpdateOffer? Update = null, string? LinuxReleaseVersion = null, MonitoringConfiguration? Monitoring = null);
 
 public abstract class UnixEnrollmentClient(UnixConfiguration configuration, UnixIdentity identity, string directory,
     string platform, string architecture, string clientVersion, string? hardwareUuid) : IDisposable
@@ -22,7 +22,7 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
 
     private sealed record Enrollment(int SchemaVersion, Guid DeviceGuid, string CertificatePem, string CaCertificatePem);
     private sealed record Pending(int SchemaVersion, Guid RequestId, string Status, int RetryAfterSeconds);
-    protected sealed record Checkin(int SchemaVersion, Guid DeviceGuid, int CheckinIntervalSeconds, string? Platform = null, AgentUpdateOffer? MacUpdate = null, string? BrandingVersion = null, AgentFeatures? Features = null, bool UserLoginsSubmitted = false, AgentCertificateRenewal? CertificateRenewal = null, string? LinuxReleaseVersion = null, System.Text.Json.JsonElement? LinuxUpdate = null);
+    protected sealed record Checkin(int SchemaVersion, Guid DeviceGuid, int CheckinIntervalSeconds, string? Platform = null, AgentUpdateOffer? MacUpdate = null, string? BrandingVersion = null, AgentFeatures? Features = null, bool UserLoginsSubmitted = false, AgentCertificateRenewal? CertificateRenewal = null, string? LinuxReleaseVersion = null, System.Text.Json.JsonElement? LinuxUpdate = null, MonitoringConfiguration? Monitoring = null);
     public async Task<UnixCycleResult> RunOnceAsync(CancellationToken ct)
     {
         if (identity.State.CertificatePem is null)
@@ -69,7 +69,7 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
             ClientVersion = clientVersion, Architecture = architecture, Platform = platform,
             UserLogins = logins, CertificateRenewalCsr = identity.PrepareRenewal(),
             SupportsLinuxPackageUpdates = platform == AgentPlatform.Linux,
-            SupportsCertificateRenewal = true, SupportsMacPackageUpdates = platform == AgentPlatform.MacOS
+            SupportsPerformanceMonitoring = true, SupportsCertificateRenewal = true, SupportsMacPackageUpdates = platform == AgentPlatform.MacOS
         }, ct);
         if (checkin.StatusCode == HttpStatusCode.TooManyRequests) return RateLimited(checkin);
         RequireSuccess(checkin, "Check-in");
@@ -87,7 +87,7 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
         await AfterCheckinAsync(authenticated, result, logins, ct);
         return new("CheckedIn", TimeSpan.FromSeconds(Math.Clamp(result.CheckinIntervalSeconds, MinimumRetrySeconds, MaximumCheckinSeconds)), result.DeviceGuid,
             platform == AgentPlatform.MacOS ? result.MacUpdate : null,
-            platform == AgentPlatform.Linux ? result.LinuxReleaseVersion : null);
+            platform == AgentPlatform.Linux ? result.LinuxReleaseVersion : null, result.Monitoring);
     }
     private static UnixCycleResult RateLimited(HttpResponseMessage response)
     {
@@ -107,5 +107,12 @@ public abstract class UnixEnrollmentClient(UnixConfiguration configuration, Unix
         // Never echo response bodies or enrollment secrets into the daemon log.
         throw new HttpRequestException($"{operation} returned HTTP {(int)response.StatusCode}. {guidance}", null, response.StatusCode);
     }
+    internal HttpClient MonitoringClient(Guid device)
+    {
+        using var certificate = identity.GetClientCertificate() ?? throw new IOException("Missing monitoring identity.");
+        if (identity.State.DeviceGuid != device) throw new IOException("Monitoring identity changed.");
+        return http.Create(certificate);
+    }
+
     public void Dispose() => http.Dispose();
 }

@@ -24,6 +24,7 @@ public enum AgentCycleStatus
 /// </summary>
 public sealed record AgentCycleResult(AgentCycleStatus Status, TimeSpan RetryAfter, Guid? DeviceGuid = null)
 {
+    public CloneDeploy_Agent.Contracts.MonitoringConfiguration? Monitoring { get; init; }
     public string? EnrollmentWaitReason { get; init; }
     public CloneDeploy_Agent.Contracts.AgentUpdateOffer? Update { get; init; }
 
@@ -160,7 +161,8 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity, IL
         bool UserLoginsSubmitted = false,
         CloneDeploy_Agent.Contracts.AgentUpdateOffer? Update = null,
         string? BrandingVersion = null, CloneDeploy_Agent.Contracts.AgentFeatures? Features = null,
-        CloneDeploy_Agent.Contracts.AgentCertificateRenewal? CertificateRenewal = null);
+        CloneDeploy_Agent.Contracts.AgentCertificateRenewal? CertificateRenewal = null,
+        CloneDeploy_Agent.Contracts.MonitoringConfiguration? Monitoring = null);
 
     public async Task<AgentCycleResult> RunOnceAsync(CancellationToken cancellationToken)
     {
@@ -282,6 +284,7 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity, IL
 
         using var ownedCertificate = certificate;
         using var authenticated = CreateClient(certificate);
+        authenticated.MaxResponseContentBufferSize = 256 * 1024;
         LoginTracker?.Sample();
         var logins = UserLogins?.Pending();
         using var checkin = await authenticated.PostAsJsonAsync(
@@ -291,7 +294,7 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity, IL
                 ComputerName = WindowsDeviceName.Read(),
                 ClientVersion = typeof(AgentClient).Assembly.GetName().Version?.ToString() ?? "0.0.0",
                 Architecture = CloneDeploy_Agent.Contracts.WindowsArchitecture.Process,
-                CertificateRenewalCsr = identity.PrepareRenewal(), SupportsCertificateRenewal = true,
+                CertificateRenewalCsr = identity.PrepareRenewal(), SupportsPerformanceMonitoring = true, SupportsCertificateRenewal = true,
                 UserLogins = logins
             },
             cancellationToken);
@@ -355,6 +358,7 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity, IL
                 MaximumCheckInSeconds)),
             result.DeviceGuid)
         {
+            Monitoring = result.Monitoring,
             Update = result.Update
         };
     }
@@ -369,6 +373,13 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity, IL
 
     private HttpClient CreateClient(X509Certificate2? certificate = null)
         => http.Create(certificate);
+
+    internal HttpClient MonitoringClient(Guid device)
+    {
+        using var certificate = identity.GetClientCertificate() ?? throw new IOException("Missing monitoring identity.");
+        if (identity.State.DeviceGuid != device) throw new IOException("Monitoring identity changed.");
+        return http.Create(certificate);
+    }
 
     public void Dispose() => http.Dispose();
 

@@ -21,6 +21,19 @@ For example, choose **Security** and **Local group membership changed**. Enter t
 
 Log patterns use literal text by default. Select **Regular expression** for a non-backtracking pattern of up to 512 characters. For counted events, the occurrence count is the number of matches required within the time window. Set the alert duration to zero to trigger at the first qualifying sample.
 
+## Performance collection
+
+The Windows, macOS and Linux agents collect the four performance checks below. The other categories currently support configuration only.
+
+| Monitor | Measurement |
+|---|---|
+| CPU utilization | Percentage of CPU time spent busy across processors between samples. Linux treats I/O wait as idle. |
+| Memory utilization | Physical memory in use. Windows uses available physical memory, Linux uses MemAvailable, and macOS estimates available memory from free and inactive pages. |
+| Disk space used | Percentage of the system volume unavailable to the agent. This is the Windows system drive, the macOS data volume or the Linux root filesystem. |
+| Network utilization | Highest percentage of link speed used in either direction across active interfaces with a known speed. Loopback and tunnel interfaces are excluded. |
+
+CPU and network checks need two readings to establish a rate. A disconnected interface or unknown link speed does not count as zero usage.
+
 ## Timing and reporting
 
 Performance checks use percentages. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use a fixed **Severity** of Warning or Critical and always use **Alerts only**.
@@ -39,6 +52,12 @@ Performance checks use percentages. For example, a disk warning at 90% used corr
 For performance checks, choose recovery below warning and warning below critical. An alert can escalate from warning to critical. It retains the highest severity until the recovery condition is sustained. An unavailable sample interrupts timing without clearing an active alert. Both durations accept 0 to 86400 seconds. Zero requests immediate evaluation at the next sample.
 
 Select **Create** to save the new monitor. Open its name to make changes and select **Save**. Changes apply to every profile using the monitor. **Cancel** discards edits. Remove a monitor from all profiles before deleting it.
+
+## Delivery and retention
+
+At check-in, the agent receives its assigned performance monitors. The agent evaluates samples locally. **Alerts only** sends a report when a warning or critical condition starts, escalates or recovers. **Alerts and history** also sends minimum, average, maximum and sample count at the first sample on or after the reporting interval. Checks due together share readings.
+
+An agent can queue up to 512 unsent reports in memory. During an outage it retries automatically and gives alert changes priority over summaries. Restarting the agent discards unsent reports and partial summaries. The server retains readings for 30 days and keeps open alert levels separately. Alert changes are recorded on the server. This collection step does not send notification emails.
 
 ## Assignments and permissions
 

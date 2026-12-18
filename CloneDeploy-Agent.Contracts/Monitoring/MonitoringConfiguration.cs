@@ -60,7 +60,7 @@ public static class MonitorCatalog
 }
 
 public sealed record AgentMonitor(int Id, Guid Revision, MonitorType Type, int SampleSeconds,
-    int ReportSeconds, JsonElement Settings)
+    int ReportSeconds, JsonElement Settings, MonitorSeverity? Active = null)
 {
     public MonitorSettings ReadSettings() => MonitorCatalog.Decode(Type, Settings.GetRawText());
 }

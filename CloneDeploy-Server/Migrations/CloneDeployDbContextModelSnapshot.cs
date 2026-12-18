@@ -239,6 +239,30 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("ActiveImagingTasks");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ActiveMonitorAlert", b =>
+                {
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MonitorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ObservedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Revision")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DeviceId", "MonitorId");
+
+                    b.HasIndex("MonitorId");
+
+                    b.ToTable("ActiveMonitorAlerts", (string)null);
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.AgentCertificate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3964,6 +3988,55 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("MonitorDefinitions", (string)null);
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MonitorReading", b =>
+                {
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("Average")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Current")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Maximum")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Minimum")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("MonitorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ObservedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Previous")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ReceivedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Revision")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DeviceId", "ReportId");
+
+                    b.HasIndex("MonitorId");
+
+                    b.HasIndex("ReceivedUtc");
+
+                    b.HasIndex("DeviceId", "MonitorId", "ObservedUtc");
+
+                    b.ToTable("MonitorReadings", (string)null);
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MonitoringProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -6596,6 +6669,21 @@ namespace CloneDeploy_Server.Migrations
                     b.Navigation("Device");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ActiveMonitorAlert", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("MonitorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.AgentCertificate", b =>
                 {
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
@@ -7757,6 +7845,21 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired();
 
                     b.Navigation("ActionReference");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MonitorReading", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("MonitorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MulticastSession", b =>

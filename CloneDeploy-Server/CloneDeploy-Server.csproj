@@ -78,6 +78,7 @@
       <None Remove="App_Data/AgentInstallers/**" />
 
       <InternalsVisibleTo Include="PolicyPlatforms.Tests" />
+      <InternalsVisibleTo Include="Monitoring" />
       <ProjectReference Include="../CloneDeploy-Agent.Contracts/CloneDeploy-Agent.Contracts.csproj" />
       <ProjectReference Include="../CloneDeploy-SiteService.Transport/CloneDeploy-SiteService.Transport.csproj" />
 
