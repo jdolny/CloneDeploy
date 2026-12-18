@@ -37,7 +37,7 @@ CPU and network checks need two readings to establish a rate. A disconnected int
 
 ## Device offline
 
-Under **Availability**, select **Device offline**. Assign it to a profile for devices expected to stay online. The server uses the existing agent connection heartbeat and recent check-ins. It does not ping devices or require an extra agent request.
+Under **Availability**, select **Device offline**. Assign it to an enabled [monitoring profile](profiles.md) for devices expected to stay online. Only devices assigned this check can trigger a Device offline alert on the [overview](overview.md). The server uses the existing agent connection heartbeat and recent check-ins. It does not ping devices or require an extra agent request.
 
 The default severity is Critical. The **Offline duration (seconds)** defaults to 300. The absence timer starts when the server first observes no current connection or recent check-in, allowing 90 seconds for presence to expire. A server restart restarts the absence timer for devices without an open alert. Set a recovery duration if a device must stay online before the alert clears. An open alert remains visible under [Active Alerts](alerts.md).
 

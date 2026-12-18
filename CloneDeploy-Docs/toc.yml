@@ -104,6 +104,8 @@
           href: ui/devices/device-history-audits.md
       - name: "Relations"
         href: ui/devices/device-details-relations.md
+      - name: "Monitoring"
+        href: ui/devices/device-details-monitoring.md
       - name: "Connect"
         href: ui/devices/device-connect.md
         items:
@@ -117,6 +119,8 @@
           href: ui/devices/device-connect-processes.md
         - name: "Remote viewing"
           href: ui/devices/device-connect-remote-viewing.md
+        - name: "Performance"
+          href: ui/devices/device-connect-performance.md
     - name: "Device Groups"
       href: ui/devices/device-groups.md
       items:
@@ -142,6 +146,8 @@
       href: ui/devices/approvals.md
   - name: "Monitoring"
     items:
+    - name: "Overview"
+      href: ui/monitoring/overview.md
     - name: "Active Alerts"
       href: ui/monitoring/alerts.md
     - name: "Alert History"

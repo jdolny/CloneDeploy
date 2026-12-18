@@ -505,6 +505,13 @@
     "label": "Remote viewing"
   },
   {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/Connection/DeviceConnectionPanel.razor",
+    "tab": "@Loc[\"Monitoring.Performance\"]",
+    "title": "Performance",
+    "href": "ui/devices/device-connect-performance.html",
+    "label": "Performance"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/DeviceHistoryTab.razor",
     "tab": "@Loc[LocKeys.Common.Actions]",
     "title": "Actions",
@@ -678,6 +685,13 @@
     "title": "Relations",
     "href": "ui/devices/device-details-relations.html",
     "label": "Relations"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/ManageDevicePage.razor",
+    "tab": "@Loc[\"Monitoring.Title\"]",
+    "title": "Monitoring",
+    "href": "ui/devices/device-details-monitoring.html",
+    "label": "Monitoring"
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Imaging/DriverPacks/ManageDriverPage.razor",

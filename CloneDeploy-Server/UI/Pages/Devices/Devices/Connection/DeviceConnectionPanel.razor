@@ -1,6 +1,7 @@
 @inject AgentService Agents
 @inject AuthenticationStateProvider Authentication
 @inject IAuthorizationService Authorization
+@using CloneDeploy_Server.UI.Pages.Monitoring
 @implements IDisposable
 
 @if (ShowConnectButton)
@@ -192,6 +193,16 @@
                         }
                     </MudTabPanel>
                 }
+                @if (_canMonitor)
+                {
+                    <MudTabPanel Text="@Loc["Monitoring.Performance"]" Icon="@Icons.Material.Filled.MonitorHeart">
+                        <TabHelp Href="ui/devices/device-connect-performance.html" Title="@Loc["Monitoring.Performance"]" />
+                        @if (_open && _activeTab == (IsLinux ? 2 : IsMac ? 3 : 5))
+                        {
+                            <LivePerformanceTab DeviceId="Device.Id" DeviceGuid="Device.Guid" @key="Device.Id" />
+                        }
+                    </MudTabPanel>
+                }
             </MudTabs>
         </div>
     </div>
@@ -285,13 +296,14 @@
     // AuthorizeView clears its child while awaiting each permission check. Keeping the
     // display decision here prevents normal parent renders from destroying live sessions.
     // Every command and WebSocket connection still authorizes on the server.
-    private bool _canView, _canTerminal, _canServices, _canProcesses, _canRemote, _canActions, _canImage, _canPower, _canCheckIn, _canInventory;
+    private bool _canMonitor, _canView, _canTerminal, _canServices, _canProcesses, _canRemote, _canActions, _canImage, _canPower, _canCheckIn, _canInventory;
     private readonly object _powerActionsSection = new();
     protected override async Task OnInitializedAsync()
     {
         _open = InitiallyOpen;
         var user = (await Authentication.GetAuthenticationStateAsync()).User;
         _canView = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceView)).Succeeded;
+        _canMonitor = _canView && (await Authorization.AuthorizeAsync(user, Constants.Permissions.MonitoringView)).Succeeded;
         _canTerminal = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceTerminal)).Succeeded;
         _canServices = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceServices)).Succeeded;
         _canProcesses = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceProcesses)).Succeeded;

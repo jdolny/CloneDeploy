@@ -5,6 +5,7 @@ public static class AgentHubProtocol
     public const string Wake = "Wake";
     public const string Route = "/api/agent/v1/live";
     public const string ImagingBoot = "ImagingBoot";
+    public const string LivePerformance = "LivePerformance";
     public const string ReadLog = "ReadLog";
     public const string DeviceTools = "DeviceTools";
     public const string RemoteDesktop = "RemoteDesktop";

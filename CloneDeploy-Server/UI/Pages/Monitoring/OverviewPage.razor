@@ -1,0 +1,141 @@
+@page "/monitoring/overview"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+@implements IDisposable
+
+<AppPageTitle Text="@Loc["Monitoring.Overview"]" />
+<div class="d-flex align-center mb-3 gap-2">
+    <MudText Typo="Typo.h6">@Loc["Monitoring.Monitored"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
+    <MudSpacer />
+    @if (_data != null) { <MudText Typo="Typo.caption">@_data.AsOfUtc.ToString("T") UTC</MudText> }
+    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
+</div>
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_data is { } data)
+{
+    <MudGrid Spacing="3">
+        @foreach (var health in System.Enum.GetValues<MonitoringHealth>().Reverse())
+        {
+            <MudItem xs="12" sm="4">
+                <MudButton FullWidth="true" Color="@Tint(health)" OnClick="@(() => Filter(health))"
+                           Variant="@(_health == health ? Variant.Filled : Variant.Outlined)" aria-pressed="@(_health == health)">
+                    <div class="py-2">
+                        <MudText Typo="Typo.h4">@data.Counts.GetValueOrDefault(health)</MudText>
+                        @Loc["Monitoring.Health" + health]
+                    </div>
+                </MudButton>
+            </MudItem>
+        }
+        <MudItem xs="12" lg="6">
+            <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="data.Active" ShowDevice="true" Changed="Load" />
+        </MudItem>
+        <MudItem xs="12" lg="6">
+            <MonitorIncidents Title="@Loc["Monitoring.Recoveries"]" Rows="data.Recoveries" ShowDevice="true" Changed="Load" />
+        </MudItem>
+    </MudGrid>
+    <div class="d-flex align-center mt-4 mb-2 gap-3 flex-wrap">
+        <MudText Typo="Typo.h6">@Loc["Monitoring.Devices"] (@data.Matching)</MudText>
+        <MudSpacer />
+        <MudTextField T="string" @bind-Value="_search" @bind-Value:after="Search" Clearable="true"
+                      DebounceInterval="350" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Placeholder="@Loc["Monitoring.SearchDevices"]" aria-label="@Loc["Monitoring.SearchDevices"]" />
+    </div>
+    <MudSimpleTable Dense="true" Outlined="true" Hover="true" Elevation="0">
+        <thead><tr>
+            <th>@Loc["Monitoring.Device"]</th><th>@Loc["Monitoring.Platforms"]</th>
+            <th>@Loc["Monitoring.Status"]</th><th>@Loc["Monitoring.Alerts"]</th>
+        </tr></thead>
+        <tbody>
+            @foreach (var row in data.Devices)
+            {
+                <tr>
+                    <td>
+                        @if (data.CanViewDevices) { <MudLink Href="@($"/devices/manage/{row.Id}?tab=monitoring")">@row.Name</MudLink> }
+                        else { @row.Name }
+                    </td>
+                    <td>@row.Platform</td>
+                    <td>
+                        <MudText Color="@Tint(row.Health)" Typo="Typo.body2">
+                            @Loc["Monitoring.Health" + row.Health]
+                            @if (row.Offline) { <span> (@Loc["Monitoring.DeviceOffline"])</span> }
+                        </MudText>
+                    </td>
+                    <td>@row.Alerts</td>
+                </tr>
+            }
+            @if (data.Devices.Count == 0) { <tr><td colspan="4">@Loc["Monitoring.Empty"]</td></tr> }
+        </tbody>
+    </MudSimpleTable>
+    @if (data.Matching > SizePerPage)
+    {
+        <MudPagination Class="mt-3" Count="@Pages(data)" @bind-Selected="_page" @bind-Selected:after="Load" />
+    }
+}
+else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
+
+@code {
+    private const int SizePerPage = 20;
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(30));
+    private MonitoringOverview? _data;
+    private MonitoringHealth? _health;
+    private string? _search, _error;
+    private int _page = 1;
+    private CancellationTokenSource? _request;
+    private bool _disposed;
+
+    private static int Pages(MonitoringOverview data) => Math.Max(1, (data.Matching + SizePerPage - 1) / SizePerPage);
+    private static Color Tint(MonitoringHealth health) => health switch
+    {
+        MonitoringHealth.Critical => Color.Error, MonitoringHealth.Warning => Color.Warning,
+        MonitoringHealth.NoAlerts => Color.Success, _ => Color.Default
+    };
+
+    protected override Task OnInitializedAsync() => Load();
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = Refresh();
+    }
+    private async Task Refresh()
+    {
+        while (await _timer.WaitForNextTickAsync())
+        {
+            if (_request != null) continue;
+            try { await Load(); }
+            catch (OperationCanceledException) { continue; }
+            if (!_disposed) StateHasChanged();
+        }
+    }
+    private Task Filter(MonitoringHealth health)
+    {
+        _health = _health == health ? null : health;
+        return Search();
+    }
+    private Task Search()
+    {
+        _page = 1;
+        return Load();
+    }
+    private async Task Load()
+    {
+        if (_disposed) return;
+        _request?.Cancel();
+        using var request = _request = new();
+        var result = await Monitoring.OverviewAsync(_search, _health, _page - 1, SizePerPage, request.Token);
+        if (request.IsCancellationRequested) return;
+        _request = null;
+        _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
+        if (!result.HasData) return;
+        _data = result.Data!;
+        if (_page > Pages(_data))
+        {
+            _page = Pages(_data);
+            await Load();
+        }
+    }
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer.Dispose();
+        _request?.Cancel();
+    }
+}

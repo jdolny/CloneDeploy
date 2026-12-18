@@ -2,6 +2,8 @@
 @attribute [Authorize(Policy = Constants.Permissions.DeviceView)]
 
 
+@using CloneDeploy_Server.UI.Pages.Monitoring
+@inject SharedResourceAccess Access
 @inject DeviceService DeviceService
 @inject DeviceService ActivityService
 @implements IDisposable
@@ -54,7 +56,7 @@ else
         </div>
     </SectionContent>
     <div class="device-detail device-workspace">
-        <ResponsiveTabs PanelOrder="@(IsWindows ? new int[] { 4, 1, 0, 2, 3, 5 } : new int[] { 1, 0, 2, 3, 4 })" @bind-ActivePanelIndex="_activePanelIndex" KeepPanelsAlive="true" Class="device-primary-tabs" TabPanelsClass="device-section-content">
+        <ResponsiveTabs PanelOrder="@PanelOrder" @bind-ActivePanelIndex="_activePanelIndex" KeepPanelsAlive="true" Class="device-primary-tabs" TabPanelsClass="device-section-content">
             @if (IsWindows)
             {
                 <MudTabPanel Text="@Loc[LocKeys.Device.Imaging]" Icon="@Icons.Material.Outlined.Storage">
@@ -87,6 +89,16 @@ else
                     </MudStack>
                 }
             </MudTabPanel>
+            @if (_canMonitor)
+            {
+                <MudTabPanel Text="@Loc["Monitoring.Title"]" Icon="@Icons.Material.Filled.MonitorHeart">
+                    <TabHelp Href="ui/devices/device-details-monitoring.html" Title="@Loc["Monitoring.Title"]" />
+                    @if (_activePanelIndex == 6)
+                    {
+                        <DeviceMonitoringTab DeviceId="_device.Id" @key="_device.Id" />
+                    }
+                </MudTabPanel>
+            }
         </ResponsiveTabs>
     </div>
 }
@@ -123,6 +135,14 @@ else
     public void Dispose() { _disposed = true; _activitySubscription?.Dispose(); }
     [Parameter] public int Id { get; set; }
     [SupplyParameterFromQuery(Name = "inventory")] public string? InventorySection { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")] public string? RequestedTab { get; set; }
+    private bool _canMonitor;
+    private int[] PanelOrder => IsWindows
+        ? (_canMonitor ? [4, 1, 0, 2, 3, 5, 6] : [4, 1, 0, 2, 3, 5])
+        : (_canMonitor ? [1, 0, 2, 3, 4, 6] : [1, 0, 2, 3, 4]);
+    protected override async Task OnInitializedAsync() =>
+        _canMonitor = await Access.AllowedAsync(Constants.Permissions.MonitoringView);
 
     private int _activePanelIndex;
     private Device? _device;
@@ -207,12 +227,13 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        if (InventorySection == "certificates") _activePanelIndex = 1;
+        if (_canMonitor && RequestedTab == "monitoring") _activePanelIndex = 6;
+        else if (InventorySection == "certificates") _activePanelIndex = 1;
         if (_disposed || _loadedDeviceId == Id) return;
         _loadedDeviceId = Id;
         _device = null;
         _inventoryTabs = null;
-        _activePanelIndex = InventorySection == "certificates" ? 1 : 0;
+        _activePanelIndex = _canMonitor && RequestedTab == "monitoring" ? 6 : InventorySection == "certificates" ? 1 : 0;
         await OnRetryClicked();
     }
 

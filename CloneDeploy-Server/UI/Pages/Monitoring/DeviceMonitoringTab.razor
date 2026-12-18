@@ -1,0 +1,82 @@
+@implements IDisposable
+
+<div class="d-flex align-center flex-wrap mb-4 gap-2">
+    <MudText Typo="Typo.h6">@Loc["Monitoring.Performance"]</MudText>
+    <MudSpacer />
+    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+        @foreach (var hours in new[] { 1, 6, 24, 168, 720 })
+        {
+            <MudButton Color="@(_hours == hours ? Color.Primary : Color.Default)" OnClick="@(() => Select(hours))"
+                       aria-pressed="@(_hours == hours)">@(hours > 24 ? $"{hours / 24}d" : $"{hours}h")</MudButton>
+        }
+    </MudButtonGroup>
+    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
+</div>
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+else if (_data is { } data)
+{
+    <MudGrid Spacing="3">
+        @if (data.Charts.Count == 0)
+        {
+            <MudItem xs="12"><MudText>@Loc["Monitoring.NoSamples"]</MudText></MudItem>
+        }
+        @foreach (var series in data.Charts)
+        {
+            <MudItem xs="12" lg="6">
+                <PerformanceChart Series="series" Start="data.StartUtc" End="data.EndUtc" />
+            </MudItem>
+        }
+        <MudItem xs="12" lg="6">
+            <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="data.Active" Changed="Load" />
+        </MudItem>
+        <MudItem xs="12" lg="6">
+            <MonitorIncidents Title="@Loc["Monitoring.AlertHistory"]" Rows="data.Recent" Changed="Load" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudText Typo="Typo.h6">@Loc["Monitoring.Profiles"]</MudText>
+            @if (data.Profiles.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+            @foreach (var name in data.Profiles) { <MudChip T="string" Variant="Variant.Outlined">@name</MudChip> }
+            <MudText Typo="Typo.h6" Class="mt-3">@Loc["Monitoring.Monitors"]</MudText>
+            @if (data.Definitions.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+            @foreach (var m in data.Definitions)
+            {
+                <MudChip T="string">@m.Name · @Loc["Monitoring." + m.Type]</MudChip>
+            }
+        </MudItem>
+    </MudGrid>
+}
+else { <MudProgressLinear Indeterminate="true" /> }
+
+@code {
+    [Parameter] public int DeviceId { get; set; }
+    private DeviceMonitoring? _data;
+    private string? _error;
+    private int _hours = 24;
+    private CancellationTokenSource? _request;
+    private bool _disposed;
+
+    protected override Task OnInitializedAsync() => Load();
+    private Task Select(int hours)
+    {
+        _hours = hours;
+        return Load();
+    }
+    private async Task Load()
+    {
+        if (_disposed) return;
+        _request?.Cancel();
+        using var request = _request = new();
+        _data = null;
+        _error = null;
+        var result = await Monitoring.DeviceMonitoringAsync(DeviceId, _hours, request.Token);
+        if (request.IsCancellationRequested) return;
+        _request = null;
+        if (result.HasData) _data = result.Data;
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+    public void Dispose()
+    {
+        _disposed = true;
+        _request?.Cancel();
+    }
+}

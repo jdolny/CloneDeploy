@@ -1,0 +1,115 @@
+using CloneDeploy_Agent.Contracts;
+using CloneDeploy_Server.Backend.Common;
+using CloneDeploy_Server.Backend.Data.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace CloneDeploy_Server.Backend.Services;
+
+public enum MonitoringHealth { NoAlerts, Warning, Critical }
+public sealed record MonitoredDevice(int Id, string Name, string Platform, MonitoringHealth Health, int Alerts, bool Offline);
+public sealed record MonitoringOverview(Dictionary<MonitoringHealth, int> Counts, List<MonitoredDevice> Devices,
+    int Matching, List<MonitorIncident> Active, List<MonitorIncident> Recoveries, bool CanViewDevices, DateTime AsOfUtc);
+public sealed record MetricPoint(DateTime AtUtc, double? Average, double? Minimum, double? Maximum, int Samples);
+public sealed record MonitorSeries(int Id, string Name, MonitorType Type, int IntervalSeconds, List<MetricPoint> Points);
+public sealed record DeviceMonitoring(DateTime StartUtc, DateTime EndUtc, List<string> Profiles,
+    List<MonitorDefinition> Definitions, List<MonitorIncident> Active, List<MonitorIncident> Recent, List<MonitorSeries> Charts);
+
+public sealed partial class MonitoringAdministration
+{
+    public Task<ServiceResult<MonitoringOverview>> OverviewAsync(string? search, MonitoringHealth? health,
+        int page, int size, CancellationToken ct) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync()) return ServiceResult<MonitoringOverview>.Fail(Forbidden);
+        var canView = await access.AllowedAsync(Constants.Permissions.DeviceView);
+        await using var db = await factory.CreateContextAsync();
+        var now = DateTime.UtcNow;
+        var types = MonitorCatalog.Entries.Where(s => s.Category == MonitorCategory.Performance || s.Type == MonitorType.DeviceOffline)
+            .Select(s => s.Type).ToArray();
+        var supported = db.Set<MonitorDefinition>().Where(m => types.Contains(m.Type)).Select(m => m.Id);
+        var targets = AlertLifecycle.Targets(db).Where(t => supported.Contains(t.MonitorId)).Select(t => t.DeviceId);
+        var incidents = db.Set<MonitorIncident>().AsNoTracking();
+        var open = incidents.Where(a => a.ClosedUtc == null);
+        // Only the offline worker evaluates presence and applies the monitor's timing.
+        var offline = from alert in open
+                      join monitor in db.Set<MonitorDefinition>()
+                          on new { Id = alert.MonitorId, alert.Revision } equals new { monitor.Id, monitor.Revision }
+                      where monitor.Type == MonitorType.DeviceOffline
+                      select alert.DeviceId;
+        var devices = DeviceGroupMembershipQuery.AllDevices(db).Where(d => targets.Contains(d.Id))
+            .Select(d => new
+            {
+                d.Id, d.Name, d.AgentPlatform,
+                Health = open.Any(a => a.DeviceId == d.Id && a.Severity == MonitorSeverity.Critical) ? MonitoringHealth.Critical :
+                    open.Any(a => a.DeviceId == d.Id) ? MonitoringHealth.Warning : MonitoringHealth.NoAlerts
+            });
+        var counts = await devices.GroupBy(d => d.Health).Select(g => new { Health = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Health, g => g.Count, ct);
+        if (health != null) devices = devices.Where(d => d.Health == health);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = "%" + search.Trim() + "%";
+            devices = devices.Where(d => EF.Functions.ILike(d.Name, pattern));
+        }
+        var total = string.IsNullOrWhiteSpace(search)
+            ? (health == null ? counts.Values.Sum() : counts.GetValueOrDefault(health.Value))
+            : await devices.CountAsync(ct);
+        size = Math.Clamp(size, 1, 100);
+        var rows = await devices.OrderByDescending(d => d.Health).ThenBy(d => d.Name).ThenBy(d => d.Id)
+            .Skip(Math.Max(0, page) * size).Take(size)
+            .Select(d => new MonitoredDevice(d.Id, d.Name, d.AgentPlatform, d.Health,
+                open.Count(a => a.DeviceId == d.Id), offline.Contains(d.Id))).ToListAsync(ct);
+        var active = await open.OrderByDescending(a => a.Severity).ThenByDescending(a => a.ChangedUtc).Take(5).ToListAsync(ct);
+        var recovered = await incidents.Where(a => a.ClosedUtc != null && !a.Retired)
+            .OrderByDescending(a => a.ClosedUtc).Take(5).ToListAsync(ct);
+        return ServiceResult<MonitoringOverview>.Ok(new(counts, rows, total, active, recovered, canView, now));
+    }, logger);
+
+    public Task<ServiceResult<DeviceMonitoring>> DeviceMonitoringAsync(int deviceId, int hours, CancellationToken ct) =>
+        ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync() || !await access.AllowedAsync(Constants.Permissions.DeviceView))
+            return ServiceResult<DeviceMonitoring>.Fail(Forbidden);
+        var seconds = hours switch { 1 => 60, 6 => 120, 24 => 300, 168 => 1800, 720 => 7200, _ => 0 };
+        if (seconds == 0) return ServiceResult<DeviceMonitoring>.Fail("Monitoring.Invalid");
+        await using var db = await factory.CreateContextAsync();
+        var os = await db.Devices.Where(d => d.Id == deviceId && d.ArchivedAtUtc == null)
+            .Select(d => d.AgentPlatform).SingleOrDefaultAsync(ct);
+        if (os == null) return ServiceResult<DeviceMonitoring>.Fail("Common.NotFound", deviceId);
+        var end = DateTime.UtcNow;
+        var start = end.AddHours(-hours);
+        var targets = AlertLifecycle.Targets(db).Where(t => t.DeviceId == deviceId);
+        var compatible = MonitorCatalog.Entries.Where(x => x.Platforms.Contains(os)).Select(x => x.Type).ToArray();
+        var definitions = db.Set<MonitorDefinition>().AsNoTracking().Where(m => compatible.Contains(m.Type));
+        var assigned = await definitions.Where(m => targets.Any(t => t.MonitorId == m.Id)).OrderBy(m => m.Name).ToListAsync(ct);
+        var ids = assigned.Select(m => m.Id).ToArray();
+        var profiles = await db.Set<MonitoringProfile>().Where(p => targets.Any(t => t.ProfileId == p.Id && ids.Contains(t.MonitorId)))
+            .OrderBy(p => p.Name).Select(p => p.Name).ToListAsync(ct);
+        var incidents = db.Set<MonitorIncident>().AsNoTracking().Where(a => a.DeviceId == deviceId);
+        var active = await incidents.Where(a => a.ClosedUtc == null).OrderByDescending(a => a.Severity).ToListAsync(ct);
+        var recent = await incidents.Where(a => a.ClosedUtc >= start).OrderByDescending(a => a.ClosedUtc).Take(10).ToListAsync(ct);
+
+        // Never include transition values in a trend. Weight each summary by its sample count.
+        var summaries = from r in db.Set<MonitorReading>()
+                        join m in definitions on new { Id = r.MonitorId, r.Revision } equals new { m.Id, m.Revision }
+                        where r.DeviceId == deviceId && r.ObservedUtc >= start && r.ObservedUtc <= end &&
+                              r.Previous == null && r.Current == null
+                        select r;
+        var buckets = await summaries.GroupBy(r => new
+            {
+                r.MonitorId, Bucket = Math.Floor((r.ObservedUtc - start).TotalSeconds / seconds)
+            }).Select(g => new
+            {
+                g.Key.MonitorId, At = g.Max(r => r.ObservedUtc), Samples = g.Sum(r => r.Count),
+                Average = g.Sum(r => r.Average * r.Count) / g.Sum(r => r.Count),
+                Min = g.Min(r => r.Minimum), Max = g.Max(r => r.Maximum)
+            }).ToListAsync(ct);
+        var sourceIds = buckets.Select(b => b.MonitorId).Distinct().ToArray();
+        var sources = await definitions.Where(m => sourceIds.Contains(m.Id) ||
+                ids.Contains(m.Id) && m.Reporting == MonitorReporting.AlertsAndHistory)
+            .OrderBy(m => m.Type).ThenBy(m => m.Name).ToListAsync(ct);
+        var points = buckets.ToLookup(b => b.MonitorId);
+        var series = sources.Select(m => new MonitorSeries(m.Id, m.Name, m.Type, Math.Max(seconds, m.HistoryMinutes * 60),
+            points[m.Id].OrderBy(b => b.At).Select(b => new MetricPoint(b.At, b.Average, b.Min, b.Max, b.Samples)).ToList())).ToList();
+        return ServiceResult<DeviceMonitoring>.Ok(new(start, end, profiles, assigned, active, recent, series));
+    }, logger);
+}

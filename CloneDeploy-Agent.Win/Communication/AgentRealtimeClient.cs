@@ -86,6 +86,8 @@ public sealed class AgentRealtimeClient(
                                request.RequestId,
                                false,
                                "Agent imaging is unavailable.")));
+            var performance = new CloneDeploy_Agent.Monitoring.LivePerformance(deviceGuid);
+            connection.On<LivePerformanceRequest, LivePerformanceReply>(AgentHubProtocol.LivePerformance, performance.Capture);
             connection.On<AgentLogRequest, AgentLogReply>(
                 AgentHubProtocol.ReadLog,
                 request => FileLog?.Read(request, deviceGuid)

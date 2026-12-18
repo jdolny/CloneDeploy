@@ -1,0 +1,94 @@
+@using System.Globalization
+
+<MudPaper Class="pa-4" Outlined="true">
+    <div class="d-flex gap-2 align-center flex-wrap">
+        <MudText Typo="Typo.subtitle1">@Series.Name</MudText>
+        <MudSpacer />
+        <MudText Typo="Typo.caption">@(Live ? Loc["Monitoring.Current"] : Loc["Monitoring.LastAverage"])</MudText>
+        <strong style="color:@Stroke">@Percent(Series.Points.LastOrDefault()?.Average)</strong>
+    </div>
+    <div class="plot" style="color:@Stroke">
+        <div class="scale"><span>100%</span><span>50%</span><span>0%</span></div>
+        @if (_hits.Count == 0)
+        {
+            <div class="empty">@Loc["Monitoring.NoSamples"]</div>
+        }
+        <svg viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="@Series.Name">
+            <path d="M0 0H600 M0 75H600 M0 150H600" fill="none" stroke="var(--mud-palette-divider)" />
+            @if (!Live)
+            {
+                <path d="@_band" fill="currentColor" fill-opacity=".17" />
+            }
+            <path d="@_line" stroke="currentColor" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" />
+            @foreach (var hit in _hits)
+            {
+                <rect x="@hit.X" width="@hit.Width" height="150" fill="transparent"><title>@hit.Label</title></rect>
+            }
+        </svg>
+    </div>
+    <div class="axis">
+        <span>@Stamp(Start)</span>
+        @if (!Live) { <span>@Loc["Monitoring.Range"]</span> }
+        <span>@Stamp(End) UTC</span>
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public MonitorSeries Series { get; set; } = null!;
+    [Parameter] public DateTime Start { get; set; }
+    [Parameter] public DateTime End { get; set; }
+    [Parameter] public bool Live { get; set; }
+    private string _line = "", _band = "";
+    private readonly List<(string X, string Width, string Label)> _hits = [];
+    private string Stroke => Series.Type switch
+    {
+        MonitorType.CpuUsage => "var(--mud-palette-info)",
+        MonitorType.MemoryUsage => "var(--mud-palette-primary)",
+        MonitorType.DiskUsage => "var(--mud-palette-warning)",
+        _ => "var(--mud-palette-success)"
+    };
+    private string Stamp(DateTime at) => at.ToString(Live ? "HH:mm:ss" : (End - Start).TotalDays > 1 ? "MMM d HH:mm" : "HH:mm");
+    private static string Percent(double? value) => value.HasValue ? $"{value.Value:0.#}%" : "—";
+    private static string N(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Y(double? value) => N(150 - 1.5 * value!.Value);
+
+    protected override void OnParametersSet()
+    {
+        _hits.Clear();
+        var line = new System.Text.StringBuilder();
+        var band = new System.Text.StringBuilder();
+        var points = Series.Points;
+        double scale = 600 / (End - Start).TotalSeconds;
+        double X(int i) => (points[i].AtUtc - Start).TotalSeconds * scale;
+        var first = 0;
+        for (int i = 0; i < points.Count; i++)
+        {
+            var p = points[i];
+            if (p.Average == null) { first = i + 1; continue; }
+            var x = X(i);
+            var radius = Math.Max(1, Series.IntervalSeconds * scale / 2);
+            var left = Math.Max(x - radius, i == 0 ? 0 : (X(i - 1) + x) / 2);
+            var right = Math.Min(x + radius, i + 1 == points.Count ? 600 : (X(i + 1) + x) / 2);
+            var label = $"{p.AtUtc:G} UTC · {Percent(p.Average)}";
+            if (!Live) label += $" ({Percent(p.Minimum)} – {Percent(p.Maximum)})";
+            _hits.Add((N(left), N(right - left), label));
+            var last = i + 1 == points.Count || points[i + 1].Average == null ||
+                (points[i + 1].AtUtc - p.AtUtc).TotalSeconds > Series.IntervalSeconds * 2;
+            line.Append($"{(i == first ? 'M' : 'L')}{N(x)} {Y(p.Average)}");
+            if (first == i && last) line.Append("h0.1");
+            if (!Live)
+            {
+                band.Append($"{(i == first ? 'M' : 'L')}{N(x)} {Y(p.Maximum)}");
+                if (last)
+                {
+                    if (first == i) band.Append($"h2 V{Y(p.Minimum)}");
+                    for (var j = i; j >= first; j--) band.Append($"L{N(X(j))} {Y(points[j].Minimum)}");
+                    band.Append('Z');
+                }
+            }
+            if (last) first = i + 1;
+        }
+        _line = line.ToString();
+        _band = band.ToString();
+    }
+}

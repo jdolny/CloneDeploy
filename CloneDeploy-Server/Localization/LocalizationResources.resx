@@ -6082,4 +6082,21 @@ Please describe your issue:
   <data name="Monitoring.OfflineDuration" xml:space="preserve"><value>Offline duration (seconds)</value></data>
   <data name="Monitoring.InvalidRule" xml:space="preserve"><value>Choose a name, severity, event, monitoring profile and a recipient group or valid email address.</value></data>
   <data name="Monitoring.InvalidWindow" xml:space="preserve"><value>Enter a name, a UTC start time, a duration within the recurrence period and at least one target.</value></data>
+  <data name="Monitoring.Offline" xml:space="preserve"><value>The agent is offline.</value></data>
+  <data name="Monitoring.OtherInstance" xml:space="preserve"><value>The agent is connected to another server instance.</value></data>
+  <data name="Monitoring.Unavailable" xml:space="preserve"><value>Live performance readings are unavailable.</value></data>
+  <data name="Monitoring.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Monitoring.Monitored" xml:space="preserve"><value>Monitored devices</value></data>
+  <data name="Monitoring.HealthNoAlerts" xml:space="preserve"><value>No active alerts</value></data>
+  <data name="Monitoring.HealthCritical" xml:space="preserve"><value>Critical</value></data>
+  <data name="Monitoring.HealthWarning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Monitoring.Recoveries" xml:space="preserve"><value>Recent recoveries</value></data>
+  <data name="Monitoring.Active" xml:space="preserve"><value>Active alerts</value></data>
+  <data name="Monitoring.SearchDevices" xml:space="preserve"><value>Search devices</value></data>
+  <data name="Monitoring.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Monitoring.LastAverage" xml:space="preserve"><value>Latest average</value></data>
+  <data name="Monitoring.Range" xml:space="preserve"><value>Average / min–max</value></data>
+  <data name="Monitoring.NoSamples" xml:space="preserve"><value>No samples in this interval</value></data>
+  <data name="Monitoring.Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Monitoring.Resume" xml:space="preserve"><value>Resume</value></data>
 </root>

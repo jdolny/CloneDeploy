@@ -321,6 +321,7 @@ try
     builder.Services.AddScoped<NavigationSearchService>();
     builder.Services.AddScoped<NavigationSearchQueries>();
     builder.Services.AddScoped<MonitoringAdministration>();
+    builder.Services.AddScoped<LivePerformanceService>();
     builder.Services.AddScoped<MonitoringConfigurationService>();
     builder.Services.AddScoped<MonitoringReportService>();
     builder.Services.AddHostedService<MonitoringRetention>();
