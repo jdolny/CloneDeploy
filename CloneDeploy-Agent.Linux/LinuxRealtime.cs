@@ -89,6 +89,8 @@ internal sealed class LinuxRealtime(UnixIdentity identity, AgentOptions options,
                 connection.Closed += _ => terminal.StopAsync();
                 connection.On<AgentTerminalRequest, AgentTerminalReply>(AgentHubProtocol.Terminal,
                     request => terminal.Start(request, device));
+                var network = new CloneDeploy_Agent.Monitoring.NetworkRunner(device);
+                connection.On<NetworkRequest, NetworkReply>(AgentHubProtocol.NetworkCheck, network.InvokeAsync);
                 var performance = new CloneDeploy_Agent.Monitoring.LivePerformance(device);
                 connection.On<LivePerformanceRequest, LivePerformanceReply>(AgentHubProtocol.LivePerformance, performance.Capture);
                 connection.On<AgentLogRequest, AgentLogReply>(AgentHubProtocol.ReadLog,

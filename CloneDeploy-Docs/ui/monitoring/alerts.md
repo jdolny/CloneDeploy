@@ -15,3 +15,5 @@ Select a monitor name to open the alert and its timeline.
 A warning that becomes critical remains one alert. The agent reports recovery after the recovery condition holds for its configured duration. The server handles recovery for Device offline checks. A recovered alert moves out of this list. Removing the last applicable assignment or changing the monitor definition retires the old alert. See [Alert History](history.md) for earlier activity.
 
 Monitoring View allows inspection. Changes also require Monitoring Edit.
+
+[Network Targets](targets.md) can open alerts for individual checks. An unavailable probe raises one alert after 90 seconds and its dependent checks show Unknown.

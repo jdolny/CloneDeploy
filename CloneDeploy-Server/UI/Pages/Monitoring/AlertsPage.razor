@@ -33,7 +33,7 @@
                 </MudChip>
             </CellTemplate>
         </TemplateColumn>
-        <PropertyColumn Property="x => x.DeviceName" Title="@Loc["Monitoring.Device"]" />
+        <PropertyColumn Property="x => x.DeviceName" Title="@Loc["Monitoring.Subject"]" />
         <TemplateColumn Title="@Loc["Monitoring.EditMonitor"]">
             <CellTemplate><button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item.Id))">@context.Item.MonitorName</button></CellTemplate>
         </TemplateColumn>

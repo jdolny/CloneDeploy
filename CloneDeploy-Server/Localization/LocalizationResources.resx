@@ -6111,4 +6111,45 @@ Please describe your issue:
   <data name="Monitoring.BaselineAccepted" xml:space="preserve"><value>Baseline accepted</value></data>
   <data name="Monitoring.AcceptBaseline" xml:space="preserve"><value>Accept baseline</value></data>
   <data name="Monitoring.BaselineChanged" xml:space="preserve"><value>Change updated</value></data>
+  <data name="Monitoring.Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Monitoring.Ping" xml:space="preserve"><value>Ping</value></data>
+  <data name="Monitoring.TcpPort" xml:space="preserve"><value>TCP port</value></data>
+  <data name="Monitoring.Http" xml:space="preserve"><value>HTTP / HTTPS</value></data>
+  <data name="Monitoring.Internet" xml:space="preserve"><value>Internet connectivity</value></data>
+  <data name="Monitoring.CertificateExpiry" xml:space="preserve"><value>TLS certificate expiry</value></data>
+  <data name="Monitoring.Dns" xml:space="preserve"><value>DNS resolution</value></data>
+  <data name="Monitoring.NetworkProfile" xml:space="preserve"><value>Network monitoring profile</value></data>
+  <data name="Monitoring.NetworkTargets" xml:space="preserve"><value>Network Targets</value></data>
+  <data name="Monitoring.NetworkTarget" xml:space="preserve"><value>Network target</value></data>
+  <data name="Monitoring.NewTarget" xml:space="preserve"><value>New Network Target</value></data>
+  <data name="Monitoring.AllowProbe" xml:space="preserve"><value>Allow this device to act as a monitoring probe</value></data>
+  <data name="Monitoring.Server" xml:space="preserve"><value>CloneDeploy server</value></data>
+  <data name="Monitoring.Source" xml:space="preserve"><value>Monitoring source</value></data>
+  <data name="Monitoring.Address" xml:space="preserve"><value>IP address or hostname</value></data>
+  <data name="Monitoring.Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Monitoring.ExpectedStatus" xml:space="preserve"><value>Expected HTTP status</value></data>
+  <data name="Monitoring.ExpectedContent" xml:space="preserve"><value>Expected response text</value></data>
+  <data name="Monitoring.ExpectedAddress" xml:space="preserve"><value>Expected IP address</value></data>
+  <data name="Monitoring.TrackLatency" xml:space="preserve"><value>Record response time history</value></data>
+  <data name="Monitoring.Latency" xml:space="preserve"><value>Response time</value></data>
+  <data name="Monitoring.CertificateDays" xml:space="preserve"><value>Alert when days remaining are at or below</value></data>
+  <data name="Monitoring.ProbeInUse" xml:space="preserve"><value>Reassign or remove this probe's network targets first.</value></data>
+  <data name="Monitoring.InvalidAddress" xml:space="preserve"><value>Enter a valid target name and a single IP address or hostname.</value></data>
+  <data name="Monitoring.InvalidNetwork" xml:space="preserve"><value>Check the port, path, expected result and timeout. The timeout must fit within the sample interval.</value></data>
+  <data name="Monitoring.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Monitoring.Healthy" xml:space="preserve"><value>Healthy</value></data>
+  <data name="Monitoring.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Monitoring.Available" xml:space="preserve"><value>Available</value></data>
+  <data name="Monitoring.NoResponse" xml:space="preserve"><value>No response</value></data>
+  <data name="Monitoring.ResolutionFailed" xml:space="preserve"><value>DNS resolution failed</value></data>
+  <data name="Monitoring.AddressMismatch" xml:space="preserve"><value>Unexpected IP address</value></data>
+  <data name="Monitoring.ConnectionFailed" xml:space="preserve"><value>Connection failed</value></data>
+  <data name="Monitoring.UnexpectedStatus" xml:space="preserve"><value>Unexpected HTTP status</value></data>
+  <data name="Monitoring.ContentMissing" xml:space="preserve"><value>Expected text missing</value></data>
+  <data name="Monitoring.CertificateExpiring" xml:space="preserve"><value>Certificate expiring</value></data>
+  <data name="Monitoring.InvalidCertificate" xml:space="preserve"><value>TLS validation failed</value></data>
+  <data name="Monitoring.Blocked" xml:space="preserve"><value>Endpoint blocked</value></data>
+  <data name="Monitoring.CheckUnavailable" xml:space="preserve"><value>Check unavailable</value></data>
+  <data name="Monitoring.HttpPath" xml:space="preserve"><value>Request path</value></data>
+  <data name="Monitoring.Subject" xml:space="preserve"><value>Device or target</value></data>
 </root>

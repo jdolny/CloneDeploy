@@ -33,6 +33,7 @@ public sealed class MonitoringProfile
     public string Name { get; set; } = "";
     public string? Description { get; set; }
     public bool Enabled { get; set; }
+    public bool Network { get; set; }
     public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
     public List<MonitorDefinition> Monitors { get; set; } = [];
     public List<Device> Devices { get; set; } = [];

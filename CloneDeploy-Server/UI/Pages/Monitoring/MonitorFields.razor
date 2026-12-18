@@ -16,7 +16,7 @@
         </MudSelect>
     </MudItem>
     <MudItem xs="12" sm="8">
-        <MudTextField T="string" ReadOnly="true" Value="@(Definition.Type == MonitorType.Script ? PolicyPlatformRules.Labels(Definition.Platforms()) : string.Join(", ", Spec.Platforms))" Label="@Loc["Monitoring.Platforms"]" Variant="Variant.Outlined" />
+        <MudTextField T="string" ReadOnly="true" Value="@(Spec.Category == MonitorCategory.Network ? Loc["Monitoring.Network"].Value : Definition.Type == MonitorType.Script ? PolicyPlatformRules.Labels(Definition.Platforms()) : string.Join(", ", Spec.Platforms))" Label="@Loc["Monitoring.Platforms"]" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="Definition.SampleSeconds" Label="@Loc["Monitoring.Sample"]" Min="@(Definition.Type == MonitorType.Script ? 60 : 10)" Max="3600" Variant="Variant.Outlined" /></MudItem>
 </MudGrid>
@@ -70,6 +70,36 @@
 }
 @if (_settings is ConditionSettings condition)
 {
+    @if (condition is NetworkSettings network)
+    {
+        <MudItem xs="12" sm="6">
+            <MudNumericField T="int" @bind-Value="network.TimeoutSeconds" Label="@Loc["Monitoring.Timeout"]" Min="1"
+                             Max="@Math.Min(30, Definition.SampleSeconds)" Variant="Variant.Outlined" />
+        </MudItem>
+        @if (Definition.Type is MonitorType.TcpPort or MonitorType.Http or MonitorType.CertificateExpiry)
+        {
+            <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.Port" Label="@Loc["Monitoring.Port"]" Min="1" Max="65535" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (Definition.Type == MonitorType.Http)
+        {
+            <MudItem xs="12" sm="6">
+                <MudSwitch T="bool" Value="network.UseTls" ValueChanged="@(on => { network.UseTls = on; if (network.Port is 80 or 443) network.Port = on ? 443 : 80; })"
+                           Label="HTTPS" Color="Color.Primary" />
+            </MudItem>
+            <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.ExpectedStatus" Label="@Loc["Monitoring.ExpectedStatus"]" Min="200" Max="599" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="network.Path" Label="@Loc["Monitoring.HttpPath"]" MaxLength="1024" Required="true" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="network.ExpectedContent" Label="@Loc["Monitoring.ExpectedContent"]" MaxLength="512" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (Definition.Type == MonitorType.CertificateExpiry)
+        {
+            <MudItem xs="12"><MudNumericField T="int" @bind-Value="network.CertificateDays" Label="@Loc["Monitoring.CertificateDays"]" Min="1" Max="3650" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (Definition.Type == MonitorType.Dns)
+        {
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="network.ExpectedAddress" Label="@Loc["Monitoring.ExpectedAddress"]" Variant="Variant.Outlined" /></MudItem>
+        }
+        <MudItem xs="12"><MudSwitch @bind-Value="network.TrackLatency" Color="Color.Primary" Label="@Loc["Monitoring.TrackLatency"]" /></MudItem>
+    }
     @if (condition is NamedCheckSettings named)
     {
         <MudItem xs="12"><MudTextField @bind-Value="named.Name" Required="true" Label="@Loc[Definition.Type == MonitorType.ServiceStopped ? "Monitoring.Service" : "Monitoring.Process"]" Variant="Variant.Outlined" /></MudItem>
@@ -152,9 +182,10 @@
     private async Task ChangeType(MonitorType type)
     {
         if (type == Definition.Type) return;
-        if (Definition.Type == MonitorType.Script || Spec.Category == MonitorCategory.Security) Definition.SampleSeconds = 30;
+        if (Definition.Type == MonitorType.Script || Spec.Category is MonitorCategory.Security or MonitorCategory.Network) Definition.SampleSeconds = 30;
         Definition.Type = type;
         _settings = Spec.Create();
+        if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type == MonitorType.CertificateExpiry ? 3600 : 60;
         if (Spec.Category == MonitorCategory.Security)
             Definition.SampleSeconds = type == MonitorType.FirewallChanged ? 300 : 60;
         if (type == MonitorType.Script)

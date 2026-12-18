@@ -1,0 +1,116 @@
+@page "/monitoring/targets"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+@implements IDisposable
+
+<AppPageTitle Text="@Loc["Monitoring.NetworkTargets"]" />
+<ActionButtons>
+    <MainButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => Open(null))" StartIcon="@Icons.Material.Filled.Add">
+            @Loc["Monitoring.NewTarget"]
+        </MudButton>
+    </MainButton>
+</ActionButtons>
+<MudPaper Class="device-list-filters device-search-panel" Elevation="0">
+    <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
+        Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+        Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+</MudPaper>
+<MudDataGrid T="NetworkRow" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
+             Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid mb-8" HorizontalScrollbar="true">
+    <ToolBarContent>
+        <MudIcon Icon="@Icons.Material.Filled.Router" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">@Loc["Monitoring.NetworkTargets"]</MudText>
+        <MudSpacer />
+        <MudButton OnClick="Load" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
+    </ToolBarContent>
+    <Columns>
+        <PropertyColumn Property="x => x.Target.Name" Title="@Loc[LocKeys.Common.Name]">
+            <CellTemplate>
+                <button type="button" class="resource-name-link" @onclick="@(() => Open(context.Item))">@context.Item.Target.Name</button>
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Target.Address" Title="@Loc["Monitoring.Address"]" />
+        <PropertyColumn Property="x => x.Probe" Title="@Loc["Monitoring.Source"]">
+            <CellTemplate>@(context.Item.Probe ?? Loc["Monitoring.Server"].Value)</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Status" Title="@Loc["Monitoring.Status"]">
+            <CellTemplate>
+                <MudChip T="string" Size="Size.Small" Color="@(context.Item.Status == "Healthy" ? Color.Success : context.Item.Status == "Failed" ? Color.Error : Color.Default)">
+                    @Loc["Monitoring." + context.Item.Status]
+                </MudChip>
+            </CellTemplate>
+        </PropertyColumn>
+        <TemplateColumn Title="@Loc["Monitoring.Profiles"]">
+            <CellTemplate>@string.Join(", ", context.Item.Target.Profiles.Select(p => p.Name))</CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false">
+            <CellTemplate>
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit)" OnClick="@(() => Delete(context.Item.Target))" aria-label="@Loc[LocKeys.Common.Delete]" />
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+    <PagerContent><MudDataGridPager T="NetworkRow" /></PagerContent>
+    <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+</MudDataGrid>
+
+@code {
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(30));
+    private List<NetworkRow> _rows = [];
+    private bool _busy, _canEdit, _disposed;
+    private string? _search;
+
+    private bool Matches(NetworkRow row) => string.IsNullOrWhiteSpace(_search) ||
+        row.Target.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        row.Target.Address.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        row.Probe?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true;
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = await Monitoring.CanEditAsync();
+        await Load();
+    }
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = Refresh();
+    }
+    private async Task Refresh()
+    {
+        while (await _timer.WaitForNextTickAsync())
+        {
+            await Load();
+            if (!_disposed) StateHasChanged();
+        }
+    }
+    private async Task Load()
+    {
+        if (_busy || _disposed) return;
+        _busy = true;
+        var result = await Monitoring.NetworkAsync();
+        if (result.HasData) _rows = result.Data;
+        else if (!_disposed) Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+        _busy = false;
+    }
+    private async Task Open(NetworkRow? row)
+    {
+        var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, row }, { x => x.CanEdit, _canEdit } };
+        var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await Load();
+    }
+    private async Task Delete(NetworkEdit row)
+    {
+        var args = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["Monitoring.Delete", row.Name] },
+            { x => x.ButtonText, Loc[LocKeys.Common.Delete] }, { x => x.Color, Color.Error }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false }) return;
+        var result = await Monitoring.DeleteTargetAsync(row.Id, row.Revision);
+        if (!result.Success) Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+        await Load();
+    }
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer.Dispose();
+    }
+}

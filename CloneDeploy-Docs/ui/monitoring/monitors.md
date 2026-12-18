@@ -2,16 +2,25 @@
 
 Open **Monitoring > Monitors** to define reusable checks. A monitor describes what to measure and how to evaluate it. Use [Monitoring Profiles](profiles.md) to choose devices. Creating a monitor on its own does not assign it to any device.
 
+To run network checks, create a **Network monitoring profile** and assign it to [Network Targets](targets.md).
+
+## Network checks
+
+Set **Timeout (seconds)** between 1 and 30 within the sample interval. Enable **Record response time history** to graph successful checks. TCP, HTTP and certificate checks use the specified **Port**.
+
+For web checks, choose **HTTPS** for TLS, set **Request path** starting with a slash, and specify **Expected HTTP status**. Optionally enter **Expected response text**. For certificate checks, set **Alert when days remaining are at or below** to the renewal threshold. For DNS checks, leave **Expected IP address** empty to accept any successful resolution.
+
 ## Create a monitor
 
 Choose **New Monitor**. Enter a unique **Name** and an optional **Description**. Choose a **Category** and **Monitor type**. The editor shows the supported platforms and the settings for that check. Changing the type resets its specific settings. Review them before saving.
 
 | Category | Checks | Settings |
 |---|---|---|
+| Network | Ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
 | Performance | CPU utilization, memory utilization, disk space used, network utilization | Warning, critical and recovery percentages, optional history |
 | Availability | Device offline | Offline duration (seconds), recovery duration, severity and sample interval |
 | Availability | Service stopped, process missing | Service name or process name |
-| Custom | Script | Monitoring script per platform, timeout, consecutive failures and successes, error severity |
+| Custom | Script | Monitoring script per platform, timeout, consecutive failures and successes, **Unknown and execution error severity** |
 | Security | Local group membership changed | Local group name, members added, members removed |
 | Security | Failed login attempts | Occurrence count and time window (minutes) |
 | Security | Firewall disabled, firewall rules changed | Severity and timing |

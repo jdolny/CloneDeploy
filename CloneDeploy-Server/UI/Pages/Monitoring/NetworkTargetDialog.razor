@@ -1,0 +1,127 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Loc[Row == null ? "Monitoring.NewTarget" : "Monitoring.NetworkTarget"]</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+        <MudForm @ref="_form" Disabled="Locked">
+            <MudStack Class="pt-3" Spacing="3">
+                <MudTextField @bind-Value="_edit.Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_edit.Address" Label="@Loc["Monitoring.Address"]" MaxLength="253" Required="true" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_edit.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
+                <MudSelect T="int" @bind-Value="Probe" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
+                    <MudSelectItem T="int" Value="0">@Loc["Monitoring.Server"]</MudSelectItem>
+                    @foreach (var p in _probes)
+                    {
+                        <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MonitoringPicker Target="MonitoringTarget.NetworkProfile" Label="@Loc["Monitoring.Profiles"]" Selected="_edit.Profiles" Disabled="Locked" />
+                <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
+            </MudStack>
+        </MudForm>
+        @if (Row != null)
+        {
+            <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
+                <thead><tr>
+                    <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.Status"]</th>
+                    <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.When"] UTC</th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var check in Row.Checks)
+                    {
+                        <tr>
+                            <td>@check.Name</td>
+                            <td>@Status(check.Detail)</td>
+                            <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
+                            <td>@check.CheckedUtc?.ToString("g")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            <div class="d-flex align-center flex-wrap mt-4 mb-2 gap-2">
+                <MudText Typo="Typo.h6">@Loc["Monitoring.Latency"]</MudText>
+                <MudSpacer />
+                <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+                    @foreach (var h in new[] { 1, 6, 24, 168, 720 })
+                    {
+                        <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => History(h))">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
+                    }
+                </MudButtonGroup>
+            </div>
+            @if (_history is { } history)
+            {
+                @if (history.Charts.Count == 0) { <MudText>@Loc["Monitoring.NoSamples"]</MudText> }
+                @foreach (var chart in history.Charts)
+                {
+                    <PerformanceChart Series="chart" Start="history.Start" End="history.End" Latency="true" />
+                }
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+        @if (CanEdit)
+        {
+            <MudButton OnClick="Save" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc[Row == null ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance DialogInstance { get; set; } = null!;
+    [Parameter] public NetworkRow? Row { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    private NetworkEdit _edit = new();
+    private MudForm _form = null!;
+    private bool _busy = true;
+    private bool Locked => !CanEdit || _busy;
+    private int _hours = 24;
+    private NetworkHistory? _history;
+    private List<MonitoringOption> _probes = [];
+    private string? _error;
+    private int Probe { get => _edit.ProbeId ?? 0; set => _edit.ProbeId = value == 0 ? null : value; }
+    private string Status(string? detail)
+    {
+        var parts = (detail ?? "Unknown").Split(' ', 2);
+        return Loc["Monitoring." + (parts[0] == "Unavailable" ? "CheckUnavailable" : parts[0])].Value + (parts.Length == 2 ? " " + parts[1] : "");
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Row?.Target is { } t)
+            _edit = new NetworkEdit { Name = t.Name, Address = t.Address, Enabled = t.Enabled, Revision = t.Revision,
+                Description = t.Description, Id = t.Id, Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
+        if (CanEdit)
+        {
+            var result = await Monitoring.ProbesAsync();
+            if (result.HasData) _probes = result.Data;
+            else { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
+        }
+        if (Row?.Probe != null && _probes.All(p => p.Id != Probe)) _probes.Add(new(Probe, Row.Probe));
+        if (Row != null) await History(24);
+        _busy = false;
+    }
+
+    private async Task History(int hours)
+    {
+        _hours = hours;
+        _history = null;
+        var result = await Monitoring.NetworkHistoryAsync(_edit.Id, hours);
+        if (hours != _hours) return;
+        if (result.HasData) _history = result.Data;
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+
+    private async Task Save()
+    {
+        if (Locked) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _busy = true;
+        var result = await Monitoring.SaveTargetAsync(_edit);
+        _busy = false;
+        if (!result.Success) _error = Loc[result.Error!.Code, result.Error.Args];
+        else DialogInstance.Close(DialogResult.Ok(true));
+    }
+}

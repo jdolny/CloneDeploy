@@ -42,7 +42,7 @@ public sealed class MonitoringConfigurationService(ICloneDeployDbFactory factory
     private static IQueryable<MonitorDefinition> Assigned(CloneDeployDbContext db, int deviceId, PolicyPlatforms platform)
     {
         var memberships = DeviceGroupMembershipQuery.ForDevice(db, deviceId).Select(g => g.Id);
-        var profiles = db.Set<MonitoringProfile>().Where(p => p.Enabled && (p.Platforms & platform) != 0 &&
+        var profiles = db.Set<MonitoringProfile>().Where(p => !p.Network && p.Enabled && (p.Platforms & platform) != 0 &&
             (p.Devices.Any(d => d.Id == deviceId) || p.Groups.Any(g => memberships.Contains(g.Id))));
         // A reusable monitor may be assigned through several profiles or groups.
         var ids = profiles.SelectMany(p => p.Monitors).Select(m => m.Id);

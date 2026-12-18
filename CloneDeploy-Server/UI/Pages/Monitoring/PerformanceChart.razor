@@ -5,10 +5,10 @@
         <MudText Typo="Typo.subtitle1">@Series.Name</MudText>
         <MudSpacer />
         <MudText Typo="Typo.caption">@(Live ? Loc["Monitoring.Current"] : Loc["Monitoring.LastAverage"])</MudText>
-        <strong style="color:@Stroke">@Percent(Series.Points.LastOrDefault()?.Average)</strong>
+        <strong style="color:@Stroke">@Label(Series.Points.LastOrDefault()?.Average)</strong>
     </div>
     <div class="plot" style="color:@Stroke">
-        <div class="scale"><span>100%</span><span>50%</span><span>0%</span></div>
+        <div class="scale"><span>@Label(_max)</span><span>@Label(_max / 2)</span><span>@Label(0)</span></div>
         @if (_hits.Count == 0)
         {
             <div class="empty">@Loc["Monitoring.NoSamples"]</div>
@@ -48,13 +48,16 @@
         _ => "var(--mud-palette-success)"
     };
     private string Stamp(DateTime at) => at.ToString(Live ? "HH:mm:ss" : (End - Start).TotalDays > 1 ? "MMM d HH:mm" : "HH:mm");
-    private static string Percent(double? value) => value.HasValue ? $"{value.Value:0.#}%" : "—";
+    [Parameter] public bool Latency { get; set; }
+    private double _max = 100;
+    private string Label(double? value) => value.HasValue ? $"{value.Value:0.#}{(Latency ? " ms" : "%")}" : "—";
     private static string N(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
-    private static string Y(double? value) => N(150 - 1.5 * value!.Value);
+    private string Y(double? value) => N(150 - 150 * value!.Value / _max);
 
     protected override void OnParametersSet()
     {
         _hits.Clear();
+        _max = Latency ? Math.Max(1, Math.Ceiling(Series.Points.Max(p => p.Maximum) ?? 0)) : 100;
         var line = new System.Text.StringBuilder();
         var band = new System.Text.StringBuilder();
         var points = Series.Points;
@@ -69,8 +72,8 @@
             var radius = Math.Max(1, Series.IntervalSeconds * scale / 2);
             var left = Math.Max(x - radius, i == 0 ? 0 : (X(i - 1) + x) / 2);
             var right = Math.Min(x + radius, i + 1 == points.Count ? 600 : (X(i + 1) + x) / 2);
-            var label = $"{p.AtUtc:G} UTC · {Percent(p.Average)}";
-            if (!Live) label += $" ({Percent(p.Minimum)} – {Percent(p.Maximum)})";
+            var label = $"{p.AtUtc:G} UTC · {Label(p.Average)}";
+            if (!Live) label += $" ({Label(p.Minimum)} – {Label(p.Maximum)})";
             _hits.Add((N(left), N(right - left), label));
             var last = i + 1 == points.Count || points[i + 1].Average == null ||
                 (points[i + 1].AtUtc - p.AtUtc).TotalSeconds > Series.IntervalSeconds * 2;

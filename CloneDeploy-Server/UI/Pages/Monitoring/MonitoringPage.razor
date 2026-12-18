@@ -82,7 +82,7 @@
             var result = await Monitoring.ProfilesAsync();
             if (version != _version) return;
             if (result.HasData) _rows = result.Data.Select(p => new Row(p.Id, p.Revision, p.Name, Profile: p,
-                Status: Loc[p.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"], Platforms: PolicyPlatformRules.Labels(p.Platforms))).ToList();
+                Status: Loc[p.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"], Platforms: p.Network ? Loc["Monitoring.Network"].Value : PolicyPlatformRules.Labels(p.Platforms))).ToList();
             else Error(result);
         }
         else
@@ -91,7 +91,7 @@
             if (version != _version) return;
             if (result.HasData) _rows = result.Data.Select(m => new Row(m.Id, m.Revision, m.Name, Definition: m,
                 Category: Loc["Monitoring." + MonitorCatalog.Get(m.Type).Category], Kind: Loc["Monitoring." + m.Type],
-                Platforms: m.Type == MonitorType.Script ? PolicyPlatformRules.Labels(m.Platforms()) : string.Join(", ", MonitorCatalog.Get(m.Type).Platforms), Reporting: Loc["Monitoring." + m.Reporting])).ToList();
+                Platforms: MonitorCatalog.Get(m.Type).Category == MonitorCategory.Network ? Loc["Monitoring.Network"].Value : m.Type == MonitorType.Script ? PolicyPlatformRules.Labels(m.Platforms()) : string.Join(", ", MonitorCatalog.Get(m.Type).Platforms), Reporting: Loc["Monitoring." + (m.ReadSettings() is NetworkSettings { TrackLatency: true } ? "AlertsAndHistory" : m.Reporting.ToString())])).ToList();
             else Error(result);
         }
         _busy = false;

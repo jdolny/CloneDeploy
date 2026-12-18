@@ -3,6 +3,10 @@
 <div class="d-flex align-center flex-wrap mb-4 gap-2">
     <MudText Typo="Typo.h6">@Loc["Monitoring.Performance"]</MudText>
     <MudSpacer />
+    @if (_canEdit)
+    {
+        <MudSwitch T="bool" Value="_probe" ValueChanged="SetProbe" Disabled="_changing" Color="Color.Primary" Label="@Loc["Monitoring.AllowProbe"]" />
+    }
     <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
         @foreach (var hours in new[] { 1, 6, 24, 168, 720 })
         {
@@ -55,7 +59,31 @@ else { <MudProgressLinear Indeterminate="true" /> }
     private CancellationTokenSource? _request;
     private bool _disposed;
 
-    protected override Task OnInitializedAsync() => Load();
+    private bool _canEdit, _probe, _changing;
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = await Monitoring.CanEditAsync();
+        if (_canEdit)
+        {
+            var result = await Monitoring.ProbeAsync(DeviceId);
+            if (result.HasData) _probe = result.Data;
+            else _canEdit = false;
+        }
+        await Load();
+    }
+
+    private async Task SetProbe(bool value)
+    {
+        _changing = true;
+        try
+        {
+            var result = await Monitoring.SetProbeAsync(DeviceId, value);
+            if (result.Success) _probe = value;
+            else Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+        }
+        finally { _changing = false; }
+    }
+
     private Task Select(int hours)
     {
         _hours = hours;

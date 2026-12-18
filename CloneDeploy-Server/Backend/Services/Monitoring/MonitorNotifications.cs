@@ -30,7 +30,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var windows = await db.Set<MonitorMaintenance>().AsNoTracking().Where(w => w.Enabled).ToArrayAsync(ct);
-        var targets = AlertLifecycle.Targets(db);
+        var targets = NetworkAssignments.All(db);
         // Compute the union of all active windows in SQL. Only changed incidents need a write or device lock.
         var current = windows.Where(w => w.Includes(now)).ToArray();
         var devices = current.SelectMany(w => w.DeviceIds).Distinct().ToArray();
@@ -67,6 +67,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
             .OrderBy(e => e.Id).Take(200).ToListAsync(ct);
         if (events.Count == 0) return;
         var rules = await db.Set<MonitorNotificationRule>().AsNoTracking().Where(r => r.Enabled).OrderBy(r => r.Id).ToListAsync(ct);
+        var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync(ct);
         var queuedIds = events.Select(e => e.IncidentId).Distinct().ToArray();
         var assignments = (await (from a in db.Set<MonitorIncident>()
             where queuedIds.Contains(a.Id)
@@ -77,7 +78,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         {
             ev.Pending = false;
             var alert = ev.Incident;
-            if (alert.Retired || alert.Muted || alert.InMaintenance || rules.Count == 0) continue;
+            if (alert.Retired || alert.Muted || alert.InMaintenance || unavailable.Contains(alert.DeviceId) || rules.Count == 0) continue;
             var profiles = assignments[alert.Id];
             var addresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var rule in rules.Where(r => ev.Id > r.AfterEventId && Matches(r, ev) && r.ProfileIds.Intersect(profiles).Any()))
@@ -117,10 +118,11 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 db.Remove(mail);
             }
             else if (rule == null || alert.Muted || alert.Retired || alert.InMaintenance ||
+                alert.DeviceId < 0 && await NetworkAssignments.Unavailable(db, at).ContainsAsync(alert.DeviceId, ct) ||
                 mail.Reminder > 0 && (alert.AcknowledgedBy != null || alert.ClosedUtc != null || alert.ChangedUtc > ev.AtUtc) ||
                 await db.Set<MonitorEvent>().AnyAsync(e => e.IncidentId == alert.Id && e.Id > ev.Id &&
                     e.Kind == AlertEventKind.MaintenanceEnded, ct) ||
-                !await AlertLifecycle.Targets(db).AnyAsync(t => t.DeviceId == alert.DeviceId && t.MonitorId == alert.MonitorId &&
+                !await NetworkAssignments.All(db).AnyAsync(t => t.DeviceId == alert.DeviceId && t.MonitorId == alert.MonitorId &&
                     t.Revision == alert.Revision && rule.ProfileIds.Contains(t.ProfileId), ct) ||
                 !(await RecipientsAsync(db, rule, ct)).Contains(mail.Address, StringComparer.OrdinalIgnoreCase) ||
                 await AlertLifecycle.MaintenanceAsync(db, alert,

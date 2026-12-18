@@ -1,5 +1,12 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkTargetDialog.razor",
+    "href": "ui/monitoring/targets.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Cancel", "Create", "Save", "Enabled"]
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/LinuxUpdateActionDialog.razor",
     "href": "ui/policies-actions/linuxupdate-actions.html",
     "kind": "configuration",

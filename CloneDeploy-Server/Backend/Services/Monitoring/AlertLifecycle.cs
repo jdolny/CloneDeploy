@@ -23,7 +23,7 @@ internal static class AlertLifecycle
 
     internal static IQueryable<Target> Targets(CloneDeployDbContext db) =>
         from p in db.Set<MonitoringProfile>()
-        where p.Enabled
+        where !p.Network && p.Enabled
         from m in p.Monitors
         from d in DeviceGroupMembershipQuery.AllDevices(db)
         where (m.Type != MonitorType.WindowsEvent || d.AgentPlatform == AgentPlatform.Windows) &&
@@ -46,7 +46,7 @@ internal static class AlertLifecycle
         if (current.Length == 0) return false;
         if (current.Any(w => w.DeviceIds.Contains(alert.DeviceId))) return true;
         var profiles = current.SelectMany(w => w.ProfileIds).Distinct().ToArray();
-        if (profiles.Length > 0 && await Targets(db).AnyAsync(t => t.DeviceId == alert.DeviceId &&
+        if (profiles.Length > 0 && await NetworkAssignments.All(db).AnyAsync(t => t.DeviceId == alert.DeviceId &&
             t.MonitorId == alert.MonitorId && profiles.Contains(t.ProfileId), ct)) return true;
         var groups = current.SelectMany(w => w.GroupIds).Distinct().ToArray();
         return groups.Length > 0 && await DeviceGroupMembershipQuery.ForDevice(db, alert.DeviceId)
@@ -58,8 +58,11 @@ internal static class AlertLifecycle
         alert.Retired = true;
         alert.ClosedUtc = alert.ChangedUtc = now;
         alert.Record(AlertEventKind.Retired, now);
-        var state = await db.Set<ActiveMonitorAlert>().FindAsync([alert.DeviceId, alert.MonitorId], ct);
-        if (state != null) db.Remove(state);
+        if (alert.DeviceId > 0 && alert.MonitorId > 0)
+        {
+            var state = await db.Set<ActiveMonitorAlert>().FindAsync([alert.DeviceId, alert.MonitorId], ct);
+            if (state != null) db.Remove(state);
+        }
         await db.SaveChangesAsync(ct);
     }
 
@@ -109,6 +112,11 @@ internal static class AlertLifecycle
         var windows = await db.Set<MonitorMaintenance>().AsNoTracking().Where(w => w.Enabled).ToArrayAsync(ct);
         alert.InMaintenance = await MaintenanceAsync(db, alert, windows, at, ct);
         alert.Record(kind, at, detail, notify: true);
+        if (deviceId < 0 || monitorId == 0)
+        {
+            await db.SaveChangesAsync(ct);
+            return;
+        }
         var state = await db.Set<ActiveMonitorAlert>().FindAsync([deviceId, monitorId], ct);
         if (level == null)
         {

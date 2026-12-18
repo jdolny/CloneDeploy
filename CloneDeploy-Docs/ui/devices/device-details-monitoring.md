@@ -11,3 +11,5 @@ The line shows the average weighted by the number of samples in each report. The
 Charts use summaries from [performance monitors](../monitoring/monitors.md) configured for history. Alerts alone do not supply chart points. Gaps indicate missing reports. Changing a monitor definition starts a new series. Removing an assignment can leave earlier summaries visible until they expire.
 
 For a current reading without a profile, open [Connect > Performance](device-connect-performance.md).
+
+Enable **Allow this device to act as a monitoring probe** to make the device available as a source for [Network Targets](../monitoring/targets.md). Reassign or remove its targets before disabling this option.

@@ -4332,6 +4332,9 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired()
                         .HasColumnType("citext");
 
+                    b.Property<bool>("Network")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Platforms")
                         .HasColumnType("integer");
 
@@ -4435,6 +4438,150 @@ namespace CloneDeploy_Server.Migrations
                     b.HasIndex("State", "CreatedAtUtc");
 
                     b.ToTable("MulticastSession");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkCheckState", b =>
+                {
+                    b.Property<int>("TargetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MonitorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CheckedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Detail")
+                        .HasColumnType("text");
+
+                    b.Property<bool?>("Healthy")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("Lease")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("Milliseconds")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("MonitorRevision")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("NextUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TargetRevision")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TargetId", "MonitorId");
+
+                    b.HasIndex("MonitorId");
+
+                    b.HasIndex("NextUtc");
+
+                    b.ToTable("NetworkCheckStates", (string)null);
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", b =>
+                {
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ConfirmedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("MissingSinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DeviceId");
+
+                    b.ToTable("NetworkProbes", (string)null);
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkSample", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("Milliseconds")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("MonitorId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("MonitorRevision")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TargetId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TargetRevision")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtUtc");
+
+                    b.HasIndex("MonitorId");
+
+                    b.HasIndex("TargetId", "MonitorId", "AtUtc");
+
+                    b.ToTable("NetworkSamples", (string)null);
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("CheckRevision")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("citext");
+
+                    b.Property<int?>("ProbeId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("ProbeId");
+
+                    b.ToTable("NetworkTargets", (string)null);
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NotificationAction", b =>
@@ -6868,6 +7015,21 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("MonitoringProfileMonitors");
                 });
 
+            modelBuilder.Entity("NetworkTargetProfiles", b =>
+                {
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TargetId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProfileId", "TargetId");
+
+                    b.HasIndex("TargetId");
+
+                    b.ToTable("NetworkTargetProfiles");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ActionFile", b =>
                 {
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.ActionReference", "ActionReference")
@@ -8197,6 +8359,57 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkCheckState", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("MonitorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", null)
+                        .WithMany()
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
+                        .WithOne()
+                        .HasForeignKey("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", "DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkSample", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("MonitorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", null)
+                        .WithMany()
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", "Probe")
+                        .WithMany()
+                        .HasForeignKey("ProbeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Probe");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NotificationAction", b =>
                 {
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.ActionReference", "ActionReference")
@@ -8709,6 +8922,21 @@ namespace CloneDeploy_Server.Migrations
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitoringProfile", null)
                         .WithMany()
                         .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NetworkTargetProfiles", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitoringProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", null)
+                        .WithMany()
+                        .HasForeignKey("TargetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

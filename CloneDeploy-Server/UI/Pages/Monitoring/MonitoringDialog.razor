@@ -12,6 +12,14 @@
                 @if (IsProfile)
                 {
                     <MudSwitch @bind-Value="_profile.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
+                    <MudSwitch T="bool" Value="_profile.Network" ValueChanged="ChangeScope" Color="Color.Primary"
+                               Label="@Loc["Monitoring.NetworkProfile"]" Disabled="@(Locked || !New)" />
+                    @if (_profile.Network)
+                    {
+                        <MonitoringPicker Target="MonitoringTarget.NetworkMonitor" Label="@Loc["Monitoring.Monitors"]" Selected="_profile.Monitors" Disabled="Locked" />
+                    }
+                    else
+                    {
                     <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
                         <MudText>@Loc["Monitoring.Platforms"]</MudText>
                         @foreach (var os in PolicyPlatformRules.Choices)
@@ -23,6 +31,7 @@
                     <MonitoringPicker @key="_profile.Platforms" Platforms="_profile.Platforms" Target="MonitoringTarget.Monitor" Label="@Loc["Monitoring.Monitors"]" Selected="_profile.Monitors" Disabled="Locked" />
                     <MonitoringPicker Target="MonitoringTarget.Group" Label="@Loc["Monitoring.Groups"]" Selected="_profile.Groups" Disabled="Locked" />
                     <MonitoringPicker Target="MonitoringTarget.Device" Label="@Loc["Monitoring.Devices"]" Selected="_profile.Devices" Disabled="Locked" />
+                    }
                 }
                 else
                 {
@@ -44,6 +53,10 @@
     [Parameter] public MonitorDefinition? Definition { get; set; }
     [Parameter] public bool CanEdit { get; set; }
     private ProfileEdit _profile = new();
+    private void ChangeScope(bool network) => _profile = new ProfileEdit
+    {
+        Name = _profile.Name, Description = _profile.Description, Enabled = _profile.Enabled, Network = network
+    };
     private MonitorDefinition _monitor = new();
     private MonitorFields? _fields;
     private MudForm _form = null!;

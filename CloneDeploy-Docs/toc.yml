@@ -152,6 +152,8 @@
       href: ui/monitoring/alerts.md
     - name: "Alert History"
       href: ui/monitoring/history.md
+    - name: "Network Targets"
+      href: ui/monitoring/targets.md
     - name: "Monitors"
       href: ui/monitoring/monitors.md
     - name: "Monitoring Profiles"
