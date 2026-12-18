@@ -83,7 +83,8 @@ public sealed class EventCheckSettings : OccurrenceSettings
 {
     public string Channel { get; set; } = "System";
     public int EventId { get; set; }
-    public override string? Validate() => !Text(Channel, 256) || EventId is < 0 or > 65535
+    public override string? Validate() => !Text(Channel, 256) || Channel.Contains('\\') || Channel.Contains(':') || Channel.StartsWith('/') ||
+        Channel.Contains("..", StringComparison.Ordinal) || EventId is < 0 or > 65535
         ? "Monitoring.Invalid" : base.Validate();
 }
 
@@ -91,12 +92,14 @@ public class JournalSettings : OccurrenceSettings
 {
     public string Pattern { get; set; } = "";
     public bool RegexMatch { get; set; }
+    public Regex CreateRegex() => new(Pattern, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
     public override string? Validate()
     {
         if (!Text(Pattern, 512)) return "Monitoring.InvalidPattern";
         if (RegexMatch)
         {
-            try { _ = new Regex(Pattern, RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100)); }
+            try { _ = CreateRegex(); }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException) { return "Monitoring.InvalidPattern"; }
         }
         return base.Validate();
@@ -106,5 +109,13 @@ public class JournalSettings : OccurrenceSettings
 public sealed class LogPatternSettings : JournalSettings
 {
     public string Path { get; set; } = "";
-    public override string? Validate() => Text(Path, 1024) ? base.Validate() : "Monitoring.Invalid";
+    public override string? Validate()
+    {
+        if (!Text(Path, 1024)) return "Monitoring.Invalid";
+        var local = Path.StartsWith('/') || Path.Length > 3 && char.IsAsciiLetter(Path[0]) &&
+            Path[1] == ':' && Path[2] is '/' or '\\';
+        var end = Path.LastIndexOfAny(['/', '\\']);
+        return !local || Path.StartsWith("//", StringComparison.Ordinal) || end == Path.Length - 1 ||
+            Path.AsSpan(0, end).ContainsAny('*', '?') ? "Monitoring.Invalid" : base.Validate();
+    }
 }

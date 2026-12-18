@@ -25,7 +25,7 @@ Log patterns use literal text by default. Select **Regular expression** for a no
 
 ## Performance collection
 
-The Windows, macOS and Linux agents collect the four performance checks below. The server evaluates Device offline. Log monitors currently support configuration only.
+The Windows, macOS and Linux agents collect the four performance checks below. The server evaluates Device offline.
 
 | Monitor | Measurement |
 |---|---|
@@ -35,6 +35,41 @@ The Windows, macOS and Linux agents collect the four performance checks below. T
 | Network utilization | Highest percentage of link speed used in either direction across active interfaces with a known speed. Loopback and tunnel interfaces are excluded. |
 
 CPU and network checks need two readings to establish a rate. A disconnected interface or unknown link speed does not count as zero usage.
+
+## Log monitoring
+
+Under **Monitoring > Monitors**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the monitor through an enabled [monitoring profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
+
+A count of 10 and a window of 5 minutes triggers when the agent observes at least 10 matching entries in the last five minutes. Several matches within one entry count once. Set the sample interval shorter than the window. Use an alert duration of zero for the first qualifying sample, or a longer duration to require sustained activity. Recovery starts when the count falls below the threshold. An unreadable source interrupts timing and leaves an existing alert open. Check the agent log for collection errors.
+
+### Log file pattern
+
+Use an absolute local path to a UTF-8 or ASCII text file. Choose a profile that targets devices with that path. The agent follows new lines from the end of the file on its first successful sample. Saving a new monitor revision starts a fresh position. The agent saves its position and recent counts locally so a restart can resume the check.
+
+- Use a fixed path such as `/var/log/nginx/access.log` for a file that gets renamed or truncated during rotation.
+- For daily IIS logs, use a path such as `C:\inetpub\logs\LogFiles\W3SVC1\u_ex*.log`. Wildcards apply to the file name. The agent follows the last file name in ordinal sort order. Use names whose dates sort chronologically. Only one file is followed at a time.
+- The agent counts completed lines when it reads them. It does not parse timestamps inside a file. A line split between samples counts when its newline arrives. Lines longer than 64 KiB are skipped. Each sample reads up to 16 MiB. Sustained traffic above this rate can delay detection. Files rotated away while the agent is stopped can leave gaps.
+- To alert when a log disappears, also assign a **File missing** monitor to its fixed path.
+
+### Web server examples
+
+Select **Regular expression** for these examples. Check your actual log format and adjust the count to normal traffic levels. Each example counts across the device's selected log, without grouping by client IP.
+
+| What to watch | Pattern | Example threshold |
+|---|---|---|
+| HTTP 401 or 403 in a combined access log with a quoted request | `"\s+40[13]\s` | 20 in 5 minutes |
+| IIS failures when the final fields are status, substatus, Windows status and elapsed time | `\s40[13]\s\d+\s\d+\s\d+\s*$` | 20 in 5 minutes |
+| Repeated WordPress login requests | `(?i)\s/wp-login\.php[?\s]` | 10 in 5 minutes |
+
+These patterns flag activity for review. Requests may be legitimate. Check the original web server logs before responding.
+
+### Windows Event Log
+
+Enter the channel name and numeric event ID. For example, use **System** and **7036** to count matching service state events. The agent queries the channel for the time window on every sample. An event seen on successive samples contributes only once to each window. The first sample includes recent events from before the assignment. The agent service account needs read access to the channel.
+
+### System journal pattern
+
+On Linux the agent checks the systemd journal MESSAGE field. For example, enter `Failed password` as a literal pattern. Matching is case-sensitive. For case-insensitive regular expressions use `(?i)` at the beginning. The first sample reads the selected time window. Subsequent samples resume after the last journal cursor and expire earlier matches using journal timestamps. The agent rebuilds the window after a restart. The device needs journalctl with JSON output field selection and access to the journal. Entries whose MESSAGE field is omitted by journalctl cannot match.
 
 ## Security checks
 
@@ -117,7 +152,7 @@ The default severity is Critical. The **Offline duration (seconds)** defaults to
 
 ## Timing and reporting
 
-Performance checks use percentages. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use **Alerts only**. Scripts choose severity through exit codes. Security, service, process, file and offline checks use the configured severity.
+Performance checks use percentages. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use **Alerts only**. Scripts choose severity through exit codes. Log, security, service, process, file and offline checks use the configured severity.
 
 | Setting | Purpose | Default |
 |---|---|---|
@@ -136,7 +171,7 @@ Select **Create** to save the new monitor. Open its name to make changes and sel
 
 ## Delivery and retention
 
-At check-in, the agent receives its assigned performance, security, service, process, file and script monitors. The agent evaluates samples locally. **Alerts only** sends a report when a warning or critical condition starts, escalates or recovers. **Alerts and history** also sends minimum, average, maximum and sample count at the first sample on or after the reporting interval. Checks due together share readings.
+At check-in, the agent receives its assigned performance, security, service, process, file, script and log monitors. The agent evaluates samples locally. **Alerts only** sends a report when a warning or critical condition starts, escalates or recovers. **Alerts and history** also sends minimum, average, maximum and sample count at the first sample on or after the reporting interval. Checks due together share readings.
 
 An agent can queue up to 512 unsent reports in memory. During an outage it retries automatically and gives alert changes priority over summaries. Restarting the agent discards unsent reports and partial summaries. The server retains readings for 30 days and keeps open alert levels separately. Alert changes are recorded on the server. This collection step does not send notification emails.
 

@@ -137,7 +137,7 @@ internal static class UnixSecurity
         throw new NotSupportedException("No supported firewall.");
     }
 
-    private static ProcessStartInfo Command(string executable, params string[] args)
+    internal static ProcessStartInfo Command(string executable, params string[] args)
     {
         var start = new ProcessStartInfo(executable)
         {
@@ -161,7 +161,7 @@ internal static class UnixSecurity
         return text.ToString();
     }
 
-    private static async Task ExecuteAsync(ProcessStartInfo start, Action<string> consume, CancellationToken ct, Func<bool>? complete = null)
+    internal static async Task ExecuteAsync(ProcessStartInfo start, Action<string> consume, CancellationToken ct, Func<bool>? complete = null)
     {
         ct.ThrowIfCancellationRequested();
         using var process = Process.Start(start) ?? throw new InvalidOperationException();

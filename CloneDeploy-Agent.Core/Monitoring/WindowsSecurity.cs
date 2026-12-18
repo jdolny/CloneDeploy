@@ -53,12 +53,15 @@ internal static class WindowsSecurity
     [DllImport("wevtapi.dll")]
     private static extern bool EvtClose(nint handle);
 
-    internal static int Failures(OccurrenceSettings settings, CancellationToken ct)
+    internal static int Failures(OccurrenceSettings settings, CancellationToken ct) =>
+        CountEvents("Security", 4625, settings, ct);
+
+    internal static int CountEvents(string channel, int eventId, OccurrenceSettings settings, CancellationToken ct)
     {
         // Query newest first and count handles only. Never render event payloads.
         const int channelPath = 1, reverse = 0x200, noMoreItems = 259;
-        var filter = $"*[System[EventID=4625 and TimeCreated[timediff(@SystemTime) <= {settings.WindowMinutes * 60000}]]]";
-        var query = EvtQuery(0, "Security", filter, channelPath | reverse);
+        var filter = $"*[System[EventID={eventId} and TimeCreated[timediff(@SystemTime) <= {settings.WindowMinutes * 60000}]]]";
+        var query = EvtQuery(0, channel, filter, channelPath | reverse);
         if (query == 0) throw new Win32Exception();
         try
         {

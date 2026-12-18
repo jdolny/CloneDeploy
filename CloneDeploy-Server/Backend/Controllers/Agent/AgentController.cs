@@ -132,7 +132,11 @@ public sealed class AgentController(AgentEnrollmentService enrollment, AgentChec
             MonitoringConfiguration? monitoring = null;
             if (request.SupportsPerformanceMonitoring)
             {
-                try { monitoring = await MonitoringConfigurationService.AgentAsync(db, deviceId, request.Platform, ct, request.SupportsMonitorChecks, request.SupportsSecurityChecks); }
+                try
+                {
+                    monitoring = await MonitoringConfigurationService.AgentAsync(db, deviceId, request.Platform, ct,
+                        request.SupportsMonitorChecks, request.SupportsSecurityChecks, request.SupportsLogChecks);
+                }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
                     HttpContext.RequestServices.GetRequiredService<ILogger<AgentController>>()

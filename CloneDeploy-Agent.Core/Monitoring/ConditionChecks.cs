@@ -13,7 +13,8 @@ internal sealed class ConditionChecks(string directory)
     private readonly SecurityChecks security = new(directory);
     private static readonly SemaphoreSlim Slots = new(3);
 
-    internal async Task<CheckResult> ReadAsync(Guid device, AgentMonitor rule, MonitorSettings settings, CancellationToken ct)
+    internal async Task<CheckResult> ReadAsync(Guid device, AgentMonitor rule, MonitorSettings settings, CancellationToken ct,
+        LogChecks? logs = null)
     {
         await Slots.WaitAsync(ct);
         try
@@ -21,6 +22,7 @@ internal sealed class ConditionChecks(string directory)
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromSeconds(settings is ScriptCheckSettings script ? script.TimeoutSeconds : 30));
             var token = deadline.Token;
+            if (logs != null) return await logs.ReadAsync(token);
             if (MonitorCatalog.Get(rule.Type).Category == MonitorCategory.Security)
                 return await security.ReadAsync(device, rule, (ConditionSettings)settings, token);
             if (settings is ScriptCheckSettings custom)

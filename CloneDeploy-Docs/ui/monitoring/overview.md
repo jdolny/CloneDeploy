@@ -1,6 +1,6 @@
 # Monitoring overview
 
-Open **Monitoring > Overview** to review devices with an enabled performance, availability, security, file or script check. Each device counts once, even when several [monitoring profiles](profiles.md) include it. The overview refreshes every 30 seconds. Select **Refresh** to update it immediately.
+Open **Monitoring > Overview** to review devices with an enabled performance, availability, security, file, script or log check. Each device counts once, even when several [monitoring profiles](profiles.md) include it. The overview refreshes every 30 seconds. Select **Refresh** to update it immediately.
 
 | Status | Meaning |
 |---|---|

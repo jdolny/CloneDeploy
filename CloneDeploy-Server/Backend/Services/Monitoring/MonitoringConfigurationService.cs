@@ -50,18 +50,19 @@ public sealed class MonitoringConfigurationService(ICloneDeployDbFactory factory
     }
 
     internal static IQueryable<MonitorDefinition> AgentDefinitions(CloneDeployDbContext db, int deviceId, string os,
-        bool checks = true, bool security = true)
+        bool checks = true, bool security = true, bool logs = true)
     {
         var types = MonitorCatalog.Entries.Where(x => (checks ? x.AgentCheck : x.SupportsHistory) &&
-                (security || x.Category != MonitorCategory.Security) && x.Platforms.Contains(os))
+                (security || x.Category != MonitorCategory.Security) && (logs || x.Category != MonitorCategory.Logs) &&
+                x.Platforms.Contains(os))
             .Select(x => x.Type).ToArray();
         var platform = PolicyPlatformRules.Parse(os);
         return Assigned(db, deviceId, platform).ForPlatforms(platform).Where(m => types.Contains(m.Type));
     }
 
     internal static Task<MonitoringConfiguration> AgentAsync(CloneDeployDbContext db, int deviceId,
-        string os, CancellationToken ct, bool checks = true, bool security = true) =>
-        LoadAsync(db, AgentDefinitions(db, deviceId, os, checks, security), deviceId, os, ct);
+        string os, CancellationToken ct, bool checks = true, bool security = true, bool logs = true) =>
+        LoadAsync(db, AgentDefinitions(db, deviceId, os, checks, security, logs), deviceId, os, ct);
 
     private static async Task<MonitoringConfiguration> LoadAsync(CloneDeployDbContext db, IQueryable<MonitorDefinition> definitions,
         int deviceId, string os, CancellationToken ct)

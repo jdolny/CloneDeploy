@@ -90,13 +90,13 @@
     }
     @if (condition is JournalSettings journal)
     {
-    <MudItem xs="12"><MudTextField @bind-Value="journal.Pattern" Label="@Loc["Monitoring.Pattern"]" Required="true" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12"><MudTextField @bind-Value="journal.Pattern" Label="@Loc["Monitoring.Pattern"]" MaxLength="512" Required="true" Variant="Variant.Outlined" /></MudItem>
         <MudItem xs="12"><MudCheckBox @bind-Value="journal.RegexMatch" Label="@Loc["Monitoring.Regex"]" Color="Color.Primary" /></MudItem>
     }
     @if (condition is EventCheckSettings evt)
     {
-    <MudItem xs="12"><MudTextField @bind-Value="evt.Channel" Label="@Loc["Monitoring.Channel"]" Required="true" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="12"><MudNumericField T="int" @bind-Value="evt.EventId" Label="@Loc["Monitoring.EventId"]" Min="0" Max="65535" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudTextField @bind-Value="evt.Channel" MaxLength="256" Label="@Loc["Monitoring.Channel"]" Required="true" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="evt.EventId" Label="@Loc["Monitoring.EventId"]" Min="0" Max="65535" Variant="Variant.Outlined" /></MudItem>
     }
     @if (condition is OccurrenceSettings occurrence)
     {

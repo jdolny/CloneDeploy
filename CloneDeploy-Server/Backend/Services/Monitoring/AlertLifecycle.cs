@@ -26,7 +26,9 @@ internal static class AlertLifecycle
         where p.Enabled
         from m in p.Monitors
         from d in DeviceGroupMembershipQuery.AllDevices(db)
-        where (m.Type != MonitorType.Script ||
+        where (m.Type != MonitorType.WindowsEvent || d.AgentPlatform == AgentPlatform.Windows) &&
+              (m.Type != MonitorType.JournalPattern || d.AgentPlatform == AgentPlatform.Linux) &&
+              (m.Type != MonitorType.Script ||
                d.AgentPlatform == AgentPlatform.Windows && m.WindowsScriptId != null ||
                d.AgentPlatform == AgentPlatform.Linux && m.LinuxScriptId != null ||
                d.AgentPlatform == AgentPlatform.MacOS && m.MacScriptId != null) &&

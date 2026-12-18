@@ -102,6 +102,9 @@ internal sealed class ConditionScheduler(string directory, Func<Guid, HttpClient
         {
             await Task.Delay(Random.Shared.Next(5000), ct);
             var state = new ConditionState(rule, settings);
+            var category = MonitorCatalog.Get(rule.Type).Category;
+            using var logs = category == MonitorCategory.Logs
+                ? new LogChecks(directory, owner, rule, (OccurrenceSettings)settings, TimeProvider.System) : null;
             var unavailable = false;
             var watch = Stopwatch.StartNew();
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(rule.SampleSeconds));
@@ -123,16 +126,16 @@ internal sealed class ConditionScheduler(string directory, Func<Guid, HttpClient
                         }
                         finally { downloads.Release(); }
                     }
-                    result = await checks.ReadAsync(owner, rule, settings, ct);
+                    result = await checks.ReadAsync(owner, rule, settings, ct, logs);
                     unavailable = false;
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
-                    if (MonitorCatalog.Get(rule.Type).Category == MonitorCategory.Security)
+                    if (category is MonitorCategory.Security or MonitorCategory.Logs)
                     {
-                        // An unreadable audit log or firewall is neither a breach nor a recovery.
+                        // Missing data interrupts the timer and preserves any open alert.
                         state.Interrupt();
-                        if (!unavailable) log($"Security monitor {rule.Id} ({rule.Type}) unavailable ({ex.GetType().Name}).");
+                        if (!unavailable) log($"{category} monitor {rule.Id} ({rule.Type}) unavailable ({ex.GetType().Name}).");
                         unavailable = true;
                         continue;
                     }
