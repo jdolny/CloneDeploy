@@ -154,6 +154,15 @@
       href: ui/monitoring/history.md
     - name: "Network Targets"
       href: ui/monitoring/targets.md
+      items:
+      - name: "Overview"
+        href: ui/monitoring/target-overview.md
+      - name: "Performance"
+        href: ui/monitoring/target-performance.md
+      - name: "Active Alerts"
+        href: ui/monitoring/target-alerts.md
+      - name: "Dependencies"
+        href: ui/monitoring/target-dependencies.md
     - name: "Monitors"
       href: ui/monitoring/monitors.md
     - name: "Monitoring Profiles"

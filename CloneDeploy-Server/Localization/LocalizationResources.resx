@@ -6152,4 +6152,20 @@ Please describe your issue:
   <data name="Monitoring.CheckUnavailable" xml:space="preserve"><value>Check unavailable</value></data>
   <data name="Monitoring.HttpPath" xml:space="preserve"><value>Request path</value></data>
   <data name="Monitoring.Subject" xml:space="preserve"><value>Device or target</value></data>
+  <data name="Monitoring.DeviceType" xml:space="preserve"><value>Device type</value></data>
+  <data name="Monitoring.KindGeneric" xml:space="preserve"><value>Generic</value></data>
+  <data name="Monitoring.KindSwitch" xml:space="preserve"><value>Switch</value></data>
+  <data name="Monitoring.KindAccessPoint" xml:space="preserve"><value>Access point</value></data>
+  <data name="Monitoring.KindRouter" xml:space="preserve"><value>Router</value></data>
+  <data name="Monitoring.KindFirewall" xml:space="preserve"><value>Firewall</value></data>
+  <data name="Monitoring.KindUps" xml:space="preserve"><value>UPS</value></data>
+  <data name="Monitoring.KindPrinter" xml:space="preserve"><value>Printer</value></data>
+  <data name="Monitoring.KindGenericSnmp" xml:space="preserve"><value>Generic SNMP</value></data>
+  <data name="Monitoring.Dependencies" xml:space="preserve"><value>Dependencies</value></data>
+  <data name="Monitoring.Unreachable" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="Monitoring.HealthUnreachable" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="Monitoring.Parents" xml:space="preserve"><value>Parent and availability check</value></data>
+  <data name="Monitoring.InvalidParents" xml:space="preserve"><value>Choose a single active availability check per parent and avoid circular dependencies.</value></data>
+  <data name="Monitoring.ParentInUse" xml:space="preserve"><value>Remove this target from its dependent targets and devices first.</value></data>
+  <data name="Monitoring.InactiveParent" xml:space="preserve"><value>Inactive check</value></data>
 </root>

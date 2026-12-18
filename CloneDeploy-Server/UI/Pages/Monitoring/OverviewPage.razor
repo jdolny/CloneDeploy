@@ -15,7 +15,7 @@
     <MudGrid Spacing="3">
         @foreach (var health in System.Enum.GetValues<MonitoringHealth>().Reverse())
         {
-            <MudItem xs="12" sm="4">
+            <MudItem xs="12" sm="6" md="3">
                 <MudButton FullWidth="true" Color="@Tint(health)" OnClick="@(() => Filter(health))"
                            Variant="@(_health == health ? Variant.Filled : Variant.Outlined)" aria-pressed="@(_health == health)">
                     <div class="py-2">

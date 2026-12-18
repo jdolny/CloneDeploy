@@ -150,11 +150,27 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
             }
             await db.SaveChangesAsync(ct);
         }
+        var dependencies = await NetworkDependencies.ReadAsync(db, now, ct);
+        var blocked = dependencies.Blocked.Where(id => id < 0).Select(id => -id).ToArray();
+        if (blocked.Length > 0)
+        {
+            // Invalidate outstanding leases and require a fresh result after the path recovers.
+            await states.Where(s => blocked.Contains(s.TargetId) && (s.CheckedUtc != null || s.Lease != Guid.Empty))
+                .ExecuteUpdateAsync(update => update.SetProperty(s => s.Lease, Guid.Empty)
+                    .SetProperty(s => s.CheckedUtc, (DateTime?)null).SetProperty(s => s.SinceUtc, (DateTime?)null)
+                    .SetProperty(s => s.Healthy, (bool?)null).SetProperty(s => s.NextUtc, now), ct);
+        }
+        var waiting = dependencies.Waiting.Where(id => id < 0).Select(id => -id).ToArray();
+        var initial = dependencies.Initial.Where(id => id < 0).Select(id => -id).ToArray();
+        // Bound scheduling delays for deep hierarchies and fast polling intervals.
+        var overdue = now.AddSeconds(-45);
         var local = ready.Keys.ToArray();
         var due = await (from s in states
                          join n in db.Set<NetworkTarget>() on s.TargetId equals n.Id
                          join m in db.Set<MonitorDefinition>() on s.MonitorId equals m.Id
-                         where s.NextUtc <= now && n.Enabled && n.CheckRevision == s.TargetRevision && m.Revision == s.MonitorRevision &&
+                         where s.NextUtc <= now && !blocked.Contains(n.Id) && n.Enabled &&
+                             !initial.Contains(n.Id) && (!waiting.Contains(n.Id) || s.NextUtc < overdue) &&
+                             n.CheckRevision == s.TargetRevision && m.Revision == s.MonitorRevision &&
                              (n.ProbeId == null || local.Contains(n.ProbeId.Value))
                          orderby s.NextUtc
                          select new { State = s, n.Address, n.ProbeId, Monitor = m }).Take(256).ToListAsync(ct);
@@ -211,7 +227,8 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
                             .SetProperty(s => s.Detail, (string?)null).SetProperty(s => s.Milliseconds, (double?)null).SetProperty(s => s.SinceUtc, (DateTime?)null)
                             .SetProperty(s => s.Lease, Guid.Empty).SetProperty(s => s.NextUtc, now), ct);
                 }
-                if (probe.MissingSinceUtc <= now.AddSeconds(-90))
+                if (probe.MissingSinceUtc <= now.AddSeconds(-90) &&
+                    !(await NetworkDependencies.ReadAsync(db, now, ct)).Blocked.Contains(probe.DeviceId))
                     await AlertLifecycle.ApplyAsync(db, probe.DeviceId, probe.Device.Name, 0, "Monitoring probe offline",
                         probe.Revision, now, MonitorSeverity.Critical, null, ct);
             }
@@ -239,9 +256,23 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
                 (reply?.Value is int value ? $" ({value})" : "");
             if (success != null && state.SinceUtc <= now.AddSeconds(-(success.Value ? settings!.RecoverySeconds : settings!.DurationSeconds)))
             {
+                // On the first failure, check upstream availability before opening a downstream incident.
+                if (!success.Value && state.SinceUtc == now &&
+                    await db.Set<NetworkDependency>().AnyAsync(l => l.TargetId == target.Id, ct))
+                {
+                    var parents = db.Set<NetworkDependency>().Where(l => l.TargetId == target.Id);
+                    await db.Set<NetworkCheckState>().Where(s => s.Lease == Guid.Empty && s.NextUtc > now &&
+                        parents.Any(p => p.ParentId == s.TargetId && p.MonitorId == s.MonitorId))
+                        .ExecuteUpdateAsync(u => u.SetProperty(s => s.NextUtc, now), ct);
+                    state.NextUtc = now;
+                    await db.SaveChangesAsync(ct);
+                    await tx.CommitAsync(ct);
+                    return;
+                }
                 var open = await db.Set<MonitorIncident>().AnyAsync(a => a.DeviceId == -target.Id &&
                     a.MonitorId == monitor.Id && a.ClosedUtc == null && a.Revision == monitor.Revision, ct);
-                if (success.Value ? open : !open)
+                if ((success.Value ? open : !open) &&
+                    !(await NetworkDependencies.ReadAsync(db, now, ct)).Blocked.Contains(-target.Id))
                     await AlertLifecycle.ApplyAsync(db, -target.Id, target.Name, monitor.Id, monitor.Name, monitor.Revision,
                         now, success.Value ? null : settings.Severity, null, ct, state.Detail);
             }

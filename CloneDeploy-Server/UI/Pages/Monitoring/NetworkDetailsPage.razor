@@ -1,0 +1,142 @@
+@page "/monitoring/targets/{Id:int}"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+
+<AppPageTitle Text="@(_row?.Target.Name ?? Loc["Monitoring.NetworkTarget"].Value)" />
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_row is { } Row)
+{
+    <div class="d-flex align-center flex-wrap gap-2 mb-3">
+        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Href="/monitoring/targets" aria-label="@Loc["Monitoring.NetworkTargets"]" />
+        <MudIcon Icon="@Icons.Material.Filled.Router" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">@Row.Target.Name</MudText>
+        <MudChip T="string" Size="Size.Small" Color="@(Row.Status == "Failed" ? Color.Error : Row.Status == "Healthy" ? Color.Success : Color.Default)">@Loc["Monitoring." + Row.Status]</MudChip>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
+        @if (_canEdit)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="Edit">@Loc["Common.Edit"]</MudButton>
+        }
+    </div>
+    <MudTabs @key="Id" TabPanelsClass="pa-4" KeepPanelsAlive="false" Elevation="0" Rounded="true">
+        <MudTabPanel Text="@Loc["Monitoring.Overview"]">
+            <TabHelp Href="ui/monitoring/target-overview.html" Title="@Loc["Monitoring.Overview"]" />
+            <MudGrid Spacing="3">
+                @foreach (var pair in new[] { ("DeviceType", Loc["Monitoring.Kind" + Row.Target.DeviceType].Value),
+                    ("Address", Row.Target.Address), ("Source", Row.Probe ?? Loc["Monitoring.Server"].Value),
+                    ("Profiles", string.Join(", ", Row.Target.Profiles.Select(p => p.Name))) })
+                {
+                    <MudItem xs="12" sm="6" lg="3">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring." + pair.Item1]</MudText>
+                        <MudText>@pair.Item2</MudText>
+                    </MudItem>
+                }
+            </MudGrid>
+            <MudText Class="mt-3">@Row.Target.Description</MudText>
+            <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
+                <thead><tr>
+                    <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.Status"]</th>
+                    <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.When"] UTC</th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var check in Row.Checks)
+                    {
+                        <tr>
+                            <td>@check.Name</td>
+                            <td>@Status(check.Detail)</td>
+                            <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
+                            <td>@check.CheckedUtc?.ToString("g")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Performance"]">
+            <TabHelp Href="ui/monitoring/target-performance.html" Title="@Loc["Monitoring.Performance"]" />
+            <div class="d-flex align-center flex-wrap mt-4 mb-2 gap-2">
+                <MudText Typo="Typo.h6">@Loc["Monitoring.Latency"]</MudText>
+                <MudSpacer />
+                <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+                    @foreach (var h in new[] { 1, 6, 24, 168, 720 })
+                    {
+                        <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => History(h))">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
+                    }
+                </MudButtonGroup>
+            </div>
+            @if (_history is { } history)
+            {
+                @if (history.Charts.Count == 0) { <MudText>@Loc["Monitoring.NoSamples"]</MudText> }
+                @foreach (var chart in history.Charts)
+                {
+                    <PerformanceChart Series="chart" Start="history.Start" End="history.End" Latency="true" />
+                }
+            }
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Alerts"]">
+            <TabHelp Href="ui/monitoring/target-alerts.html" Title="@Loc["Monitoring.Alerts"]" />
+            <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="_active" Changed="Load" />
+            <MonitorIncidents Title="@Loc["Monitoring.AlertHistory"]" Rows="_recent" Changed="Load" />
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Dependencies"]">
+            <TabHelp Href="ui/monitoring/target-dependencies.html" Title="@Loc["Monitoring.Dependencies"]" />
+            <DependencyEditor Subject="@(-Id)" CanEdit="_canEdit" Changed="Load" />
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private NetworkRow? _row;
+    private NetworkHistory? _history;
+    private int _hours = 24;
+    private List<MonitorIncident> _active = [], _recent = [];
+    private string? _error;
+    private bool _canEdit;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _row = null;
+        _canEdit = await Monitoring.CanEditAsync();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        var id = Id;
+        _error = null;
+        var result = await Monitoring.NetworkAsync(id);
+        if (id != Id) return;
+        if (!result.Success) { _error = Loc[result.Error.Code, result.Error.Args]; return; }
+        _row = result.Data?.SingleOrDefault();
+        if (_row == null) { _error = Loc["Common.NotFound", id]; return; }
+        var alerts = await Monitoring.TargetAlertsAsync(id);
+        if (id != Id) return;
+        if (alerts.HasData) (_active, _recent) = alerts.Data;
+        else _error = Loc[alerts.Error!.Code, alerts.Error.Args];
+        await History(_hours);
+    }
+
+    private async Task Edit()
+    {
+        var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, _row }, { x => x.CanEdit, _canEdit } };
+        var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await Load();
+    }
+
+    private string Status(string? detail)
+    {
+        var parts = (detail ?? "Unknown").Split(' ', 2);
+        return Loc["Monitoring." + (parts[0] == "Unavailable" ? "CheckUnavailable" : parts[0])].Value + (parts.Length == 2 ? " " + parts[1] : "");
+    }
+
+    private async Task History(int hours)
+    {
+        var id = Id;
+        _hours = hours;
+        _history = null;
+        var result = await Monitoring.NetworkHistoryAsync(id, hours);
+        if (id != Id || hours != _hours) return;
+        if (result.HasData) _history = result.Data;
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+
+}

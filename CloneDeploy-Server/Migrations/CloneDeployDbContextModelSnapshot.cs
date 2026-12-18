@@ -4485,6 +4485,44 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("NetworkCheckStates", (string)null);
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkDependency", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MonitorId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MonitorId");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("DeviceId", "ParentId")
+                        .IsUnique();
+
+                    b.HasIndex("TargetId", "ParentId")
+                        .IsUnique();
+
+                    b.ToTable("NetworkDependencies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NetworkDependencies_Child", "num_nonnulls(\"TargetId\", \"DeviceId\") = 1 AND \"ParentId\" IS DISTINCT FROM \"TargetId\" ");
+                        });
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", b =>
                 {
                     b.Property<int>("DeviceId")
@@ -4559,6 +4597,9 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<int>("DeviceType")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
@@ -8372,6 +8413,31 @@ namespace CloneDeploy_Server.Migrations
                         .HasForeignKey("TargetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkDependency", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("MonitorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkTarget", null)
+                        .WithMany()
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", b =>

@@ -7,6 +7,12 @@
         <MudForm @ref="_form" Disabled="Locked">
             <MudStack Class="pt-3" Spacing="3">
                 <MudTextField @bind-Value="_edit.Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
+                <MudSelect T="NetworkDeviceType" @bind-Value="_edit.DeviceType" Label="@Loc["Monitoring.DeviceType"]" Variant="Variant.Outlined">
+                    @foreach (var type in System.Enum.GetValues<NetworkDeviceType>())
+                    {
+                        <MudSelectItem Value="@type">@Loc["Monitoring.Kind" + type]</MudSelectItem>
+                    }
+                </MudSelect>
                 <MudTextField @bind-Value="_edit.Address" Label="@Loc["Monitoring.Address"]" MaxLength="253" Required="true" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="_edit.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
                 <MudSelect T="int" @bind-Value="Probe" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
@@ -20,44 +26,6 @@
                 <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
             </MudStack>
         </MudForm>
-        @if (Row != null)
-        {
-            <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
-                <thead><tr>
-                    <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.Status"]</th>
-                    <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.When"] UTC</th>
-                </tr></thead>
-                <tbody>
-                    @foreach (var check in Row.Checks)
-                    {
-                        <tr>
-                            <td>@check.Name</td>
-                            <td>@Status(check.Detail)</td>
-                            <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
-                            <td>@check.CheckedUtc?.ToString("g")</td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
-            <div class="d-flex align-center flex-wrap mt-4 mb-2 gap-2">
-                <MudText Typo="Typo.h6">@Loc["Monitoring.Latency"]</MudText>
-                <MudSpacer />
-                <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-                    @foreach (var h in new[] { 1, 6, 24, 168, 720 })
-                    {
-                        <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => History(h))">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
-                    }
-                </MudButtonGroup>
-            </div>
-            @if (_history is { } history)
-            {
-                @if (history.Charts.Count == 0) { <MudText>@Loc["Monitoring.NoSamples"]</MudText> }
-                @foreach (var chart in history.Charts)
-                {
-                    <PerformanceChart Series="chart" Start="history.Start" End="history.End" Latency="true" />
-                }
-            }
-        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
@@ -76,21 +44,13 @@
     private MudForm _form = null!;
     private bool _busy = true;
     private bool Locked => !CanEdit || _busy;
-    private int _hours = 24;
-    private NetworkHistory? _history;
     private List<MonitoringOption> _probes = [];
     private string? _error;
     private int Probe { get => _edit.ProbeId ?? 0; set => _edit.ProbeId = value == 0 ? null : value; }
-    private string Status(string? detail)
-    {
-        var parts = (detail ?? "Unknown").Split(' ', 2);
-        return Loc["Monitoring." + (parts[0] == "Unavailable" ? "CheckUnavailable" : parts[0])].Value + (parts.Length == 2 ? " " + parts[1] : "");
-    }
-
     protected override async Task OnInitializedAsync()
     {
         if (Row?.Target is { } t)
-            _edit = new NetworkEdit { Name = t.Name, Address = t.Address, Enabled = t.Enabled, Revision = t.Revision,
+            _edit = new NetworkEdit { Name = t.Name, DeviceType = t.DeviceType, Address = t.Address, Enabled = t.Enabled, Revision = t.Revision,
                 Description = t.Description, Id = t.Id, Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
         if (CanEdit)
         {
@@ -99,18 +59,7 @@
             else { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
         }
         if (Row?.Probe != null && _probes.All(p => p.Id != Probe)) _probes.Add(new(Probe, Row.Probe));
-        if (Row != null) await History(24);
         _busy = false;
-    }
-
-    private async Task History(int hours)
-    {
-        _hours = hours;
-        _history = null;
-        var result = await Monitoring.NetworkHistoryAsync(_edit.Id, hours);
-        if (hours != _hours) return;
-        if (result.HasData) _history = result.Data;
-        else _error = Loc[result.Error!.Code, result.Error.Args];
     }
 
     private async Task Save()

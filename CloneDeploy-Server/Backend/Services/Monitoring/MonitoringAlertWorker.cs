@@ -33,10 +33,12 @@ public sealed class OfflineMonitor(TimeProvider clock)
             .Select(a => (a.DeviceId, a.MonitorId, a.Revision)).ToHashSet();
         var live = targets.Select(t => (t.DeviceId, t.MonitorId, t.Revision)).ToHashSet();
         foreach (var key in samples.Keys.Where(k => !live.Contains(k)).ToArray()) samples.Remove(key);
+        var blocked = (await NetworkDependencies.ReadAsync(db, now, ct)).Blocked;
         var settings = definitions.ToDictionary(p => p.Key, p => (ConditionSettings)p.Value.ReadSettings());
         foreach (var t in targets)
         {
             var key = (t.DeviceId, t.MonitorId, t.Revision);
+            if (blocked.Contains(t.DeviceId)) { samples.Remove(key); continue; }
             var definition = definitions[t.MonitorId];
             if (definition.Revision != t.Revision) continue;
             var check = settings[t.MonitorId];

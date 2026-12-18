@@ -45,6 +45,11 @@
     "href": "ui/reports/linux-updates.html"
   },
 {
+  "route": "/monitoring/targets/{Id:int}",
+  "title": "Network target",
+  "href": "ui/monitoring/target-overview.html"
+},
+{
   "route": "/monitoring/targets",
   "title": "Network Targets",
   "href": "ui/monitoring/targets.html"

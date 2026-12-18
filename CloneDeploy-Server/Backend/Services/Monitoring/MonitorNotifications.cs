@@ -68,6 +68,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         if (events.Count == 0) return;
         var rules = await db.Set<MonitorNotificationRule>().AsNoTracking().Where(r => r.Enabled).OrderBy(r => r.Id).ToListAsync(ct);
         var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync(ct);
+        unavailable.UnionWith((await NetworkDependencies.ReadAsync(db, now, ct)).Blocked);
         var queuedIds = events.Select(e => e.IncidentId).Distinct().ToArray();
         var assignments = (await (from a in db.Set<MonitorIncident>()
             where queuedIds.Contains(a.Id)
@@ -101,6 +102,8 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         if (settings == null) return;
         var ids = await db.Set<MonitorDelivery>().Where(d => d.DueUtc <= now).OrderBy(d => d.DueUtc)
             .ThenBy(d => d.Id).Select(d => d.Id).Take(100).ToArrayAsync(ct);
+        if (ids.Length == 0) return;
+        var blocked = (await NetworkDependencies.ReadAsync(db, now, ct)).Blocked;
         foreach (var id in ids)
         {
             db.ChangeTracker.Clear();
@@ -117,7 +120,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 alert.Record(AlertEventKind.Uncertain, at, mail.Address);
                 db.Remove(mail);
             }
-            else if (rule == null || alert.Muted || alert.Retired || alert.InMaintenance ||
+            else if (rule == null || blocked.Contains(alert.DeviceId) || alert.Muted || alert.Retired || alert.InMaintenance ||
                 alert.DeviceId < 0 && await NetworkAssignments.Unavailable(db, at).ContainsAsync(alert.DeviceId, ct) ||
                 mail.Reminder > 0 && (alert.AcknowledgedBy != null || alert.ClosedUtc != null || alert.ChangedUtc > ev.AtUtc) ||
                 await db.Set<MonitorEvent>().AnyAsync(e => e.IncidentId == alert.Id && e.Id > ev.Id &&

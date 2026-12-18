@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CloneDeploy_Server.Backend.Services;
 
-public enum MonitoringHealth { NoAlerts, Warning, Critical }
+public enum MonitoringHealth { NoAlerts, Warning, Critical, Unreachable }
 public sealed record MonitoredDevice(int Id, string Name, string Platform, MonitoringHealth Health, int Alerts, bool Offline);
 public sealed record MonitoringOverview(Dictionary<MonitoringHealth, int> Counts, List<MonitoredDevice> Devices,
     int Matching, List<MonitorIncident> Active, List<MonitorIncident> Recoveries, bool CanViewDevices, DateTime AsOfUtc);
@@ -35,11 +35,13 @@ public sealed partial class MonitoringAdministration
                           on new { Id = alert.MonitorId, alert.Revision } equals new { monitor.Id, monitor.Revision }
                       where monitor.Type == MonitorType.DeviceOffline
                       select alert.DeviceId;
+        var unreachable = (await NetworkDependencies.ReadAsync(db, now, ct)).Blocked.Where(id => id > 0).ToArray();
         var devices = DeviceGroupMembershipQuery.AllDevices(db).Where(d => targets.Contains(d.Id))
             .Select(d => new
             {
                 d.Id, d.Name, d.AgentPlatform,
-                Health = open.Any(a => a.DeviceId == d.Id && a.Severity == MonitorSeverity.Critical) ? MonitoringHealth.Critical :
+                Health = unreachable.Contains(d.Id) ? MonitoringHealth.Unreachable :
+                    open.Any(a => a.DeviceId == d.Id && a.Severity == MonitorSeverity.Critical) ? MonitoringHealth.Critical :
                     open.Any(a => a.DeviceId == d.Id) ? MonitoringHealth.Warning : MonitoringHealth.NoAlerts
             });
         var counts = await devices.GroupBy(d => d.Health).Select(g => new { Health = g.Key, Count = g.Count() })

@@ -20,6 +20,7 @@
 else if (_data is { } data)
 {
     <MudGrid Spacing="3">
+        <MudItem xs="12"><DependencyEditor Subject="DeviceId" CanEdit="_canEdit" @key="DeviceId" /></MudItem>
         @if (data.Charts.Count == 0)
         {
             <MudItem xs="12"><MudText>@Loc["Monitoring.NoSamples"]</MudText></MudItem>

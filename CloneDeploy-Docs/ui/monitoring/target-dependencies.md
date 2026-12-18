@@ -1,0 +1,13 @@
+# Network dependencies
+
+Open a [network target](targets.md) and select **Dependencies**, or open the **Monitoring** tab of a managed device. Monitoring Edit is required to change dependencies.
+
+1. On each parent target, enable a network profile containing a ping, TCP port, HTTP or internet connectivity monitor. Choose a check that reflects whether the path to the child is working.
+2. On the child, search **Parent and availability check** and select a target and check together.
+3. Add a second parent only for a redundant path. Select **Save**. To remove a parent, select the close icon beside it and save.
+
+For example, assign a core switch as the parent of an access switch, then assign the access switch as the parent of a printer. If the core switch stops responding, both downstream devices show **Unreachable**. Circular dependencies are rejected.
+
+All configured paths must fail for a child to become unreachable. A fresh failed result on the selected check counts even during its alert delay. Other checks on the same parent do not affect the dependency. A disabled parent, unavailable probe, missing check or stale result does not establish a failure.
+
+While a child is unreachable, network polling and managed device offline evaluation pause. Existing incidents stay open. Agents can still report local events. Notifications for unreachable children are suppressed, including queued deliveries. When a path returns, evaluation resumes using fresh results. Remove parent references before deleting a parent target.

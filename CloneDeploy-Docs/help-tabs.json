@@ -1,5 +1,33 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Overview\"]",
+    "title": "Overview",
+    "href": "ui/monitoring/target-overview.html",
+    "label": "Overview"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Performance\"]",
+    "title": "Performance",
+    "href": "ui/monitoring/target-performance.html",
+    "label": "Performance"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Alerts\"]",
+    "title": "Active Alerts",
+    "href": "ui/monitoring/target-alerts.html",
+    "label": "Active Alerts"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Dependencies\"]",
+    "title": "Dependencies",
+    "href": "ui/monitoring/target-dependencies.html",
+    "label": "Dependencies"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
     "tab": "@Loc[LocKeys.Action.General]",
     "title": "General",

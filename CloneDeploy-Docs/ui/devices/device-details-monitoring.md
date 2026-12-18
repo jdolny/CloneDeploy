@@ -12,4 +12,6 @@ Charts use summaries from [performance monitors](../monitoring/monitors.md) conf
 
 For a current reading without a profile, open [Connect > Performance](device-connect-performance.md).
 
+Use [Dependencies](../monitoring/target-dependencies.md) to assign upstream network targets.
+
 Enable **Allow this device to act as a monitoring probe** to make the device available as a source for [Network Targets](../monitoring/targets.md). Reassign or remove its targets before disabling this option.

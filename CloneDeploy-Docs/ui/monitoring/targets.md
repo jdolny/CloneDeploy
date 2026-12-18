@@ -7,10 +7,10 @@ Open **Monitoring > Network Targets** to check a host or service from the CloneD
 1. In [Monitors](monitors.md), create a **Network** monitor. Choose the check, sample interval, timeout, severity and failure and recovery durations.
 2. In [Monitoring Profiles](profiles.md), create a **Network monitoring profile**, add the network monitors and enable the profile.
 3. To check from a Windows, macOS or Linux agent, open the device's [Monitoring tab](../devices/device-details-monitoring.md) and enable **Allow this device to act as a monitoring probe**. Choose an always-on device that can reach the target. Skip this step for server checks.
-4. Select **New Network Target**. Enter a unique **Name**, optional **Description** and one **IP address or hostname**. Enter the host alone, without a scheme, port, path or credentials. Loopback, link-local and multicast destinations are blocked.
+4. Select **New Network Target**. Select **Device type** to classify a switch, router, firewall, access point, UPS, printer, generic SNMP device or generic host. This selection is for identification. Enter a unique **Name**, optional **Description** and one **IP address or hostname**. Enter the host alone, without a scheme, port, path or credentials. Loopback, link-local and multicast destinations are blocked.
 5. Choose the **Monitoring source** and one or more network profiles. Select **Enabled** and **Create**. Both the target and a matching profile must be enabled for checks to run.
 
-Open a target to inspect individual results and the last check time in UTC. Use **Save** to apply changes or **Cancel** to discard edits. Disable the target to pause checks. Deleting a target removes its check state and response time samples. Reassign or remove all targets using a probe before turning off that probe.
+Open a target to inspect individual results and the last check time in UTC. See [Overview](target-overview.md), [Performance](target-performance.md), [Active Alerts](target-alerts.md) and [Dependencies](target-dependencies.md). Choose **Edit** to change settings. Use **Save** to apply changes or **Cancel** to discard edits. Disable the target to pause checks. Deleting a target removes its check state and response time samples. Reassign or remove all targets using a probe before turning off that probe.
 
 ## Choose a check
 

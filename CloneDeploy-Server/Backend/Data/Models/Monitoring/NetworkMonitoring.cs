@@ -12,8 +12,20 @@ public sealed class NetworkProbe
     public DateTime? ConfirmedUtc { get; set; }
 }
 
+public enum NetworkDeviceType { Generic, Switch, Router, Firewall, AccessPoint, Ups, Printer, GenericSnmp }
+
+public sealed class NetworkDependency
+{
+    public int Id { get; set; }
+    public int ParentId { get; set; }
+    public int MonitorId { get; set; }
+    public int? TargetId { get; set; }
+    public int? DeviceId { get; set; }
+}
+
 public sealed class NetworkTarget
 {
+    public NetworkDeviceType DeviceType { get; set; }
     public int Id { get; set; }
     public Guid Revision { get; set; }
     public Guid CheckRevision { get; set; }
@@ -53,8 +65,20 @@ public sealed class NetworkSample
 }
 
 public sealed class NetworkModel : IEntityTypeConfiguration<NetworkProbe>, IEntityTypeConfiguration<NetworkTarget>,
-    IEntityTypeConfiguration<NetworkCheckState>, IEntityTypeConfiguration<NetworkSample>
+    IEntityTypeConfiguration<NetworkCheckState>, IEntityTypeConfiguration<NetworkSample>, IEntityTypeConfiguration<NetworkDependency>
 {
+    public void Configure(EntityTypeBuilder<NetworkDependency> b)
+    {
+        b.ToTable("NetworkDependencies", t => t.HasCheckConstraint("CK_NetworkDependencies_Child",
+            """num_nonnulls("TargetId", "DeviceId") = 1 AND "ParentId" IS DISTINCT FROM "TargetId" """));
+        b.HasIndex(x => new { x.TargetId, x.ParentId }).IsUnique();
+        b.HasIndex(x => new { x.DeviceId, x.ParentId }).IsUnique();
+        b.HasOne<NetworkTarget>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<MonitorDefinition>().WithMany().HasForeignKey(x => x.MonitorId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<NetworkTarget>().WithMany().HasForeignKey(x => x.TargetId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Device>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+    }
+
     public void Configure(EntityTypeBuilder<NetworkProbe> b)
     {
         b.ToTable("NetworkProbes");

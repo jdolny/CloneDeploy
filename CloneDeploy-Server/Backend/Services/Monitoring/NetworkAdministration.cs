@@ -11,6 +11,7 @@ public sealed class NetworkEdit
     public int Id { get; init; }
     public Guid Revision { get; init; }
     public string Name { get; set; } = "";
+    public NetworkDeviceType DeviceType { get; set; }
     public string Address { get; set; } = "";
     public string? Description { get; set; }
     public bool Enabled { get; set; }
@@ -65,7 +66,7 @@ public sealed partial class MonitoringAdministration
     public Task<ServiceResult> SaveTargetAsync(NetworkEdit input) => ServiceOperations.RunAsync(async () =>
     {
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
-        if (!ValidText(input.Name, input.Description) || !NetworkSettings.ValidHost(input.Address?.Trim()))
+        if (!System.Enum.IsDefined(input.DeviceType) || !ValidText(input.Name, input.Description) || !NetworkSettings.ValidHost(input.Address?.Trim()))
             return ServiceResult.Fail("Monitoring.InvalidAddress");
         await using var db = await factory.CreateContextAsync();
         var target = input.Id == 0 ? new NetworkTarget() : await db.Set<NetworkTarget>().Include(t => t.Profiles)
@@ -81,6 +82,7 @@ public sealed partial class MonitoringAdministration
         target.Profiles = await db.Set<MonitoringProfile>().Where(p => p.Network && profiles.Contains(p.Id)).ToListAsync();
         if (target.Profiles.Count != profiles.Length || input.Enabled && profiles.Length == 0)
             return ServiceResult.Fail("Monitoring.InvalidTargets");
+        target.DeviceType = input.DeviceType;
         target.Name = input.Name.Trim();
         target.Address = input.Address!.Trim();
         target.Description = input.Description;
@@ -89,7 +91,7 @@ public sealed partial class MonitoringAdministration
         target.Revision = Guid.NewGuid();
         if (input.Id == 0) db.Add(target);
         return await CommitAsync(db, target, target.Name, input.Id == 0 ? AuditType.Create : AuditType.Update,
-            new { target.Address, target.Enabled, target.ProbeId, profiles });
+            new { target.DeviceType, target.Address, target.Enabled, target.ProbeId, profiles });
     }, logger, mapError: MapError);
 
     public Task<ServiceResult> DeleteTargetAsync(int id, Guid revision) => ServiceOperations.RunAsync(async () =>
@@ -98,21 +100,25 @@ public sealed partial class MonitoringAdministration
         await using var db = await factory.CreateContextAsync();
         var item = await db.Set<NetworkTarget>().FindAsync(id);
         if (item == null || item.Revision != revision) return ServiceResult.Fail(Conflict);
+        if (await db.Set<NetworkDependency>().AnyAsync(l => l.ParentId == id))
+            return ServiceResult.Fail("Monitoring.ParentInUse");
         db.Remove(item);
         return await CommitAsync(db, item, item.Name, AuditType.Delete, new { id, revision });
     }, logger, mapError: MapError);
 
-    public Task<ServiceResult<List<NetworkRow>>> NetworkAsync() => ServiceOperations.RunAsync(async () =>
+    public Task<ServiceResult<List<NetworkRow>>> NetworkAsync(int? targetId = null) => ServiceOperations.RunAsync(async () =>
     {
         if (!await ViewAsync()) return ServiceResult<List<NetworkRow>>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
         var now = DateTime.UtcNow;
         var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync();
-        var targets = await db.Set<NetworkTarget>().AsNoTracking().AsSplitQuery().Include(t => t.Profiles)
+        var blocked = (await NetworkDependencies.ReadAsync(db, now, default)).Blocked;
+        var targets = await db.Set<NetworkTarget>().Where(t => targetId == null || t.Id == targetId).AsNoTracking().AsSplitQuery().Include(t => t.Profiles)
             .Include(t => t.Probe!).ThenInclude(p => p.Device).OrderBy(t => t.Name).ToListAsync();
-        var states = await db.Set<NetworkCheckState>().AsNoTracking().ToDictionaryAsync(s => (s.TargetId, s.MonitorId));
+        var states = await db.Set<NetworkCheckState>().Where(s => targetId == null || s.TargetId == targetId).AsNoTracking().ToDictionaryAsync(s => (s.TargetId, s.MonitorId));
         var pairs = await (from t in NetworkAssignments.Targets(db)
                            join m in db.Set<MonitorDefinition>() on t.MonitorId equals m.Id
+                           where targetId == null || -t.DeviceId == targetId
                            select new { t.DeviceId, m.Id, m.Name, m.SampleSeconds, m.Revision }).Distinct().ToListAsync();
         var checks = pairs.ToLookup(p => -p.DeviceId);
         var result = new List<NetworkRow>();
@@ -122,21 +128,33 @@ public sealed partial class MonitoringAdministration
             foreach (var m in checks[t.Id].OrderBy(m => m.Name))
             {
                 var s = states.GetValueOrDefault((t.Id, m.Id));
-                if (unavailable.Contains(-t.Id) || s == null || s.TargetRevision != t.CheckRevision || s.MonitorRevision != m.Revision ||
+                if (blocked.Contains(-t.Id) || unavailable.Contains(-t.Id) || s == null || s.TargetRevision != t.CheckRevision || s.MonitorRevision != m.Revision ||
                     s.CheckedUtc == null || s.CheckedUtc < now.AddSeconds(-2 * m.SampleSeconds - 30))
                     rows.Add(new(m.Name, null, null, null, s?.CheckedUtc));
                 else rows.Add(new(m.Name, s.Healthy, s.Detail, s.Milliseconds, s.CheckedUtc));
             }
-            var status = !t.Enabled ? "Disabled" : rows.Any(r => r.Healthy == false) ? "Failed" :
+            var status = !t.Enabled ? "Disabled" : blocked.Contains(-t.Id) ? "Unreachable" : rows.Any(r => r.Healthy == false) ? "Failed" :
                 rows.Count == 0 || rows.Any(r => r.Healthy == null) ? "Unknown" : "Healthy";
             result.Add(new(new NetworkEdit
             {
-                Id = t.Id, Name = t.Name, Revision = t.Revision, Description = t.Description, Address = t.Address,
+                Id = t.Id, Name = t.Name, DeviceType = t.DeviceType, Revision = t.Revision, Description = t.Description, Address = t.Address,
                 Enabled = t.Enabled, ProbeId = t.ProbeId,
                 Profiles = t.Profiles.OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name)).ToList()
             }, t.Probe?.Device.Name, status, rows));
         }
         return ServiceResult<List<NetworkRow>>.Ok(result);
+    }, logger);
+
+    public Task<ServiceResult<(List<MonitorIncident>, List<MonitorIncident>)>> TargetAlertsAsync(int id) =>
+        ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync() || id <= 0)
+            return ServiceResult<(List<MonitorIncident>, List<MonitorIncident>)>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        var incidents = db.Set<MonitorIncident>().AsNoTracking().Where(a => a.DeviceId == -id).OrderByDescending(a => a.ChangedUtc);
+        var active = await incidents.Where(a => a.ClosedUtc == null).ToListAsync();
+        var recent = await incidents.Where(a => a.ClosedUtc != null).Take(20).ToListAsync();
+        return ServiceResult<(List<MonitorIncident>, List<MonitorIncident>)>.Ok((active, recent));
     }, logger);
 
     public Task<ServiceResult<NetworkHistory>> NetworkHistoryAsync(int id, int hours) => ServiceOperations.RunAsync(async () =>

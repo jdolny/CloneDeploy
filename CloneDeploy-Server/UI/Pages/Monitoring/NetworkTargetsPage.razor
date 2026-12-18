@@ -29,6 +29,9 @@
                 <button type="button" class="resource-name-link" @onclick="@(() => Open(context.Item))">@context.Item.Target.Name</button>
             </CellTemplate>
         </PropertyColumn>
+        <PropertyColumn Property="x => x.Target.DeviceType" Title="@Loc["Monitoring.DeviceType"]">
+            <CellTemplate>@Loc["Monitoring.Kind" + context.Item.Target.DeviceType]</CellTemplate>
+        </PropertyColumn>
         <PropertyColumn Property="x => x.Target.Address" Title="@Loc["Monitoring.Address"]" />
         <PropertyColumn Property="x => x.Probe" Title="@Loc["Monitoring.Source"]">
             <CellTemplate>@(context.Item.Probe ?? Loc["Monitoring.Server"].Value)</CellTemplate>
@@ -61,6 +64,7 @@
 
     private bool Matches(NetworkRow row) => string.IsNullOrWhiteSpace(_search) ||
         row.Target.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        Loc["Monitoring.Kind" + row.Target.DeviceType].Value.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
         row.Target.Address.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
         row.Probe?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true;
     protected override async Task OnInitializedAsync()
@@ -91,6 +95,7 @@
     }
     private async Task Open(NetworkRow? row)
     {
+        if (row != null) { Navigation.NavigateTo($"/monitoring/targets/{row.Target.Id}"); return; }
         var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, row }, { x => x.CanEdit, _canEdit } };
         var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is { Canceled: false }) await Load();
