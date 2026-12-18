@@ -8,6 +8,7 @@
   <ItemGroup>
     <Content Include="ControlR-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../CloneDeploy-Agent.Contracts/CloneDeploy-Agent.Contracts.csproj" />
+    <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.11" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <InternalsVisibleTo Include="CloneDeploy-Agent" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.MacOS" />

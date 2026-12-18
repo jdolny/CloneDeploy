@@ -12,10 +12,20 @@ Open **Monitoring > Network Targets** to check a host or service from the CloneD
 
 Open a target to inspect individual results and the last check time in UTC. See [Overview](target-overview.md), [Performance](target-performance.md), [Active Alerts](target-alerts.md) and [Dependencies](target-dependencies.md). Choose **Edit** to change settings. Use **Save** to apply changes or **Cancel** to discard edits. Disable the target to pause checks. Deleting a target removes its check state and response time samples. Reassign or remove all targets using a probe before turning off that probe.
 
+## Set up SNMP
+
+1. Create a read-only SNMP v2c or v3 entry in [Managed Credentials](../shared-resources/credentials.md).
+2. Create an **SNMP system** network monitor and add it to an enabled network profile.
+3. On each target choose the profile, **SNMP credential**, source and **SNMP port** (UDP 161 by default). Save and enable the target. The selected server or probe must be able to reach the device on that port.
+4. Open the [target overview](target-overview.md) after a successful poll. The system information includes a separate collection time.
+
+Assigning a credential or changing the address, port or source for a credentialed target requires administrator access and Monitoring Edit. Device type alone does not start polling. If you add an SNMP check to an existing profile, assign credentials to its targets. Checks without a credential show an unknown result.
+
 ## Choose a check
 
 | Check | Success condition |
 |---|---|
+| SNMP system | The device responds to a read-only system GET with usable system information. |
 | Ping | The host replies to an ICMP echo request. The source needs permission to send ping requests. |
 | TCP port | A connection opens on the configured port. |
 | HTTP / HTTPS | A GET to the configured port and path returns the expected status. Optional expected text must match exactly, including case, within the first 64 KiB of UTF-8 content. |

@@ -3922,8 +3922,14 @@ namespace CloneDeploy_Server.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("Authentication")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("Guid")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -3931,6 +3937,15 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<string>("PasswordEncrypted")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Privacy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PrivacySecretEncrypted")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SnmpSecretEncrypted")
                         .HasColumnType("text");
 
                     b.Property<string>("Username")
@@ -4473,6 +4488,12 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<DateTime?>("SinceUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("SnmpCollectedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SnmpSystemJson")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("TargetRevision")
                         .HasColumnType("uuid");
 
@@ -4615,12 +4636,22 @@ namespace CloneDeploy_Server.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("SnmpCredentialId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SnmpPort")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(161);
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
                         .IsUnique();
 
                     b.HasIndex("ProbeId");
+
+                    b.HasIndex("SnmpCredentialId");
 
                     b.ToTable("NetworkTargets", (string)null);
                 });
@@ -8471,6 +8502,11 @@ namespace CloneDeploy_Server.Migrations
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", "Probe")
                         .WithMany()
                         .HasForeignKey("ProbeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.ManagedCredential", null)
+                        .WithMany()
+                        .HasForeignKey("SnmpCredentialId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Probe");

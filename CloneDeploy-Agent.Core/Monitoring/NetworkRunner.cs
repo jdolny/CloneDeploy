@@ -53,6 +53,8 @@ internal sealed class NetworkRunner(Guid device)
             var ip = addresses.Where(NetworkSettings.Allowed)
                 .OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault();
             if (ip == null) return Reply(NetworkOutcome.Blocked);
+            if (request.Type == MonitorType.SnmpSystem)
+                return await SnmpRunner.PollAsync(request, new IPEndPoint(ip, s.Port), watch, token);
             if (request.Type == MonitorType.Ping)
             {
                 using var ping = new Ping();

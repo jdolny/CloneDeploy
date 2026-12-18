@@ -1,3 +1,4 @@
+using CloneDeploy_Agent.Contracts;
 using CloneDeploy_Server.Backend.Common;
 using CloneDeploy_Server.Backend.Data;
 using CloneDeploy_Server.Backend.Data.Models;
@@ -18,13 +19,14 @@ public sealed class ManagedCredentialAdministration(
     AuthenticationStateProvider authentication,
     IAuthorizationService authorization)
 {
-    public async Task<ServiceResult<List<ManagedCredentialDto>>> GetAsync(string? searchText = null)
+    public async Task<ServiceResult<List<ManagedCredentialDto>>> GetAsync(string? searchText = null, bool includeSnmp = false)
     {
         if (!await IsAdminAsync())
             return ServiceResult<List<ManagedCredentialDto>>.Fail(ErrorKeys.ManagedCredential.Forbidden);
 
         await using var db = await dbFactory.CreateContextAsync();
         var query = db.ManagedCredentials.AsNoTracking();
+        if (includeSnmp) query = query.IgnoreQueryFilters();
         if (!string.IsNullOrWhiteSpace(searchText))
         {
             var pattern = $"%{searchText.Trim()}%";
@@ -32,63 +34,67 @@ public sealed class ManagedCredentialAdministration(
         }
 
         var items = await query.OrderBy(x => x.Name).ThenBy(x => x.Id)
-            .Select(x => new ManagedCredentialDto { Id = x.Id, Name = x.Name, Username = x.Username, Guid = x.Guid })
+            .Select(x => new ManagedCredentialDto { Id = x.Id, Name = x.Name, Username = x.Username, Guid = x.Guid,
+                Kind = x.Kind, Authentication = x.Authentication, Privacy = x.Privacy })
             .ToListAsync();
         return ServiceResult<List<ManagedCredentialDto>>.Ok(items);
     }
 
-    public async Task<ServiceResult<ManagedCredentialDto>> CreateAsync(ManagedCredentialDto input, string password)
+    public Task<ServiceResult<ManagedCredentialDto>> CreateAsync(ManagedCredentialDto input, string password, string? privacy = null) =>
+        SaveAsync(input, password, privacy, true);
+
+    public Task<ServiceResult<ManagedCredentialDto>> UpdateAsync(ManagedCredentialDto input, string? password, string? privacy = null) =>
+        SaveAsync(input, password, privacy, false);
+
+    private async Task<ServiceResult<ManagedCredentialDto>> SaveAsync(ManagedCredentialDto input, string? password,
+        string? privacy, bool create)
     {
         if (!await IsAdminAsync())
             return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.ManagedCredential.Forbidden);
-
         var name = input.Name?.Trim();
-        var username = input.Username?.Trim();
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(username))
-            return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.ManagedCredential.Validation, UiText.Get(LocKeys.Ui.ManagedCredentialAdministration.EnterANameAndUsername));
-        if (string.IsNullOrWhiteSpace(password))
-            return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.ManagedCredential.Validation, UiText.Get(LocKeys.Ui.ManagedCredentialAdministration.EnterAPassword));
-
-        await using var db = await dbFactory.CreateContextAsync();
-        if (await db.ManagedCredentials.AnyAsync(x => x.Name == name))
-            return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.Common.AlreadyExists, name);
-
-        var entity = new ManagedCredential
-        {
-            Name = name,
-            Username = username,
-            PasswordEncrypted = secretProtector.Protect(password)
-        };
-        db.ManagedCredentials.Add(entity);
-        await db.SaveChangesAsync();
-        return ServiceResult<ManagedCredentialDto>.Ok(ToDto(entity));
-    }
-
-    public async Task<ServiceResult<ManagedCredentialDto>> UpdateAsync(ManagedCredentialDto input, string? password)
-    {
-        if (!await IsAdminAsync())
-            return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.ManagedCredential.Forbidden);
-
-        var name = input.Name?.Trim();
-        var username = input.Username?.Trim();
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(username))
+        var username = input.Kind == CredentialKind.SnmpV2c ? "" : input.Username?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(name) || input.Kind != CredentialKind.SnmpV2c && string.IsNullOrWhiteSpace(username))
             return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.ManagedCredential.Validation, UiText.Get(LocKeys.Ui.ManagedCredentialAdministration.EnterANameAndUsername));
 
         await using var db = await dbFactory.CreateContextAsync();
-        var entity = await db.ManagedCredentials.FindAsync(input.Id);
-        if (entity is null)
+        var all = db.ManagedCredentials.IgnoreQueryFilters();
+        var entity = create ? new ManagedCredential { Kind = input.Kind, PasswordEncrypted = "" } :
+            await all.SingleOrDefaultAsync(x => x.Id == input.Id);
+        if (entity == null || entity.Kind != input.Kind)
             return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.Common.NotFound, input.Id);
-        if (await db.ManagedCredentials.AnyAsync(x => x.Id != input.Id && x.Name == name))
+        if (await all.AnyAsync(x => x.Id != entity.Id && x.Name == name))
             return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.Common.AlreadyExists, name);
-
         entity.Name = name;
         entity.Username = username;
-        if (!string.IsNullOrWhiteSpace(password))
-            entity.PasswordEncrypted = secretProtector.Protect(password);
-
+        if (input.Kind == CredentialKind.Password)
+        {
+            if (!string.IsNullOrWhiteSpace(password)) entity.PasswordEncrypted = secretProtector.Protect(password);
+            else if (create) return ServiceResult<ManagedCredentialDto>.Fail(ErrorKeys.ManagedCredential.Validation,
+                UiText.Get(LocKeys.Ui.ManagedCredentialAdministration.EnterAPassword));
+        }
+        else
+        {
+            entity.Authentication = input.Authentication;
+            entity.Privacy = input.Privacy;
+            if (entity.Kind == CredentialKind.SnmpV3 && entity.Authentication == SnmpAuthentication.None)
+                entity.SnmpSecretEncrypted = null;
+            else if (!string.IsNullOrEmpty(password)) entity.SnmpSecretEncrypted = secretProtector.Protect(password);
+            if (entity.Privacy == SnmpPrivacy.None) entity.PrivacySecretEncrypted = null;
+            else if (!string.IsNullOrEmpty(privacy)) entity.PrivacySecretEncrypted = secretProtector.Protect(privacy);
+            if (!ReadSnmp(entity, secretProtector).Valid())
+                return ServiceResult<ManagedCredentialDto>.Fail("Monitoring.InvalidSnmpCredential");
+        }
+        if (create) db.ManagedCredentials.Add(entity);
         await db.SaveChangesAsync();
         return ServiceResult<ManagedCredentialDto>.Ok(ToDto(entity));
     }
+
+    internal static SnmpAccess ReadSnmp(ManagedCredential entity, ISecretProtector protector) => new()
+    {
+        Kind = entity.Kind, Username = entity.Username, Authentication = entity.Authentication, Privacy = entity.Privacy,
+        Secret = entity.SnmpSecretEncrypted == null ? "" : protector.Unprotect(entity.SnmpSecretEncrypted),
+        PrivacySecret = entity.PrivacySecretEncrypted == null ? "" : protector.Unprotect(entity.PrivacySecretEncrypted)
+    };
 
     public Task<ServiceResult> DeleteAsync(int id) => DeleteManyAsync([id]);
 
@@ -103,7 +109,7 @@ public sealed class ManagedCredentialAdministration(
 
         await using var db = await dbFactory.CreateContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var entities = await db.ManagedCredentials.Where(x => selected.Contains(x.Id)).ToListAsync();
+        var entities = await db.ManagedCredentials.IgnoreQueryFilters().Where(x => selected.Contains(x.Id)).ToListAsync();
         if (entities.Count != selected.Length)
             return ServiceResult.Fail(ErrorKeys.Common.NotFound);
         if (await IsInUseAsync(db, selected))
@@ -122,6 +128,7 @@ public sealed class ManagedCredentialAdministration(
     }
 
     private static async Task<bool> IsInUseAsync(CloneDeployDbContext db, int[] ids) =>
+        await db.Set<NetworkTarget>().AnyAsync(n => n.SnmpCredentialId.HasValue && ids.Contains(n.SnmpCredentialId.Value)) ||
         await ImagePrepUsesCredentialsAsync(db, ids) ||
         await db.StorageProviders.AnyAsync(x => x.ManagedCredentialId.HasValue && ids.Contains(x.ManagedCredentialId.Value)) ||
         await db.LdapDirectorySettings.AnyAsync(x => ids.Contains(x.ManagedCredentialId)) ||
@@ -137,6 +144,7 @@ public sealed class ManagedCredentialAdministration(
     }
 
     private static ManagedCredentialDto ToDto(ManagedCredential entity) =>
-        new() { Id = entity.Id, Name = entity.Name, Username = entity.Username, Guid = entity.Guid };
+        new() { Id = entity.Id, Name = entity.Name, Username = entity.Username, Guid = entity.Guid,
+            Kind = entity.Kind, Authentication = entity.Authentication, Privacy = entity.Privacy };
 
 }

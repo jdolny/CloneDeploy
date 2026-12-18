@@ -32,6 +32,26 @@
                 }
             </MudGrid>
             <MudText Class="mt-3">@Row.Target.Description</MudText>
+            @if (Row.Checks.Where(c => c.SystemInfo != null).MaxBy(c => c.SnmpCollectedUtc) is { SystemInfo: { } system } latest)
+            {
+                <MudDivider Class="my-4" />
+                <div class="d-flex align-center flex-wrap gap-2">
+                    <MudText Typo="Typo.h6">@Loc["Monitoring.SnmpSystem"]</MudText>
+                    <MudSpacer />
+                    <MudText Typo="Typo.caption">@Loc["Monitoring.SnmpCollected"] @latest.SnmpCollectedUtc?.ToString("g") UTC</MudText>
+                </div>
+                <MudGrid Spacing="3" Class="mt-1">
+                    @foreach (var pair in new[] { ("SnmpName", system.Name), ("SnmpLocation", system.Location),
+                        ("SnmpContact", system.Contact), ("SnmpUptime", Uptime(system.UptimeTicks)),
+                        ("SnmpObjectId", system.ObjectId), ("SnmpDescription", system.Description) })
+                    {
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring." + pair.Item1]</MudText>
+                            <MudText Style="overflow-wrap:anywhere">@(pair.Item2 ?? "—")</MudText>
+                        </MudItem>
+                    }
+                </MudGrid>
+            }
             <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
                 <thead><tr>
                     <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.Status"]</th>
@@ -120,6 +140,13 @@
         var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, _row }, { x => x.CanEdit, _canEdit } };
         var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is { Canceled: false }) await Load();
+    }
+
+    private static string? Uptime(uint? ticks)
+    {
+        if (ticks == null) return null;
+        var t = TimeSpan.FromMilliseconds(ticks.Value * 10d);
+        return $"{t.Days}d {t.Hours:00}:{t.Minutes:00}:{t.Seconds:00}";
     }
 
     private string Status(string? detail)

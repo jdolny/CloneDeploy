@@ -74,7 +74,7 @@ internal sealed record NetworkJob(int TargetId, int MonitorId, Guid Lease, int? 
     string Host, MonitorDefinition? Definition);
 
 internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServerInstance instance,
-    TimeProvider clock, INetworkSource source)
+    TimeProvider clock, INetworkSource source, ISecretProtector? protector = null)
 {
     // Claim work in a short transaction. Never hold a database connection across a network check.
     internal async Task<List<NetworkJob>> ClaimAsync(int capacity, CancellationToken ct)
@@ -144,6 +144,8 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
                 state.Lease = Guid.Empty;
                 state.Healthy = null;
                 state.Detail = null;
+                state.SnmpSystemJson = null;
+                state.SnmpCollectedUtc = null;
                 state.CheckedUtc = state.SinceUtc = null;
                 state.Milliseconds = null;
                 state.NextUtc = now.AddSeconds(Random.Shared.NextDouble() * Math.Min(pair.SampleSeconds, 30));
@@ -189,13 +191,36 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
         return jobs;
     }
 
+    private async Task<SnmpAccess?> ResolveSnmpAsync(NetworkJob job, NetworkSettings settings, CancellationToken ct)
+    {
+        if (protector == null) return null;
+        await using var db = await factory.CreateContextAsync();
+        // Recheck the lease and credential destination immediately before dispatch.
+        var row = await (from n in db.Set<NetworkTarget>()
+            join s in db.Set<NetworkCheckState>() on n.Id equals s.TargetId
+            join c in db.ManagedCredentials.IgnoreQueryFilters() on n.SnmpCredentialId equals c.Id
+            where n.Enabled && n.Id == job.TargetId && n.ProbeId == job.ProbeId && n.Address == job.Host &&
+                s.Lease == job.Lease && s.MonitorId == job.MonitorId && s.TargetRevision == n.CheckRevision &&
+                c.Kind != CredentialKind.Password && n.Profiles.Any(p => p.Network && p.Enabled &&
+                    p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == s.MonitorRevision && m.Type == MonitorType.SnmpSystem))
+            select new { n.SnmpPort, Credential = c }).SingleOrDefaultAsync(ct);
+        if (row == null) return null;
+        settings.Port = row.SnmpPort;
+        return ManagedCredentialAdministration.ReadSnmp(row.Credential, protector);
+    }
+
     internal async Task ExecuteAsync(NetworkJob job, CancellationToken ct)
     {
         var settings = (NetworkSettings?)job.Definition?.ReadSettings();
+        var snmp = job.Definition?.Type == MonitorType.SnmpSystem;
+        var access = snmp ? await ResolveSnmpAsync(job, settings!, ct) : null;
         var start = clock.GetUtcNow();
         var request = new NetworkRequest(Guid.NewGuid(), job.DeviceGuid, start.AddSeconds((settings?.TimeoutSeconds ?? 2) + 4),
-            job.Host, job.Definition?.Type ?? default, settings);
-        var reply = await source.RunAsync(job.ProbeId, request, ct);
+            job.Host, job.Definition?.Type ?? default, settings, access);
+        var reply = snmp && access?.Valid() != true ? new NetworkReply(request.Id, NetworkOutcome.SnmpNotConfigured, 0)
+            : await source.RunAsync(job.ProbeId, request, ct);
+        if (snmp && reply?.Outcome == NetworkOutcome.Available && reply.SystemInfo?.Valid() != true)
+            reply = new NetworkReply(request.Id, NetworkOutcome.SnmpInvalid, 0);
         var now = clock.GetUtcNow().UtcDateTime;
         await using var db = await factory.CreateContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -245,10 +270,15 @@ internal sealed class NetworkScheduler(ICloneDeployDbFactory factory, AgentServe
             var monitor = job.Definition!;
             state.NextUtc = start.UtcDateTime.AddSeconds(monitor.SampleSeconds);
             state.Lease = Guid.Empty;
-            bool? success = reply == null || reply.Outcome is NetworkOutcome.Unavailable or NetworkOutcome.Blocked
+            bool? success = reply == null || reply.Outcome is NetworkOutcome.Unavailable or NetworkOutcome.Blocked or NetworkOutcome.SnmpNotConfigured
                 ? null : reply.Outcome == NetworkOutcome.Available;
             if (state.Healthy != success || state.CheckedUtc == null || state.CheckedUtc < now.AddSeconds(-2 * monitor.SampleSeconds))
                 state.SinceUtc = now;
+            if (snmp && success == true)
+            {
+                state.SnmpSystemJson = System.Text.Json.JsonSerializer.Serialize(reply!.SystemInfo);
+                state.SnmpCollectedUtc = now;
+            }
             state.Healthy = success;
             state.CheckedUtc = now;
             state.Milliseconds = success == true ? reply!.Milliseconds : null;

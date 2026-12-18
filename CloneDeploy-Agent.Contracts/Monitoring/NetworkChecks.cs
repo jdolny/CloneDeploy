@@ -5,6 +5,7 @@ namespace CloneDeploy_Agent.Contracts;
 
 public sealed class NetworkSettings : ConditionSettings
 {
+    public int Retries { get; set; }
     public int TimeoutSeconds { get; set; } = 5;
     public int Port { get; set; } = 443;
     public bool UseTls { get; set; } = true;
@@ -16,7 +17,7 @@ public sealed class NetworkSettings : ConditionSettings
     public bool TrackLatency { get; set; }
 
     public override string? Validate() =>
-        TimeoutSeconds is < 1 or > 30 || Port is < 1 or > 65535 || ExpectedStatus is < 200 or > 599 ||
+        Retries is < 0 or > 2 || TimeoutSeconds is < 1 or > 30 || Port is < 1 or > 65535 || ExpectedStatus is < 200 or > 599 ||
         CertificateDays is < 1 or > 3650 || !Text(Path, 1024) || !Path.StartsWith('/') ||
         Path.StartsWith("//", StringComparison.Ordinal) || Path.Contains('\\') || Path.Contains('#') ||
         ExpectedContent is { Length: > 512 } ||
@@ -47,14 +48,14 @@ public sealed class NetworkSettings : ConditionSettings
 public enum NetworkOutcome
 {
     Available, NoResponse, ResolutionFailed, AddressMismatch, ConnectionFailed, UnexpectedStatus,
-    ContentMissing, CertificateExpiring, InvalidCertificate, Blocked, Unavailable
+    ContentMissing, CertificateExpiring, InvalidCertificate, Blocked, Unavailable, SnmpRejected, SnmpInvalid, SnmpNotConfigured
 }
 
 public sealed record NetworkRequest(Guid Id, Guid DeviceGuid, DateTimeOffset ExpiresUtc,
-    string Host, MonitorType Type, NetworkSettings? Settings);
+    string Host, MonitorType Type, NetworkSettings? Settings, SnmpAccess? Snmp = null);
 
-public sealed record NetworkReply(Guid Id, NetworkOutcome Outcome, double Milliseconds, int? Value = null)
+public sealed record NetworkReply(Guid Id, NetworkOutcome Outcome, double Milliseconds, int? Value = null, SnmpSystemInfo? SystemInfo = null)
 {
     public bool Valid(Guid expected) => expected != Guid.Empty && Id == expected && Enum.IsDefined(Outcome) &&
-        Milliseconds is >= 0 and <= 60000;
+        Milliseconds is >= 0 and <= 60000 && (SystemInfo == null || SystemInfo.Valid());
 }

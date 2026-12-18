@@ -25,6 +25,8 @@ public sealed class NetworkDependency
 
 public sealed class NetworkTarget
 {
+    public int? SnmpCredentialId { get; set; }
+    public int SnmpPort { get; set; } = 161;
     public NetworkDeviceType DeviceType { get; set; }
     public int Id { get; set; }
     public Guid Revision { get; set; }
@@ -49,6 +51,8 @@ public sealed class NetworkCheckState
     public bool? Healthy { get; set; }
     public DateTime? SinceUtc { get; set; }
     public DateTime? CheckedUtc { get; set; }
+    public string? SnmpSystemJson { get; set; }
+    public DateTime? SnmpCollectedUtc { get; set; }
     public string? Detail { get; set; }
     public double? Milliseconds { get; set; }
 }
@@ -89,6 +93,8 @@ public sealed class NetworkModel : IEntityTypeConfiguration<NetworkProbe>, IEnti
     public void Configure(EntityTypeBuilder<NetworkTarget> b)
     {
         b.ToTable("NetworkTargets");
+        b.Property(x => x.SnmpPort).HasDefaultValue(161);
+        b.HasOne<ManagedCredential>().WithMany().HasForeignKey(x => x.SnmpCredentialId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Name).HasColumnType("citext");
         b.HasIndex(x => x.Name).IsUnique();
         b.Property(x => x.Revision).IsConcurrencyToken();

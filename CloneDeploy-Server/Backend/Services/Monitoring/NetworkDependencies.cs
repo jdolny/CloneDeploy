@@ -16,7 +16,7 @@ internal sealed record DependencyState(HashSet<int> Blocked, HashSet<int> Waitin
 internal static class NetworkDependencies
 {
     private static readonly MonitorType[] Availability =
-        [MonitorType.Ping, MonitorType.TcpPort, MonitorType.Http, MonitorType.Internet];
+        [MonitorType.Ping, MonitorType.TcpPort, MonitorType.Http, MonitorType.Internet, MonitorType.SnmpSystem];
 
     internal static IQueryable<ParentCheck> Options(CloneDeployDbContext db, int subject) =>
         (from a in NetworkAssignments.Targets(db)

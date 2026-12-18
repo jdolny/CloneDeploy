@@ -13,15 +13,29 @@
                         <MudSelectItem Value="@type">@Loc["Monitoring.Kind" + type]</MudSelectItem>
                     }
                 </MudSelect>
-                <MudTextField @bind-Value="_edit.Address" Label="@Loc["Monitoring.Address"]" MaxLength="253" Required="true" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_edit.Address" Disabled="BindingLocked" Label="@Loc["Monitoring.Address"]" MaxLength="253" Required="true" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="_edit.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
-                <MudSelect T="int" @bind-Value="Probe" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
+                <MudSelect T="int" @bind-Value="Probe" Disabled="BindingLocked" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
                     <MudSelectItem T="int" Value="0">@Loc["Monitoring.Server"]</MudSelectItem>
                     @foreach (var p in _probes)
                     {
                         <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
                     }
                 </MudSelect>
+                @if (_bindSnmp)
+                {
+                    <MudSelect T="int" @bind-Value="Credential" Label="@Loc["Monitoring.SnmpCredential"]" Variant="Variant.Outlined">
+                        <MudSelectItem T="int" Value="0">@Loc["Monitoring.SnmpNone"]</MudSelectItem>
+                        @foreach (var credential in _credentials)
+                        {
+                            <MudSelectItem T="int" Value="credential.Id">@credential.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (Credential != 0)
+                    {
+                        <MudNumericField T="int" @bind-Value="_edit.SnmpPort" Label="@Loc["Monitoring.SnmpPort"]" Min="1" Max="65535" Variant="Variant.Outlined" />
+                    }
+                }
                 <MonitoringPicker Target="MonitoringTarget.NetworkProfile" Label="@Loc["Monitoring.Profiles"]" Selected="_edit.Profiles" Disabled="Locked" />
                 <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
             </MudStack>
@@ -44,16 +58,26 @@
     private MudForm _form = null!;
     private bool _busy = true;
     private bool Locked => !CanEdit || _busy;
-    private List<MonitoringOption> _probes = [];
+    private List<MonitoringOption> _probes = [], _credentials = [];
+    private bool _bindSnmp;
+    private bool BindingLocked => Locked || !_bindSnmp && _edit.SnmpCredentialId != null;
+    private int Credential { get => _edit.SnmpCredentialId ?? 0; set => _edit.SnmpCredentialId = value == 0 ? null : value; }
     private string? _error;
     private int Probe { get => _edit.ProbeId ?? 0; set => _edit.ProbeId = value == 0 ? null : value; }
     protected override async Task OnInitializedAsync()
     {
         if (Row?.Target is { } t)
             _edit = new NetworkEdit { Name = t.Name, DeviceType = t.DeviceType, Address = t.Address, Enabled = t.Enabled, Revision = t.Revision,
-                Description = t.Description, Id = t.Id, Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
+                SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort, Description = t.Description, Id = t.Id, Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
         if (CanEdit)
         {
+            _bindSnmp = await Monitoring.CanBindSnmpAsync();
+            if (_bindSnmp)
+            {
+                var credentials = await Monitoring.SnmpCredentialsAsync();
+                if (!credentials.HasData) { _error = Loc[credentials.Error!.Code, credentials.Error.Args]; return; }
+                _credentials = credentials.Data;
+            }
             var result = await Monitoring.ProbesAsync();
             if (result.HasData) _probes = result.Data;
             else { _error = Loc[result.Error!.Code, result.Error.Args]; return; }

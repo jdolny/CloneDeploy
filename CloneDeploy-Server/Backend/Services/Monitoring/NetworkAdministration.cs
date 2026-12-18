@@ -11,6 +11,8 @@ public sealed class NetworkEdit
     public int Id { get; init; }
     public Guid Revision { get; init; }
     public string Name { get; set; } = "";
+    public int? SnmpCredentialId { get; set; }
+    public int SnmpPort { get; set; } = 161;
     public NetworkDeviceType DeviceType { get; set; }
     public string Address { get; set; } = "";
     public string? Description { get; set; }
@@ -19,7 +21,8 @@ public sealed class NetworkEdit
     public List<MonitoringOption> Profiles { get; set; } = [];
 }
 
-public sealed record NetworkStatus(string Name, bool? Healthy, string? Detail, double? Milliseconds, DateTime? CheckedUtc);
+public sealed record NetworkStatus(string Name, bool? Healthy, string? Detail, double? Milliseconds, DateTime? CheckedUtc,
+    SnmpSystemInfo? SystemInfo = null, DateTime? SnmpCollectedUtc = null);
 public sealed record NetworkRow(NetworkEdit Target, string? Probe, string Status, List<NetworkStatus> Checks);
 public sealed record NetworkHistory(DateTime Start, DateTime End, List<MonitorSeries> Charts);
 
@@ -63,6 +66,17 @@ public sealed partial class MonitoringAdministration
             .OrderBy(d => d.Name).Select(d => new MonitoringOption(d.Id, d.Name)).ToListAsync());
     }, logger);
 
+    public async Task<bool> CanBindSnmpAsync() => await CanEditAsync() && await access.AllowedAsync(Constants.Permissions.AdminOnly);
+
+    public Task<ServiceResult<List<MonitoringOption>>> SnmpCredentialsAsync() => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanBindSnmpAsync()) return ServiceResult<List<MonitoringOption>>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        return ServiceResult<List<MonitoringOption>>.Ok(await db.ManagedCredentials.IgnoreQueryFilters()
+            .Where(c => c.Kind == CredentialKind.SnmpV2c || c.Kind == CredentialKind.SnmpV3)
+            .OrderBy(c => c.Name).Select(c => new MonitoringOption(c.Id, c.Name)).ToListAsync());
+    }, logger);
+
     public Task<ServiceResult> SaveTargetAsync(NetworkEdit input) => ServiceOperations.RunAsync(async () =>
     {
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
@@ -72,16 +86,29 @@ public sealed partial class MonitoringAdministration
         var target = input.Id == 0 ? new NetworkTarget() : await db.Set<NetworkTarget>().Include(t => t.Profiles)
             .SingleOrDefaultAsync(t => t.Id == input.Id);
         if (target == null || target.Revision != input.Revision) return ServiceResult.Fail(Conflict);
+        var bindingChanged = target.SnmpCredentialId != input.SnmpCredentialId || target.SnmpPort != input.SnmpPort;
+        if ((bindingChanged || target.SnmpCredentialId != null &&
+            (target.Address != input.Address!.Trim() || target.ProbeId != input.ProbeId)) && !await CanBindSnmpAsync())
+            return ServiceResult.Fail(Forbidden);
+        if (input.SnmpPort is < 1 or > 65535 || input.SnmpCredentialId is int credential &&
+            !await db.ManagedCredentials.IgnoreQueryFilters().AnyAsync(c => c.Id == credential &&
+                (c.Kind == CredentialKind.SnmpV2c || c.Kind == CredentialKind.SnmpV3)))
+            return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
         if (input.ProbeId is int probe && !await DeviceGroupMembershipQuery.AllDevices(db)
                 .AnyAsync(d => d.Id == probe && db.Set<NetworkProbe>().Any(p => p.DeviceId == d.Id)))
             return ServiceResult.Fail("Monitoring.InvalidTargets");
         var profiles = input.Profiles.Select(p => p.Id).Distinct().ToArray();
-        var changed = input.Id == 0 || target.Address != input.Address!.Trim() || target.Enabled != input.Enabled ||
+        var changed = bindingChanged || input.Id == 0 || target.Address != input.Address!.Trim() || target.Enabled != input.Enabled ||
             target.ProbeId != input.ProbeId || !target.Profiles.Select(p => p.Id).ToHashSet().SetEquals(profiles);
         if (changed) target.CheckRevision = Guid.NewGuid();
         target.Profiles = await db.Set<MonitoringProfile>().Where(p => p.Network && profiles.Contains(p.Id)).ToListAsync();
         if (target.Profiles.Count != profiles.Length || input.Enabled && profiles.Length == 0)
             return ServiceResult.Fail("Monitoring.InvalidTargets");
+        if (input.Enabled && input.SnmpCredentialId == null && await db.Set<MonitoringProfile>()
+                .AnyAsync(p => profiles.Contains(p.Id) && p.Monitors.Any(m => m.Type == MonitorType.SnmpSystem)))
+            return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
+        target.SnmpCredentialId = input.SnmpCredentialId;
+        target.SnmpPort = input.SnmpPort;
         target.DeviceType = input.DeviceType;
         target.Name = input.Name.Trim();
         target.Address = input.Address!.Trim();
@@ -91,7 +118,7 @@ public sealed partial class MonitoringAdministration
         target.Revision = Guid.NewGuid();
         if (input.Id == 0) db.Add(target);
         return await CommitAsync(db, target, target.Name, input.Id == 0 ? AuditType.Create : AuditType.Update,
-            new { target.DeviceType, target.Address, target.Enabled, target.ProbeId, profiles });
+            new { target.DeviceType, target.Address, target.Enabled, target.ProbeId, target.SnmpCredentialId, target.SnmpPort, profiles });
     }, logger, mapError: MapError);
 
     public Task<ServiceResult> DeleteTargetAsync(int id, Guid revision) => ServiceOperations.RunAsync(async () =>
@@ -132,11 +159,15 @@ public sealed partial class MonitoringAdministration
                     s.CheckedUtc == null || s.CheckedUtc < now.AddSeconds(-2 * m.SampleSeconds - 30))
                     rows.Add(new(m.Name, null, null, null, s?.CheckedUtc));
                 else rows.Add(new(m.Name, s.Healthy, s.Detail, s.Milliseconds, s.CheckedUtc));
+                if (s?.SnmpSystemJson != null && s.TargetRevision == t.CheckRevision && s.MonitorRevision == m.Revision)
+                    rows[^1] = rows[^1] with { SystemInfo = System.Text.Json.JsonSerializer.Deserialize<SnmpSystemInfo>(s.SnmpSystemJson),
+                        SnmpCollectedUtc = s.SnmpCollectedUtc };
             }
             var status = !t.Enabled ? "Disabled" : blocked.Contains(-t.Id) ? "Unreachable" : rows.Any(r => r.Healthy == false) ? "Failed" :
                 rows.Count == 0 || rows.Any(r => r.Healthy == null) ? "Unknown" : "Healthy";
             result.Add(new(new NetworkEdit
             {
+                SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort,
                 Id = t.Id, Name = t.Name, DeviceType = t.DeviceType, Revision = t.Revision, Description = t.Description, Address = t.Address,
                 Enabled = t.Enabled, ProbeId = t.ProbeId,
                 Profiles = t.Profiles.OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name)).ToList()

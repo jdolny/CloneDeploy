@@ -11,7 +11,7 @@ public enum MonitorType
     GroupChanged = 200, FailedLogins = 201, FirewallDisabled = 202, FirewallChanged = 203,
     FileMissing = 300, FileChanged = 301,
     LogPattern = 400, WindowsEvent = 401, JournalPattern = 402, Script = 500,
-    Ping = 600, TcpPort = 601, Http = 602, CertificateExpiry = 603, Dns = 604, Internet = 605
+    Ping = 600, TcpPort = 601, Http = 602, CertificateExpiry = 603, Dns = 604, Internet = 605, SnmpSystem = 606
 }
 public enum MonitorReporting { AlertsOnly = 0, AlertsAndHistory = 1 }
 public enum MonitorSeverity { Warning = 1, Critical = 2 }
@@ -52,7 +52,8 @@ public static class MonitorCatalog
         new(MonitorType.Http, MonitorCategory.Network, () => new NetworkSettings(), []),
         new(MonitorType.CertificateExpiry, MonitorCategory.Network, () => new NetworkSettings(), []),
         new(MonitorType.Dns, MonitorCategory.Network, () => new NetworkSettings(), []),
-        new(MonitorType.Internet, MonitorCategory.Network, () => new NetworkSettings(), [])
+        new(MonitorType.Internet, MonitorCategory.Network, () => new NetworkSettings(), []),
+        new(MonitorType.SnmpSystem, MonitorCategory.Network, () => new NetworkSettings { Port = 161, Retries = 1 }, [])
     ];
 
     private static readonly Dictionary<MonitorType, MonitorSpec> ByType = Entries.ToDictionary(x => x.Type);

@@ -76,6 +76,10 @@
             <MudNumericField T="int" @bind-Value="network.TimeoutSeconds" Label="@Loc["Monitoring.Timeout"]" Min="1"
                              Max="@Math.Min(30, Definition.SampleSeconds)" Variant="Variant.Outlined" />
         </MudItem>
+        @if (Definition.Type == MonitorType.SnmpSystem)
+        {
+            <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.Retries" Label="@Loc["Monitoring.SnmpRetries"]" Min="0" Max="2" Variant="Variant.Outlined" /></MudItem>
+        }
         @if (Definition.Type is MonitorType.TcpPort or MonitorType.Http or MonitorType.CertificateExpiry)
         {
             <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.Port" Label="@Loc["Monitoring.Port"]" Min="1" Max="65535" Variant="Variant.Outlined" /></MudItem>
@@ -185,7 +189,7 @@
         if (Definition.Type == MonitorType.Script || Spec.Category is MonitorCategory.Security or MonitorCategory.Network) Definition.SampleSeconds = 30;
         Definition.Type = type;
         _settings = Spec.Create();
-        if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type == MonitorType.CertificateExpiry ? 3600 : 60;
+        if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type switch { MonitorType.CertificateExpiry => 3600, MonitorType.SnmpSystem => 300, _ => 60 };
         if (Spec.Category == MonitorCategory.Security)
             Definition.SampleSeconds = type == MonitorType.FirewallChanged ? 300 : 60;
         if (type == MonitorType.Script)

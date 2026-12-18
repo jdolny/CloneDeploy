@@ -6,6 +6,8 @@ To run network checks, create a **Network monitoring profile** and assign it to 
 
 ## Network checks
 
+For **SNMP system**, select a sample interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md).
+
 Set **Timeout (seconds)** between 1 and 30 within the sample interval. Enable **Record response time history** to graph successful checks. TCP, HTTP and certificate checks use the specified **Port**.
 
 For web checks, choose **HTTPS** for TLS, set **Request path** starting with a slash, and specify **Expected HTTP status**. Optionally enter **Expected response text**. For certificate checks, set **Alert when days remaining are at or below** to the renewal threshold. For DNS checks, leave **Expected IP address** empty to accept any successful resolution.
@@ -16,7 +18,7 @@ Choose **New Monitor**. Enter a unique **Name** and an optional **Description**.
 
 | Category | Checks | Settings |
 |---|---|---|
-| Network | Ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
+| Network | SNMP system, ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
 | Performance | CPU utilization, memory utilization, disk space used, network utilization | Warning, critical and recovery percentages, optional history |
 | Availability | Device offline | Offline duration (seconds), recovery duration, severity and sample interval |
 | Availability | Service stopped, process missing | Service name or process name |

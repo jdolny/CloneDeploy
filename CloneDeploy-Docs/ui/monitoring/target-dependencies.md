@@ -2,7 +2,7 @@
 
 Open a [network target](targets.md) and select **Dependencies**, or open the **Monitoring** tab of a managed device. Monitoring Edit is required to change dependencies.
 
-1. On each parent target, enable a network profile containing a ping, TCP port, HTTP or internet connectivity monitor. Choose a check that reflects whether the path to the child is working.
+1. On each parent target, enable a network profile containing a ping, TCP port, HTTP, SNMP system or internet connectivity monitor. Choose a check that reflects whether the path to the child is working.
 2. On the child, search **Parent and availability check** and select a target and check together.
 3. Add a second parent only for a redundant path. Select **Save**. To remove a parent, select the close icon beside it and save.
 

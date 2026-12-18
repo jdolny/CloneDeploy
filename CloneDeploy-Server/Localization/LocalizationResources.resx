@@ -6168,4 +6168,30 @@ Please describe your issue:
   <data name="Monitoring.InvalidParents" xml:space="preserve"><value>Choose a single active availability check per parent and avoid circular dependencies.</value></data>
   <data name="Monitoring.ParentInUse" xml:space="preserve"><value>Remove this target from its dependent targets and devices first.</value></data>
   <data name="Monitoring.InactiveParent" xml:space="preserve"><value>Inactive check</value></data>
+  <data name="Monitoring.CredentialType" xml:space="preserve"><value>Credential type</value></data>
+  <data name="Monitoring.CredentialPassword" xml:space="preserve"><value>Username / Password</value></data>
+  <data name="Monitoring.CredentialSnmpV2c" xml:space="preserve"><value>SNMP v2c</value></data>
+  <data name="Monitoring.CredentialSnmpV3" xml:space="preserve"><value>SNMP v3</value></data>
+  <data name="Monitoring.Community" xml:space="preserve"><value>Community string</value></data>
+  <data name="Monitoring.SnmpAuth" xml:space="preserve"><value>Authentication protocol</value></data>
+  <data name="Monitoring.SnmpPrivacy" xml:space="preserve"><value>Privacy protocol</value></data>
+  <data name="Monitoring.AuthSecret" xml:space="preserve"><value>Authentication password</value></data>
+  <data name="Monitoring.PrivSecret" xml:space="preserve"><value>Privacy password</value></data>
+  <data name="Monitoring.SnmpCredential" xml:space="preserve"><value>SNMP credential</value></data>
+  <data name="Monitoring.SnmpPort" xml:space="preserve"><value>SNMP port</value></data>
+  <data name="Monitoring.SnmpSystem" xml:space="preserve"><value>SNMP system</value></data>
+  <data name="Monitoring.SnmpNotConfigured" xml:space="preserve"><value>SNMP credential missing</value></data>
+  <data name="Monitoring.SnmpInvalid" xml:space="preserve"><value>Invalid SNMP reply</value></data>
+  <data name="Monitoring.SnmpRejected" xml:space="preserve"><value>SNMP request rejected</value></data>
+  <data name="Monitoring.InvalidSnmpCredential" xml:space="preserve"><value>Check the SNMP username and secrets. SNMPv3 passphrases require at least eight characters.</value></data>
+  <data name="Monitoring.InvalidSnmpTarget" xml:space="preserve"><value>Select an SNMP credential and a valid UDP port.</value></data>
+  <data name="Monitoring.SnmpRetries" xml:space="preserve"><value>Retries</value></data>
+  <data name="Monitoring.SnmpName" xml:space="preserve"><value>System name</value></data>
+  <data name="Monitoring.SnmpDescription" xml:space="preserve"><value>System description</value></data>
+  <data name="Monitoring.SnmpObjectId" xml:space="preserve"><value>System object ID</value></data>
+  <data name="Monitoring.SnmpUptime" xml:space="preserve"><value>SNMP uptime</value></data>
+  <data name="Monitoring.SnmpContact" xml:space="preserve"><value>Contact</value></data>
+  <data name="Monitoring.SnmpLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="Monitoring.SnmpCollected" xml:space="preserve"><value>Last collected</value></data>
+  <data name="Monitoring.SnmpNone" xml:space="preserve"><value>None</value></data>
 </root>

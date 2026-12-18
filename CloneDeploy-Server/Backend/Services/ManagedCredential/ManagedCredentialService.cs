@@ -11,14 +11,14 @@ namespace CloneDeploy_Server.Backend.Services;
 /// </summary>
 public sealed class ManagedCredentialService(ManagedCredentialAdministration credentials, ILogger<ManagedCredentialService> logger, SecurityActivity? security = null)
 {
-    public Task<ServiceResult<List<ManagedCredentialDto>>> GetAsync(string? searchText = null) =>
-        ExecuteAsync(() => credentials.GetAsync(searchText));
+    public Task<ServiceResult<List<ManagedCredentialDto>>> GetAsync(string? searchText = null, bool includeSnmp = false) =>
+        ExecuteAsync(() => credentials.GetAsync(searchText, includeSnmp));
 
-    public Task<ServiceResult<ManagedCredentialDto>> CreateAsync(ManagedCredentialDto input, string password) =>
-        ExecuteAsync(() => credentials.CreateAsync(input, password));
+    public Task<ServiceResult<ManagedCredentialDto>> CreateAsync(ManagedCredentialDto input, string password, string? privacy = null) =>
+        ExecuteAsync(() => credentials.CreateAsync(input, password, privacy));
 
-    public Task<ServiceResult<ManagedCredentialDto>> UpdateAsync(ManagedCredentialDto input, string? password) =>
-        ExecuteAsync(() => credentials.UpdateAsync(input, password));
+    public Task<ServiceResult<ManagedCredentialDto>> UpdateAsync(ManagedCredentialDto input, string? password, string? privacy = null) =>
+        ExecuteAsync(() => credentials.UpdateAsync(input, password, privacy));
 
     public Task<ServiceResult> DeleteAsync(int id) => ExecuteAsync(() => credentials.DeleteAsync(id));
 
