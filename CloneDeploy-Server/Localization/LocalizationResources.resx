@@ -6108,6 +6108,7 @@ Please describe your issue:
   <data name="Monitoring.ScriptTiming" xml:space="preserve"><value>Use a script interval of at least 60 seconds and a timeout no longer than the interval.</value></data>
   <data name="Monitoring.ScriptRequired" xml:space="preserve"><value>Choose a compatible Monitoring script for at least one platform.</value></data>
   <data name="Monitoring.Attachments" xml:space="preserve"><value>Monitoring scripts cannot use attached files.</value></data>
-  <data name="Monitoring.BaselineAccepted" xml:space="preserve"><value>File baseline accepted</value></data>
-  <data name="Monitoring.AcceptBaseline" xml:space="preserve"><value>Accept file baseline</value></data>
+  <data name="Monitoring.BaselineAccepted" xml:space="preserve"><value>Baseline accepted</value></data>
+  <data name="Monitoring.AcceptBaseline" xml:space="preserve"><value>Accept baseline</value></data>
+  <data name="Monitoring.BaselineChanged" xml:space="preserve"><value>Change updated</value></data>
 </root>

@@ -67,7 +67,8 @@ public sealed class GroupChangeSettings : ConditionSettings
     public string Group { get; set; } = "";
     public bool Added { get; set; } = true;
     public bool Removed { get; set; } = true;
-    public override string? Validate() => !Text(Group, 256) || !(Added || Removed) ? "Monitoring.InvalidGroup" : base.Validate();
+    public override string? Validate() => !Text(Group, 256) || Group is "." or ".." || Group.IndexOfAny(['/', '\\', ':']) >= 0 ||
+        !(Added || Removed) ? "Monitoring.InvalidGroup" : base.Validate();
 }
 
 public class OccurrenceSettings : ConditionSettings

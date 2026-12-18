@@ -7,7 +7,7 @@ namespace CloneDeploy_Server.Backend.Data.Models;
 public enum AlertEventKind
 {
     Opened, Escalated, Recovered, Retired, Acknowledged, Note, Muted, Unmuted,
-    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder, BaselineAccepted, FileChanged
+    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder, BaselineAccepted, FileChanged, BaselineChanged
 }
 public enum MaintenanceRepeat { Once, Daily, Weekly }
 

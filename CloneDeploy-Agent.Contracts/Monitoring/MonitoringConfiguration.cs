@@ -18,8 +18,9 @@ public enum MonitorSeverity { Warning = 1, Critical = 2 }
 public sealed record MonitorSpec(MonitorType Type, MonitorCategory Category, Func<MonitorSettings> Create,
     IReadOnlyList<string> Platforms)
 {
-    public bool AgentCheck => Category == MonitorCategory.Performance || Type is MonitorType.ServiceStopped
+    public bool AgentCheck => Category is MonitorCategory.Performance or MonitorCategory.Security || Type is MonitorType.ServiceStopped
         or MonitorType.ProcessMissing or MonitorType.FileMissing or MonitorType.FileChanged or MonitorType.Script;
+    public bool HasBaseline => Type is MonitorType.FileChanged or MonitorType.GroupChanged or MonitorType.FirewallChanged;
     public bool SupportsHistory => Category == MonitorCategory.Performance;
 }
 

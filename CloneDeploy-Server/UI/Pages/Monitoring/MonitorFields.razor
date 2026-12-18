@@ -152,9 +152,11 @@
     private async Task ChangeType(MonitorType type)
     {
         if (type == Definition.Type) return;
-        if (Definition.Type == MonitorType.Script) Definition.SampleSeconds = 30;
+        if (Definition.Type == MonitorType.Script || Spec.Category == MonitorCategory.Security) Definition.SampleSeconds = 30;
         Definition.Type = type;
         _settings = Spec.Create();
+        if (Spec.Category == MonitorCategory.Security)
+            Definition.SampleSeconds = type == MonitorType.FirewallChanged ? 300 : 60;
         if (type == MonitorType.Script)
         {
             Definition.SampleSeconds = 900;

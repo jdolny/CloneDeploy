@@ -92,7 +92,7 @@ internal static class AlertLifecycle
                 {
                     alert.FileHash = fileHash;
                     alert.ChangedUtc = at;
-                    alert.Record(AlertEventKind.FileChanged, at, detail);
+                    alert.Record(AlertEventKind.BaselineChanged, at, detail);
                     await db.SaveChangesAsync(ct);
                 }
                 return;

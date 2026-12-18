@@ -11,6 +11,12 @@ internal sealed class ConditionState(AgentMonitor rule, MonitorSettings settings
     private int count;
     private string? lastHash;
 
+    public void Interrupt()
+    {
+        count = 0;
+        since = null;
+    }
+
     public MonitoringReport? Observe(CheckResult result, TimeSpan now, DateTime utc)
     {
         var level = result.Level;
@@ -96,6 +102,7 @@ internal sealed class ConditionScheduler(string directory, Func<Guid, HttpClient
         {
             await Task.Delay(Random.Shared.Next(5000), ct);
             var state = new ConditionState(rule, settings);
+            var unavailable = false;
             var watch = Stopwatch.StartNew();
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(rule.SampleSeconds));
             do
@@ -117,9 +124,18 @@ internal sealed class ConditionScheduler(string directory, Func<Guid, HttpClient
                         finally { downloads.Release(); }
                     }
                     result = await checks.ReadAsync(owner, rule, settings, ct);
+                    unavailable = false;
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
+                    if (MonitorCatalog.Get(rule.Type).Category == MonitorCategory.Security)
+                    {
+                        // An unreadable audit log or firewall is neither a breach nor a recovery.
+                        state.Interrupt();
+                        if (!unavailable) log($"Security monitor {rule.Id} ({rule.Type}) unavailable ({ex.GetType().Name}).");
+                        unavailable = true;
+                        continue;
+                    }
                     var severity = settings is ScriptCheckSettings script ? script.ErrorSeverity : ((ConditionSettings)settings).Severity;
                     result = new(severity, ex is OperationCanceledException ? "Check timed out" : $"Check failed ({ex.GetType().Name})");
                 }

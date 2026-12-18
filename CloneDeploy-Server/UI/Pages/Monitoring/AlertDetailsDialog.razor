@@ -8,6 +8,10 @@
                 {
                     <MudText>@Loc["Monitoring.AckBy", _alert.AcknowledgedBy]</MudText>
                 }
+                @if (_alert.FileHash != null)
+                {
+                    <MudText Typo="Typo.body2" Style="overflow-wrap:anywhere">SHA-256 @_alert.FileHash</MudText>
+                }
                 @if (_alert.ClosedUtc == null && _canEdit)
                 {
                     <MudStack Row="true" Wrap="Wrap.Wrap">

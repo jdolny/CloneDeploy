@@ -25,7 +25,7 @@ Log patterns use literal text by default. Select **Regular expression** for a no
 
 ## Performance collection
 
-The Windows, macOS and Linux agents collect the four performance checks below. The server evaluates Device offline. Security and log monitors currently support configuration only.
+The Windows, macOS and Linux agents collect the four performance checks below. The server evaluates Device offline. Log monitors currently support configuration only.
 
 | Monitor | Measurement |
 |---|---|
@@ -35,6 +35,48 @@ The Windows, macOS and Linux agents collect the four performance checks below. T
 | Network utilization | Highest percentage of link speed used in either direction across active interfaces with a known speed. Loopback and tunnel interfaces are excluded. |
 
 CPU and network checks need two readings to establish a rate. A disconnected interface or unknown link speed does not count as zero usage.
+
+## Security checks
+
+Select **Security** in **Monitoring > Monitors** and assign the check through an enabled [monitoring profile](profiles.md). Set a severity, sample interval, alert duration and recovery duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
+
+### Local group membership changed
+
+Choose the local group name on the target system. Use separate monitors and platform filters for groups with different names. Select **Members added**, **Members removed**, or both.
+
+| Platform | Example | Membership checked |
+|---|---|---|
+| Windows | Administrators | Direct local group entries with account names and SIDs |
+| macOS | admin | Directory Service member names, member identifiers and nested group identifiers |
+| Linux | sudo or wheel | Local supplemental members and users with the matching primary group ID |
+
+The check compares direct entries with the approved membership. It does not expand nested groups. The alert can contain member names and identifiers, including in notification emails. Review the full membership on the device if a change involves many accounts.
+
+### Failed login attempts
+
+Set the count and time window. For example, a count of 10 and a window of 5 minutes triggers when a sample finds at least 10 matching failure events in the preceding 5 minutes. Set the interval shorter than the window. Counts span all accounts on that device. The agent sends the threshold and window with the alert and keeps raw log messages local.
+
+- Windows checks the Security log for event 4625. Failure auditing must be enabled and the agent must be able to read the log.
+- Linux checks the system journal for OpenSSH and selected local login failures. The journal must contain the authentication events.
+- macOS checks the unified log for selected authentication failures from SSH, loginwindow and Directory Services.
+
+Counts depend on the messages recorded by the operating system. A single attempt can produce several events. Test a known failure on each target platform before choosing a threshold.
+
+### Firewall disabled and firewall rules changed
+
+**Firewall disabled** reports when a supported firewall is inactive. **Firewall rules changed** compares snapshots of the configuration. Choose both to monitor availability and rule changes independently.
+
+| Platform | Availability | Changes |
+|---|---|---|
+| Windows | Any active Domain, Private or Public firewall profile is disabled | Profile defaults and Windows Firewall rule settings, including action, direction, applications, addresses and ports |
+| macOS | Application Firewall global state | Application list, block-all, signed application and stealth settings |
+| Linux | firewalld service state, UFW status or presence of an nftables input hook | Runtime firewalld zones and available policies, verbose UFW status or the stateless nftables ruleset |
+
+Linux uses the first installed backend in the order firewalld, UFW, nftables. Verify that the detected backend manages the device. An active service or input hook alone cannot confirm that traffic is filtered as intended. Firewall alerts contain a fingerprint of the change. Inspect the rules locally to identify the differences.
+
+### Review a change
+
+The first successful group or firewall reading establishes a local baseline. Restarts preserve it. A change can recover when the original state returns. To approve an intentional change, verify it on the device and open the matching [active alert](alerts.md). Choose **Accept baseline**. This requires Monitoring Edit and records the administrator in the timeline. The agent receives the approved fingerprint on its next check-in. A subsequent change needs a separate review.
 
 ## Services and processes
 
@@ -46,7 +88,7 @@ For **Process missing**, enter the process name without a directory. The Windows
 
 Use an absolute local file path. **File missing** checks for the presence of the file. **File changed** saves a SHA-256 baseline on the device at the first successful read and compares subsequent reads with it. Changing the timing or severity preserves the baseline. A different path has its own baseline. A missing file also raises an alert. Choose a longer interval for large files because the agent reads the file at each check.
 
-Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept file baseline**. The server records who approved the hash. Only that device and monitor receive the approved hash at the next check-in. The alert clears after the file matches for the recovery duration. A different hash needs separate review.
+Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept baseline**. The server records who approved the hash. Only that device and monitor receive the approved hash at the next check-in. The alert clears after the file matches for the recovery duration. A different hash needs separate review.
 
 ## Custom scripts
 
@@ -75,7 +117,7 @@ The default severity is Critical. The **Offline duration (seconds)** defaults to
 
 ## Timing and reporting
 
-Performance checks use percentages. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use **Alerts only**. Scripts choose severity through exit codes. Service, process, file and offline checks use the configured severity.
+Performance checks use percentages. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use **Alerts only**. Scripts choose severity through exit codes. Security, service, process, file and offline checks use the configured severity.
 
 | Setting | Purpose | Default |
 |---|---|---|
@@ -94,7 +136,7 @@ Select **Create** to save the new monitor. Open its name to make changes and sel
 
 ## Delivery and retention
 
-At check-in, the agent receives its assigned performance, service, process, file and script monitors. The agent evaluates samples locally. **Alerts only** sends a report when a warning or critical condition starts, escalates or recovers. **Alerts and history** also sends minimum, average, maximum and sample count at the first sample on or after the reporting interval. Checks due together share readings.
+At check-in, the agent receives its assigned performance, security, service, process, file and script monitors. The agent evaluates samples locally. **Alerts only** sends a report when a warning or critical condition starts, escalates or recovers. **Alerts and history** also sends minimum, average, maximum and sample count at the first sample on or after the reporting interval. Checks due together share readings.
 
 An agent can queue up to 512 unsent reports in memory. During an outage it retries automatically and gives alert changes priority over summaries. Restarting the agent discards unsent reports and partial summaries. The server retains readings for 30 days and keeps open alert levels separately. Alert changes are recorded on the server. This collection step does not send notification emails.
 

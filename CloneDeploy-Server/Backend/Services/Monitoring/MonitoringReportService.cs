@@ -33,7 +33,7 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
                 report.Transition == null && rule.Reporting == MonitorReporting.AlertsOnly || report.ObservedUtc < now.AddDays(-30) ||
                 report.ObservedUtc > now.AddMinutes(5)) continue;
             var performance = MonitorCatalog.Get(rule.Type).SupportsHistory;
-            if (report.FileHash != null && rule.Type != MonitorType.FileChanged ||
+            if (report.FileHash != null && !MonitorCatalog.Get(rule.Type).HasBaseline ||
                 performance && report.Detail != null || !performance && report.Transition == null) continue;
             db.Add(new MonitorReading
             {

@@ -50,17 +50,18 @@ public sealed class MonitoringConfigurationService(ICloneDeployDbFactory factory
     }
 
     internal static IQueryable<MonitorDefinition> AgentDefinitions(CloneDeployDbContext db, int deviceId, string os,
-        bool checks = true)
+        bool checks = true, bool security = true)
     {
-        var types = MonitorCatalog.Entries.Where(x => (checks ? x.AgentCheck : x.SupportsHistory) && x.Platforms.Contains(os))
+        var types = MonitorCatalog.Entries.Where(x => (checks ? x.AgentCheck : x.SupportsHistory) &&
+                (security || x.Category != MonitorCategory.Security) && x.Platforms.Contains(os))
             .Select(x => x.Type).ToArray();
         var platform = PolicyPlatformRules.Parse(os);
         return Assigned(db, deviceId, platform).ForPlatforms(platform).Where(m => types.Contains(m.Type));
     }
 
     internal static Task<MonitoringConfiguration> AgentAsync(CloneDeployDbContext db, int deviceId,
-        string os, CancellationToken ct, bool checks = true) =>
-        LoadAsync(db, AgentDefinitions(db, deviceId, os, checks), deviceId, os, ct);
+        string os, CancellationToken ct, bool checks = true, bool security = true) =>
+        LoadAsync(db, AgentDefinitions(db, deviceId, os, checks, security), deviceId, os, ct);
 
     private static async Task<MonitoringConfiguration> LoadAsync(CloneDeployDbContext db, IQueryable<MonitorDefinition> definitions,
         int deviceId, string os, CancellationToken ct)
@@ -73,9 +74,12 @@ public sealed class MonitoringConfigurationService(ICloneDeployDbFactory factory
         }).Take(257).ToListAsync(ct);
         if (rules.Count > 256) throw new InvalidDataException("More than 256 monitoring rules assigned to one agent.");
         var accepted = new Dictionary<(int, Guid), string>();
-        if (rules.Any(r => r.Definition.Type == MonitorType.FileChanged))
+        if (rules.Any(r => MonitorCatalog.Get(r.Definition.Type).HasBaseline))
         {
-            var hashes = await db.Set<MonitorIncident>().Where(a => a.DeviceId == deviceId && a.BaselineAcceptedUtc != null)
+            var revisions = rules.Where(r => MonitorCatalog.Get(r.Definition.Type).HasBaseline)
+                .Select(r => r.Definition.Revision).ToArray();
+            var hashes = await db.Set<MonitorIncident>().Where(a => a.DeviceId == deviceId &&
+                    a.BaselineAcceptedUtc != null && revisions.Contains(a.Revision))
                 .GroupBy(a => new { a.MonitorId, a.Revision })
                 .Select(g => new { g.Key.MonitorId, g.Key.Revision,
                     Hash = g.OrderByDescending(a => a.BaselineAcceptedUtc).Select(a => a.FileHash).First() }).ToListAsync(ct);
