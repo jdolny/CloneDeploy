@@ -10,6 +10,33 @@
     ]
   },
 {
+  "source": "CloneDeploy-Server/UI/Pages/Monitoring/AlertDetailsDialog.razor",
+  "href": "ui/monitoring/alerts.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": [
+    "Acknowledge",
+    "Suppress notifications",
+    "Add note",
+    "Refresh",
+    "Close"
+  ]
+},
+{
+  "source": "CloneDeploy-Server/UI/Pages/Monitoring/AlertSettingDialog.razor",
+  "href": "ui/monitoring/notifications.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": [
+    "Create",
+    "Cancel",
+    "Save",
+    "Recipient groups",
+    "Monitoring Profiles",
+    "Recurrence"
+  ]
+},
+{
   "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringDialog.razor",
   "href": "ui/monitoring/monitors.html",
   "kind": "configuration",

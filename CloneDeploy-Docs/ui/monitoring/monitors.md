@@ -9,6 +9,7 @@ Choose **New Monitor**. Enter a unique **Name** and an optional **Description**.
 | Category | Checks | Settings |
 |---|---|---|
 | Performance | CPU utilization, memory utilization, disk space used, network utilization | Warning, critical and recovery percentages, optional history |
+| Availability | Device offline | Offline duration (seconds), recovery duration, severity and sample interval |
 | Availability | Service stopped, process missing | Service name or process name |
 | Security | Local group membership changed | Local group name, members added, members removed |
 | Security | Failed login attempts | Occurrence count and time window (minutes) |
@@ -23,7 +24,7 @@ Log patterns use literal text by default. Select **Regular expression** for a no
 
 ## Performance collection
 
-The Windows, macOS and Linux agents collect the four performance checks below. The other categories currently support configuration only.
+The Windows, macOS and Linux agents collect the four performance checks below. The server also evaluates Device offline. Other types currently support configuration only.
 
 | Monitor | Measurement |
 |---|---|
@@ -33,6 +34,12 @@ The Windows, macOS and Linux agents collect the four performance checks below. T
 | Network utilization | Highest percentage of link speed used in either direction across active interfaces with a known speed. Loopback and tunnel interfaces are excluded. |
 
 CPU and network checks need two readings to establish a rate. A disconnected interface or unknown link speed does not count as zero usage.
+
+## Device offline
+
+Under **Availability**, select **Device offline**. Assign it to a profile for devices expected to stay online. The server uses the existing agent connection heartbeat and recent check-ins. It does not ping devices or require an extra agent request.
+
+The default severity is Critical. The **Offline duration (seconds)** defaults to 300. The absence timer starts when the server first observes no current connection or recent check-in, allowing 90 seconds for presence to expire. A server restart restarts the absence timer for devices without an open alert. Set a recovery duration if a device must stay online before the alert clears. An open alert remains visible under [Active Alerts](alerts.md).
 
 ## Timing and reporting
 

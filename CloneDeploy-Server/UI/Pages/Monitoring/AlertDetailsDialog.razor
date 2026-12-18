@@ -1,0 +1,83 @@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">@_alert?.DeviceName / @_alert?.MonitorName</MudText></TitleContent>
+    <DialogContent>
+        @if (_alert != null)
+        {
+            <MudStack Spacing="3">
+                @if (_alert.AcknowledgedBy != null)
+                {
+                    <MudText>@Loc["Monitoring.AckBy", _alert.AcknowledgedBy]</MudText>
+                }
+                @if (_alert.ClosedUtc == null && _canEdit)
+                {
+                    <MudStack Row="true" Wrap="Wrap.Wrap">
+                        <MudButton Disabled="@(_busy || _alert.AcknowledgedBy != null)" Color="Color.Primary" Variant="Variant.Filled"
+                            OnClick="@(() => ChangeAsync(AlertEventKind.Acknowledged))">@Loc["Monitoring.Acknowledge"]</MudButton>
+                        <MudButton Disabled="_busy" Color="Color.Primary" Variant="Variant.Outlined"
+                            OnClick="@(() => ChangeAsync(_alert.Muted ? AlertEventKind.Unmuted : AlertEventKind.Muted))">
+                            @Loc[_alert.Muted ? "Monitoring.Unmute" : "Monitoring.Mute"]
+                        </MudButton>
+                    </MudStack>
+                }
+                @if (_canEdit)
+                {
+                    <MudTextField @bind-Value="_note" Label="@Loc["Monitoring.Note"]" Lines="2" MaxLength="2000" Immediate="true" Variant="Variant.Outlined" />
+                    <MudButton Disabled="@(_busy || string.IsNullOrWhiteSpace(_note))" Color="Color.Primary"
+                        OnClick="@(() => ChangeAsync(AlertEventKind.Note))">@Loc["Monitoring.AddNote"]</MudButton>
+                }
+                <MudSimpleTable Dense="true" Elevation="0">
+                    <thead><tr><th>@Loc["Monitoring.When"]</th><th>@Loc["Monitoring.Event"]</th><th>@Loc["Monitoring.Details"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in _alert.Events)
+                        {
+                            <tr><td>@item.AtUtc.ToString("G")</td><td>@Loc["Monitoring." + item.Kind]</td>
+                                <td>
+                                    @if (item.Kind is AlertEventKind.Opened or AlertEventKind.Escalated or AlertEventKind.Recovered)
+                                    {
+                                        @if (item.Kind != AlertEventKind.Recovered) { @Loc["Monitoring.Severity" + item.Severity] }
+                                        @(item.Value is double v ? $" {v:0.##}%" : "")
+                                    }
+                                    @item.Actor @item.Detail
+                                </td></tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="LoadAsync" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
+        <MudButton OnClick="@(() => Instance.Close())">@Loc["Monitoring.Close"]</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter] public Guid Id { get; set; }
+    private MonitorIncident? _alert;
+    private bool _busy, _canEdit;
+    private string? _note;
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = await Monitoring.CanEditAsync();
+        await LoadAsync();
+    }
+    private async Task LoadAsync()
+    {
+        var result = await Monitoring.IncidentAsync(Id);
+        if (result.HasData) _alert = result.Data;
+        else Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+    }
+    private async Task ChangeAsync(AlertEventKind kind)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var result = await Monitoring.UpdateAlertAsync(Id, kind, _note);
+            if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
+            else if (kind == AlertEventKind.Note) _note = null;
+            await LoadAsync();
+        }
+        finally { _busy = false; }
+    }
+}

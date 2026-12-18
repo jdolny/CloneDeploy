@@ -324,6 +324,9 @@ try
     builder.Services.AddScoped<MonitoringConfigurationService>();
     builder.Services.AddScoped<MonitoringReportService>();
     builder.Services.AddHostedService<MonitoringRetention>();
+    builder.Services.AddScoped<MonitorNotifications>();
+    builder.Services.AddHostedService<MonitoringAlertWorker>();
+    builder.Services.AddHostedService<MonitorMailWorker>();
     builder.Services.AddScoped<RebootCoordinationRuntime>();
     builder.Services.AddScoped<RebootCoordinationService>();
     builder.Services.AddScoped<RebootCoordinationAdministration>();

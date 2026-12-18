@@ -84,7 +84,7 @@
             }
         </MudSelect>
     </MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.DurationSeconds" Label="@Loc["Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.DurationSeconds" Label="@Loc[Definition.Type == MonitorType.DeviceOffline ? "Monitoring.OfflineDuration" : "Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.RecoverySeconds" Label="@Loc["Monitoring.RecoveryTime"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
 }
 </MudGrid>

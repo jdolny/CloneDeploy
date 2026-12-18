@@ -71,9 +71,11 @@ public sealed class AgentConnectionService(ICloneDeployDbFactory factory, AgentS
         await db.SocketConnections.Where(x => x.ServerInstanceId == server.Id).ExecuteDeleteAsync(ct);
     }
 
-    private IQueryable<AgentCertificate> ActiveCertificates(CloneDeployDbContext db)
+    private IQueryable<AgentCertificate> ActiveCertificates(CloneDeployDbContext db) =>
+        ActiveCertificates(db, clock.GetUtcNow().UtcDateTime);
+
+    internal static IQueryable<AgentCertificate> ActiveCertificates(CloneDeployDbContext db, DateTime now)
     {
-        var now = clock.GetUtcNow().UtcDateTime;
         return db.AgentCertificates.Where(x => x.RevokedAtUtc == null && (x.RetireAfterUtc == null || x.RetireAfterUtc > now) && x.NotBeforeUtc <= now && x.NotAfterUtc > now
             && !x.Issuer.IsRevoked && x.Issuer.Type == CertificateType.Authority
             && x.Issuer.NotBeforeUtc <= now && x.Issuer.NotAfterUtc > now

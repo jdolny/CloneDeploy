@@ -7,7 +7,7 @@ public enum MonitorCategory { Performance, Availability, Security, Files, Logs }
 public enum MonitorType
 {
     CpuUsage = 1, MemoryUsage = 2, DiskUsage = 3, NetworkUsage = 4,
-    ServiceStopped = 100, ProcessMissing = 101,
+    ServiceStopped = 100, ProcessMissing = 101, DeviceOffline = 102,
     GroupChanged = 200, FailedLogins = 201, FirewallDisabled = 202, FirewallChanged = 203,
     FileMissing = 300, FileChanged = 301,
     LogPattern = 400, WindowsEvent = 401, JournalPattern = 402
@@ -32,6 +32,7 @@ public static class MonitorCatalog
         new(MonitorType.NetworkUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
         new(MonitorType.ServiceStopped, MonitorCategory.Availability, () => new NamedCheckSettings(), All),
         new(MonitorType.ProcessMissing, MonitorCategory.Availability, () => new NamedCheckSettings(), All),
+        new(MonitorType.DeviceOffline, MonitorCategory.Availability, () => new ConditionSettings { DurationSeconds = 300, Severity = MonitorSeverity.Critical }, All),
         new(MonitorType.GroupChanged, MonitorCategory.Security, () => new GroupChangeSettings(), All),
         new(MonitorType.FailedLogins, MonitorCategory.Security, () => new OccurrenceSettings(), All),
         new(MonitorType.FirewallDisabled, MonitorCategory.Security, () => new ConditionSettings(), All),

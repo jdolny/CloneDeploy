@@ -57,8 +57,12 @@
     @if (_features.Management)
     {
     <AuthorizedNavigationGroup Policies="@MonitoringPermissions" Title="@Loc["Monitoring.Title"]" Icon="@Icons.Material.Filled.MonitorHeart">
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/alerts" Text="@Loc["Monitoring.Alerts"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/history" Text="@Loc["Monitoring.AlertHistory"]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/monitors" Text="@Loc["Monitoring.Monitors"]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/profiles" Text="@Loc["Monitoring.Profiles"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/notifications" Text="@Loc["Monitoring.Rules"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/maintenance" Text="@Loc["Monitoring.Windows"]" />
     </AuthorizedNavigationGroup>
 
     <AuthorizedNavigationGroup Policies="@PoliciesPermissions" Title="@Loc[LocKeys.Ui.NavMenu.PoliciesActions]" Icon="@Icons.Material.Filled.FactCheck">

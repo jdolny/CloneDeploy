@@ -14,22 +14,19 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
 
         await using var db = await factory.CreateContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(682947234, {deviceId})", ct);
-        var os = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => d.Id == deviceId)
-            .Select(d => d.AgentPlatform).SingleOrDefaultAsync(ct);
-        if (os == null) return false;
+        await AlertLifecycle.LockAsync(db, deviceId, ct);
+        var device = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => d.Id == deviceId)
+            .Select(d => new { d.AgentPlatform, d.Name }).SingleOrDefaultAsync(ct);
+        if (device == null) return false;
         var monitorIds = batch.Select(r => r.MonitorId).Distinct().ToArray();
-        var rules = await MonitoringConfigurationService.PerformanceDefinitions(db, deviceId, os)
-            .Where(m => monitorIds.Contains(m.Id)).Select(m => new { m.Id, m.Revision, m.Reporting })
+        var rules = await MonitoringConfigurationService.PerformanceDefinitions(db, deviceId, device.AgentPlatform)
+            .Where(m => monitorIds.Contains(m.Id)).Select(m => new { m.Id, m.Name, m.Revision, m.Reporting })
             .ToDictionaryAsync(m => m.Id, ct);
         var ids = batch.Select(r => r.Id).ToArray();
         var seen = await db.Set<MonitorReading>().Where(r => r.DeviceId == deviceId && ids.Contains(r.ReportId))
             .Select(r => r.ReportId).ToHashSetAsync(ct);
-        var alerts = batch.Any(r => r.Transition != null)
-            ? await db.Set<ActiveMonitorAlert>().Where(a => a.DeviceId == deviceId && monitorIds.Contains(a.MonitorId)).ToDictionaryAsync(a => a.MonitorId, ct)
-            : [];
         var now = clock.GetUtcNow().UtcDateTime;
-        foreach (var report in batch)
+        foreach (var report in batch.OrderBy(r => r.ObservedUtc))
         {
             // A retry can arrive after a profile change. Acknowledge obsolete entries without storing them.
             if (seen.Contains(report.Id) || !rules.TryGetValue(report.MonitorId, out var rule) || rule.Revision != report.Revision ||
@@ -42,22 +39,9 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
                 Minimum = report.Minimum, Average = report.Average, Maximum = report.Maximum,
                 Previous = report.Transition?.Previous, Current = report.Transition?.Current
             });
-            if (report.Transition is not { } change) continue;
-            if (alerts.TryGetValue(rule.Id, out var active) && active.Revision == rule.Revision &&
-                active.ObservedUtc > report.ObservedUtc) continue;
-            if (change.Current is not { } severity)
-            {
-                if (alerts.Remove(rule.Id, out var old)) db.Remove(old);
-                continue;
-            }
-            if (active == null)
-            {
-                alerts[rule.Id] = active = new ActiveMonitorAlert { DeviceId = deviceId, MonitorId = rule.Id };
-                db.Add(active);
-            }
-            active.Revision = rule.Revision;
-            active.Severity = severity;
-            active.ObservedUtc = report.ObservedUtc;
+            if (report.Transition is { } change)
+                await AlertLifecycle.ApplyAsync(db, deviceId, device.Name, rule.Id, rule.Name, rule.Revision,
+                    report.ObservedUtc, change.Current, report.Average, ct);
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

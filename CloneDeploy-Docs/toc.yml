@@ -142,10 +142,18 @@
       href: ui/devices/approvals.md
   - name: "Monitoring"
     items:
+    - name: "Active Alerts"
+      href: ui/monitoring/alerts.md
+    - name: "Alert History"
+      href: ui/monitoring/history.md
     - name: "Monitors"
       href: ui/monitoring/monitors.md
     - name: "Monitoring Profiles"
       href: ui/monitoring/profiles.md
+    - name: "Notification Rules"
+      href: ui/monitoring/notifications.md
+    - name: "Maintenance Windows"
+      href: ui/monitoring/maintenance.md
   - name: "Policies & Actions"
     items:
     - name: "Policies"

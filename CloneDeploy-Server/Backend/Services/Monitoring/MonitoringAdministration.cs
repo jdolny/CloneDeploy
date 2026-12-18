@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace CloneDeploy_Server.Backend.Services;
 
-public enum MonitoringTarget { Monitor, Group, Device }
+public enum MonitoringTarget { Monitor, Group, Device, Profile, RecipientGroup }
 public sealed record MonitoringOption(int Id, string Name);
 public sealed record ProfileSummary(int Id, Guid Revision, string Name, bool Enabled, PolicyPlatforms Platforms,
     int Monitors, int Groups, int Devices);
@@ -28,7 +28,7 @@ public sealed class ProfileEdit
     public List<MonitoringOption> Devices { get; init; } = [];
 }
 
-public sealed class MonitoringAdministration(ICloneDeployDbFactory factory, SharedResourceAccess access,
+public sealed partial class MonitoringAdministration(ICloneDeployDbFactory factory, SharedResourceAccess access,
     ILogger<MonitoringAdministration> logger)
 {
     private const string Forbidden = "SharedResource.Forbidden";
@@ -76,6 +76,10 @@ public sealed class MonitoringAdministration(ICloneDeployDbFactory factory, Shar
         var supported = MonitorCatalog.Entries.Where(s => Compatible(s.Type, platforms)).Select(s => s.Type).ToArray();
         var query = target switch
         {
+            MonitoringTarget.Profile => db.Set<MonitoringProfile>().Where(p => EF.Functions.ILike(p.Name, pattern))
+                .OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name)),
+            MonitoringTarget.RecipientGroup => db.AppUserGroups.Where(g => EF.Functions.ILike(g.Name, pattern))
+                .OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)),
             MonitoringTarget.Device => DeviceGroupMembershipQuery.AllDevices(db).Where(d => EF.Functions.ILike(d.Name, pattern))
                 .OrderBy(d => d.Name).ThenBy(d => d.Id).Select(d => new MonitoringOption(d.Id, d.Name)),
             MonitoringTarget.Group => db.DeviceGroups.Where(g => EF.Functions.ILike(g.Name, pattern))

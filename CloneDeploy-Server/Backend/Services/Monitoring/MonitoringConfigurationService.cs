@@ -14,7 +14,7 @@ public sealed class MonitoringConfigurationService(ICloneDeployDbFactory factory
             .Where(d => d.Id == deviceId).Select(d => d.AgentPlatform).SingleOrDefaultAsync(ct));
         if (platform == PolicyPlatforms.None) return new([]);
 
-        var definitions = await Assigned(db, deviceId, platform).OrderBy(m => m.Id).ToListAsync(ct);
+        var definitions = await Assigned(db, deviceId, platform).Where(m => m.Type != MonitorType.DeviceOffline).OrderBy(m => m.Id).ToListAsync(ct);
         var os = PolicyPlatformRules.Name(platform);
         return new(definitions.Where(m => MonitorCatalog.Get(m.Type).Platforms.Contains(os))
             .Select(m => m.ToAgent()).ToArray());

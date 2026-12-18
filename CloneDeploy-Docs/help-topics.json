@@ -45,6 +45,26 @@
     "href": "ui/reports/linux-updates.html"
   },
 {
+  "route": "/monitoring/alerts",
+  "title": "Active Alerts",
+  "href": "ui/monitoring/alerts.html"
+},
+{
+  "route": "/monitoring/history",
+  "title": "Alert History",
+  "href": "ui/monitoring/history.html"
+},
+{
+  "route": "/monitoring/notifications",
+  "title": "Notification Rules",
+  "href": "ui/monitoring/notifications.html"
+},
+{
+  "route": "/monitoring/maintenance",
+  "title": "Maintenance Windows",
+  "href": "ui/monitoring/maintenance.html"
+},
+{
   "route": "/monitoring/monitors",
   "title": "Monitors",
   "href": "ui/monitoring/monitors.html"

@@ -6028,4 +6028,58 @@ Please describe your issue:
   <data name="Monitoring.Delete" xml:space="preserve"><value>Delete {0}?</value></data>
   <data name="Monitoring.Empty" xml:space="preserve"><value>No matching items</value></data>
   <data name="Monitoring.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Monitoring.Alerts" xml:space="preserve"><value>Active Alerts</value></data>
+  <data name="Monitoring.AlertHistory" xml:space="preserve"><value>Alert History</value></data>
+  <data name="Monitoring.Rules" xml:space="preserve"><value>Notification Rules</value></data>
+  <data name="Monitoring.Windows" xml:space="preserve"><value>Maintenance Windows</value></data>
+  <data name="Monitoring.NewRule" xml:space="preserve"><value>New Notification Rule</value></data>
+  <data name="Monitoring.NewWindow" xml:space="preserve"><value>New Maintenance Window</value></data>
+  <data name="Monitoring.EditRule" xml:space="preserve"><value>Notification Rule</value></data>
+  <data name="Monitoring.EditWindow" xml:space="preserve"><value>Maintenance Window</value></data>
+  <data name="Monitoring.AlertSearch" xml:space="preserve"><value>Search by device or monitor</value></data>
+  <data name="Monitoring.Device" xml:space="preserve"><value>Device</value></data>
+  <data name="Monitoring.Value" xml:space="preserve"><value>Event value</value></data>
+  <data name="Monitoring.Started" xml:space="preserve"><value>Started (UTC)</value></data>
+  <data name="Monitoring.Closed" xml:space="preserve"><value>Closed (UTC)</value></data>
+  <data name="Monitoring.Elapsed" xml:space="preserve"><value>Duration</value></data>
+  <data name="Monitoring.When" xml:space="preserve"><value>Time (UTC)</value></data>
+  <data name="Monitoring.Event" xml:space="preserve"><value>Event</value></data>
+  <data name="Monitoring.Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Monitoring.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Monitoring.Opened" xml:space="preserve"><value>New alert</value></data>
+  <data name="Monitoring.Escalated" xml:space="preserve"><value>Escalation</value></data>
+  <data name="Monitoring.Recovered" xml:space="preserve"><value>Recovery</value></data>
+  <data name="Monitoring.Retired" xml:space="preserve"><value>Retired</value></data>
+  <data name="Monitoring.Acknowledged" xml:space="preserve"><value>Acknowledged</value></data>
+  <data name="Monitoring.AckBy" xml:space="preserve"><value>Acknowledged by {0}</value></data>
+  <data name="Monitoring.Acknowledge" xml:space="preserve"><value>Acknowledge</value></data>
+  <data name="Monitoring.Muted" xml:space="preserve"><value>Notifications suppressed</value></data>
+  <data name="Monitoring.Unmuted" xml:space="preserve"><value>Notifications resumed</value></data>
+  <data name="Monitoring.Mute" xml:space="preserve"><value>Suppress notifications</value></data>
+  <data name="Monitoring.Unmute" xml:space="preserve"><value>Resume notifications</value></data>
+  <data name="Monitoring.Note" xml:space="preserve"><value>Note</value></data>
+  <data name="Monitoring.AddNote" xml:space="preserve"><value>Add note</value></data>
+  <data name="Monitoring.Maintenance" xml:space="preserve"><value>In maintenance</value></data>
+  <data name="Monitoring.MaintenanceEnded" xml:space="preserve"><value>Still active after maintenance</value></data>
+  <data name="Monitoring.Sent" xml:space="preserve"><value>Email accepted</value></data>
+  <data name="Monitoring.Rejected" xml:space="preserve"><value>Email rejected</value></data>
+  <data name="Monitoring.Uncertain" xml:space="preserve"><value>Email delivery uncertain</value></data>
+  <data name="Monitoring.Reminder" xml:space="preserve"><value>Reminder</value></data>
+  <data name="Monitoring.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Monitoring.Minutes" xml:space="preserve"><value>Duration (minutes)</value></data>
+  <data name="Monitoring.Repeat" xml:space="preserve"><value>Recurrence</value></data>
+  <data name="Monitoring.Once" xml:space="preserve"><value>Once</value></data>
+  <data name="Monitoring.Daily" xml:space="preserve"><value>Daily</value></data>
+  <data name="Monitoring.Weekly" xml:space="preserve"><value>Weekly</value></data>
+  <data name="Monitoring.StartDate" xml:space="preserve"><value>Start date (UTC)</value></data>
+  <data name="Monitoring.StartTime" xml:space="preserve"><value>Start time (UTC)</value></data>
+  <data name="Monitoring.Targets" xml:space="preserve"><value>Targets</value></data>
+  <data name="Monitoring.Recipients" xml:space="preserve"><value>Recipient groups</value></data>
+  <data name="Monitoring.Addresses" xml:space="preserve"><value>Email addresses</value></data>
+  <data name="Monitoring.Reminders" xml:space="preserve"><value>Repeat every (minutes)</value></data>
+  <data name="Monitoring.Notify" xml:space="preserve"><value>Notify on</value></data>
+  <data name="Monitoring.DeviceOffline" xml:space="preserve"><value>Device offline</value></data>
+  <data name="Monitoring.OfflineDuration" xml:space="preserve"><value>Offline duration (seconds)</value></data>
+  <data name="Monitoring.InvalidRule" xml:space="preserve"><value>Choose a name, severity, event, monitoring profile and a recipient group or valid email address.</value></data>
+  <data name="Monitoring.InvalidWindow" xml:space="preserve"><value>Enter a name, a UTC start time, a duration within the recurrence period and at least one target.</value></data>
 </root>

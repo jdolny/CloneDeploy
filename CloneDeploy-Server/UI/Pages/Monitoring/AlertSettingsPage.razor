@@ -1,0 +1,111 @@
+@page "/monitoring/notifications"
+@page "/monitoring/maintenance"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+
+<AppPageTitle Text="@Title" />
+<ActionButtons>
+    <MainButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => OpenAsync(null))" StartIcon="@Icons.Material.Filled.Add">
+            @Loc[_windows ? "Monitoring.NewWindow" : "Monitoring.NewRule"]
+        </MudButton>
+    </MainButton>
+</ActionButtons>
+<MudPaper Class="device-list-filters device-search-panel" Elevation="0">
+    <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
+        Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+        Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+</MudPaper>
+<MudDataGrid @key="_windows" T="Entry" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
+             Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid mb-8" HorizontalScrollbar="true">
+    <ToolBarContent>
+        <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">@Title</MudText>
+        <MudSpacer />
+        <MudButton OnClick="LoadAsync" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
+    </ToolBarContent>
+    <Columns>
+        <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
+            <CellTemplate><button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item))">@context.Item.Name</button></CellTemplate>
+        </PropertyColumn>
+        <TemplateColumn Title="@Loc["Monitoring.Status"]">
+            <CellTemplate>@Loc[context.Item.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"]</CellTemplate>
+        </TemplateColumn>
+        @if (_windows)
+        {
+            <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.Window!.StartUtc.ToString("g")</CellTemplate></TemplateColumn>
+            <PropertyColumn Property="x => x.Window!.Minutes" Title="@Loc["Monitoring.Minutes"]" />
+            <TemplateColumn Title="@Loc["Monitoring.Repeat"]"><CellTemplate>@Loc["Monitoring." + context.Item.Window!.Repeat]</CellTemplate></TemplateColumn>
+            <TemplateColumn Title="@Loc["Monitoring.Targets"]"><CellTemplate>@(context.Item.Window!.DeviceIds.Length + context.Item.Window.GroupIds.Length + context.Item.Window.ProfileIds.Length)</CellTemplate></TemplateColumn>
+        }
+        else
+        {
+            <TemplateColumn Title="@Loc["Monitoring.Severity"]"><CellTemplate>@SeverityText(context.Item.Rule!)</CellTemplate></TemplateColumn>
+            <PropertyColumn Property="x => x.Rule!.ProfileIds.Length" Title="@Loc["Monitoring.Profiles"]" />
+            <PropertyColumn Property="x => x.Rule!.Addresses.Length" Title="@Loc["Monitoring.Addresses"]" />
+            <PropertyColumn Property="x => x.Rule!.RecipientGroupIds.Length" Title="@Loc["Monitoring.Recipients"]" />
+            <PropertyColumn Property="x => x.Rule!.RepeatMinutes" Title="@Loc["Monitoring.Reminders"]" />
+        }
+        <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false">
+            <CellTemplate><MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit)" OnClick="@(() => DeleteAsync(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" /></CellTemplate>
+        </TemplateColumn>
+    </Columns>
+    <PagerContent><MudDataGridPager T="Entry" /></PagerContent>
+    <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+</MudDataGrid>
+
+@code {
+    private sealed record Entry(int Id, Guid Revision, string Name, bool Enabled, MonitorMaintenance? Window, MonitorNotificationRule? Rule);
+    private List<Entry> _rows = [];
+    private bool _windows, _canEdit, _busy;
+    private string? _search;
+    private string Title => Loc[_windows ? "Monitoring.Windows" : "Monitoring.Rules"];
+    private bool Matches(Entry row) => string.IsNullOrWhiteSpace(_search) || row.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    private string SeverityText(MonitorNotificationRule rule) => string.Join(", ", new[] {
+        rule.Warning ? Loc["Monitoring.SeverityWarning"].Value : null, rule.Critical ? Loc["Monitoring.SeverityCritical"].Value : null }.OfType<string>());
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _windows = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/maintenance", StringComparison.OrdinalIgnoreCase);
+        _search = null;
+        _rows = [];
+        _canEdit = await Monitoring.CanEditAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _busy = true;
+        var result = await Monitoring.AlertConfigurationAsync();
+        if (result.HasData) _rows = _windows
+            ? result.Data.Windows.Select(w => new Entry(w.Id, w.Revision, w.Name, w.Enabled, w, null)).ToList()
+            : result.Data.Rules.Select(r => new Entry(r.Id, r.Revision, r.Name, r.Enabled, null, r)).ToList();
+        else Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+        _busy = false;
+    }
+
+    private async Task OpenAsync(Entry? row)
+    {
+        var args = new DialogParameters<AlertSettingDialog>
+        {
+            { x => x.IsWindow, _windows }, { x => x.Window, row?.Window },
+            { x => x.Rule, row?.Rule }, { x => x.CanEdit, _canEdit }
+        };
+        var dialog = await Dialog.ShowAsync<AlertSettingDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await LoadAsync();
+    }
+
+    private async Task DeleteAsync(Entry row)
+    {
+        var args = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["Monitoring.Delete", row.Name] },
+            { x => x.ButtonText, Loc[LocKeys.Common.Delete] }, { x => x.Color, Color.Error }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false }) return;
+        var result = await Monitoring.DeleteAlertSettingAsync(row.Window != null, row.Id, row.Revision);
+        if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
+        else Snackbar.Add(Loc[LocKeys.Common.Deleted, row.Name], Severity.Success);
+        await LoadAsync();
+    }
+}
