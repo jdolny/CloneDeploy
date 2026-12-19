@@ -5,12 +5,13 @@ using CloneDeploy_Agent.Contracts;
 
 namespace CloneDeploy_Agent;
 
-internal sealed record WindowsRestartState(string BootId, bool Required, bool UpdateBusy);
+internal sealed record WindowsRestartState(string BootId, bool WindowsUpdateRequired, bool ServicingPending,
+    bool? PendingFileRenames, bool UpdateBusy);
 internal sealed record ConditionalRebootDecision(bool Reboot, string Reason);
 
 // This state records a requirement, never authorization to reboot. Each attempt needs
 // a newly successful, eligible policy and fresh machine/window/session checks.
-internal sealed class ConditionalPolicyReboot(string stateDirectory)
+internal sealed class ConditionalPolicyReboot(string stateDirectory, ILogger? logger = null)
 {
     internal Func<WindowsRestartState> ReadState { get; set; } = ReadWindowsState;
     internal Func<string> ReadBootId { get; set; } = WindowsBootId;
@@ -35,9 +36,14 @@ internal sealed class ConditionalPolicyReboot(string stateDirectory)
             if (mode is not (PolicyCompletedAction.RebootIfRequired or PolicyCompletedAction.RebootIfRequiredAndNoLogins))
                 return new(false, "Not a conditional reboot policy.");
             var state = ReadState();
-            if (state.UpdateBusy) return new(false, "Restart deferred: Windows Update installation or uninstallation is in progress.");
             var recorded = requiredThisBoot ?? (File.Exists(Marker) ? File.ReadAllText(Marker) : null);
-            if (!state.Required && recorded != state.BootId)
+            var actionRequired = recorded == state.BootId;
+            logger?.LogInformation(
+                "Policy {Policy} conditional reboot check: Windows Update required={WindowsUpdateRequired}, CBS reboot pending={ServicingPending}, pending file renames (log only)={PendingFileRenames}, policy action required this boot={ActionRequired}, Windows Update busy={UpdateBusy}",
+                policy.Guid, state.WindowsUpdateRequired, state.ServicingPending,
+                state.PendingFileRenames?.ToString() ?? "Unknown", actionRequired, state.UpdateBusy);
+            if (state.UpdateBusy) return new(false, "Restart deferred: Windows Update installation or uninstallation is in progress.");
+            if (!state.WindowsUpdateRequired && !state.ServicingPending && !actionRequired)
                 return new(false, "No restart is required.");
             // Read the clock after the machine check, which may take time.
             var now = LocalNow();
@@ -78,14 +84,26 @@ internal sealed class ConditionalPolicyReboot(string stateDirectory)
             var required = (bool)system!.RebootRequired;
             using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
             using var servicing = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
-            using var session = machine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
-            required |= servicing is not null || session?.GetValue("PendingFileRenameOperations") is string[] { Length: > 0 };
-            return new(WindowsBootId(), required, busy);
+            return new(WindowsBootId(), required, servicing is not null, ReadPendingFileRenames(machine), busy);
         }
         finally
         {
             if (system is not null) Marshal.FinalReleaseComObject(system);
             if (installer is not null) Marshal.FinalReleaseComObject(installer);
+        }
+    }
+
+    private static bool? ReadPendingFileRenames(RegistryKey machine)
+    {
+        // Diagnostic only. An unreadable value must not block a required restart.
+        try
+        {
+            using var session = machine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
+            return session?.GetValue("PendingFileRenameOperations") is string[] { Length: > 0 };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return null;
         }
     }
 }

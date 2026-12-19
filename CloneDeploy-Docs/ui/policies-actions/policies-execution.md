@@ -35,7 +35,9 @@ On Linux, the agent checks /run/reboot-required and uses the optional needs-rest
 
 On Windows, the conditional options recheck the policy's allowed window using the device's local time, including after a manual run. They defer if Windows Update reports installation or uninstallation in progress, if the machine/session state cannot be read, or if a policy in the batch failed or was interrupted. The no-users option also defers while any user is logged in. These checks apply even when the policy has no Windows Update action.
 
-Restart requirements include action exit code `3010`, Windows Update's restart state, component servicing, and pending file-renaming operations. Action-reported requirements survive an agent restart and are discarded after a Windows reboot. For custom actions, include `3010` in their success codes if it means successful execution requiring a restart. Windows Update actions already accept `0` and `3010`.
+Windows checks for action exit code `3010` during the current boot, a Windows Update restart requirement, or a pending Component Based Servicing (CBS) reboot. The agent logs each signal and whether Windows Update is busy. It also logs pending file renames for diagnosis. Pending file renames alone never trigger a conditional restart.
+
+Action-reported requirements survive an agent restart and are discarded after a Windows reboot. For custom actions, include `3010` in their success codes if it means successful execution requiring a restart. Windows Update actions already accept `0` and `3010`.
 
 When a restart is deferred, the agent logs the reason and leaves the requirement pending. It rechecks on a later **eligible policy run**; deferral does not override the trigger, frequency, conditions, or assignments, and does not create an independent reboot timer. Use a recurring schedule, not Once Per Computer, when you want automatic retries. A restart requirement never authorizes a reboot by itself.
 

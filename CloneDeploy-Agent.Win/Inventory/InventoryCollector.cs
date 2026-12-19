@@ -25,9 +25,14 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
 
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(20);
 
+    // Win32_OperatingSystem.ProductType identifies domain controllers (2) and servers (3).
+    private static bool IsMissingServerProvider(long productType, string section, ManagementStatus status) =>
+        productType is 2 or 3 && section is "Antivirus" or "BitLocker" && status == ManagementStatus.InvalidNamespace;
+
     public AgentInventory Collect(CancellationToken ct)
     {
         var result = new AgentInventory();
+        long productType = 0;
 
         T? Scan<T>(string name, Func<T?> collect) where T : class
         {
@@ -36,6 +41,10 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
             try
             {
                 return collect();
+            }
+            catch (ManagementException ex) when (IsMissingServerProvider(productType, name, ex.ErrorCode))
+            {
+                return null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -76,18 +85,22 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
             "Operating system",
             () => Query(
                 "Win32_OperatingSystem",
-                x => new InventoryOs
+                x =>
                 {
-                    Caption = Text(x, "Caption"),
-                    Version = Text(x, "Version"),
-                    BuildNumber = Text(x, "BuildNumber"),
-                    OSArchitecture = Text(x, "OSArchitecture"),
-                    NativeArchitecture = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant(),
-                    LocalTimeZone = TimeZoneInfo.Local.DisplayName,
-                    ReleaseId = RegistryText(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "DisplayVersion"),
-                    UacStatus = RegistryText(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA"),
-                    UpdateServer = RegistryText(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "WUServer"),
-                    SUStargetGroup = RegistryText(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "TargetGroup")
+                    productType = Number(x, "ProductType");
+                    return new InventoryOs
+                    {
+                        Caption = Text(x, "Caption"),
+                        Version = Text(x, "Version"),
+                        BuildNumber = Text(x, "BuildNumber"),
+                        OSArchitecture = Text(x, "OSArchitecture"),
+                        NativeArchitecture = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant(),
+                        LocalTimeZone = TimeZoneInfo.Local.DisplayName,
+                        ReleaseId = RegistryText(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "DisplayVersion"),
+                        UacStatus = RegistryText(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA"),
+                        UpdateServer = RegistryText(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "WUServer"),
+                        SUStargetGroup = RegistryText(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "TargetGroup")
+                    };
                 }).FirstOrDefault());
         if (result.Os is { } os)
             Scan("Location", () => { WindowsLocationCollector.Collect(os, ct); return os; });

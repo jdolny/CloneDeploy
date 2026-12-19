@@ -11,6 +11,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="WindowsPolicyReboot" />
         <Compile Remove="Portal/**/*.cs" />
         <Content Remove="Portal/**/*" />
         <None Remove="Portal/**/*" />

@@ -36,7 +36,7 @@ public sealed class AgentPolicyRunner(
     public required AgentCheckinSignal CheckinSignal { get; init; }
     private bool recovered;
     private bool rebootScheduled;
-    private readonly ConditionalPolicyReboot conditionalReboot = new(options.StateDirectory);
+    private readonly ConditionalPolicyReboot conditionalReboot = new(options.StateDirectory, logger);
     private readonly SemaphoreSlim gate = new(1, 1);
     private volatile bool loginAllowed;
 
