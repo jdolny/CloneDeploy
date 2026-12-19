@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 
 <AppPageTitle Text="@Title" />
+@if (!_windows) { <MonitoringTabs /> }
 <ActionButtons>
     <MainButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => OpenAsync(null))" StartIcon="@Icons.Material.Filled.Add">

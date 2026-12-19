@@ -33,7 +33,17 @@
                             <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
                         }
                     </MudSelect>
-                    @if (_bindSnmp)
+                    <DirectChecks Network="true" Selected="_edit.Checks" Disabled="Locked" Changed="StateHasChanged" />
+                    <div class="d-flex align-center gap-3">
+                        <MudCheckBox T="bool" Dense="true" Color="Color.Primary" Label="@Loc["Monitoring.TcpPort"]" Value="@(_edit.TcpPort != null)" ValueChanged="@(on => _edit.TcpPort = on ? 443 : null)" />
+                        @if (_edit.TcpPort != null)
+                        {
+                            <MudNumericField T="int?" @bind-Value="_edit.TcpPort" Required="true" Min="1" Max="65535" Label="@Loc["Monitoring.TcpPortNumber"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        }
+                    </div>
+                    <MonitoringPicker Target="MonitoringTarget.NetworkProfile" Label="@Loc["Monitoring.NetworkProfiles"]" Selected="_edit.Profiles" Disabled="Locked"
+                                      Changed="StateHasChanged" Required="@(_edit.Enabled && _edit.TcpPort == null && _edit.Checks.Count == 0)" ShowValidation="_submitted" />
+                    @if (_bindSnmp && (Credential != 0 || _edit.Checks.Concat(_edit.Profiles).Any(x => x.Snmp)))
                     {
                         <MudSelect T="int" @bind-Value="Credential" Label="@Loc["Monitoring.SnmpCredential"]" Variant="Variant.Outlined">
                             <MudSelectItem T="int" Value="0">@Loc["Monitoring.SnmpNone"]</MudSelectItem>
@@ -61,8 +71,7 @@
                             </MudStack>
                         }
                     }
-                    <MonitoringPicker Target="MonitoringTarget.NetworkProfile" Label="@Loc["Monitoring.NetworkProfiles"]" Selected="_edit.Profiles" Disabled="Locked"
-                                      Required="_edit.Enabled" ShowValidation="_submitted" />
+
                     <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
                 </MudStack>
             </MudForm>
@@ -89,7 +98,7 @@
     [CascadingParameter] private IMudDialogInstance DialogInstance { get; set; } = null!;
     [Parameter] public NetworkRow? Row { get; set; }
     [Parameter] public bool CanEdit { get; set; }
-    private NetworkEdit _edit = new();
+    private NetworkEdit _edit = new() { Enabled = true };
     private MudForm _form = null!;
     private bool _busy = true, _submitted;
     private bool Locked => !CanEdit || _busy;
@@ -157,7 +166,12 @@
     {
         if (Row?.Target is { } t)
             _edit = new NetworkEdit { Name = t.Name, DeviceType = t.DeviceType, Address = t.Address, Enabled = t.Enabled, Revision = t.Revision,
-                SnmpTemplateId = t.SnmpTemplateId, SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort, Description = t.Description, Id = t.Id, Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
+                SnmpTemplateId = t.SnmpTemplateId, SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort, Description = t.Description, Id = t.Id, Checks = [.. t.Checks], Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
+        if (_edit.Checks.FirstOrDefault(c => c.TcpPort != null) is { } tcp)
+        {
+            _edit.TcpPort = tcp.TcpPort;
+            _edit.Checks.Remove(tcp);
+        }
         if (CanEdit)
         {
             _bindSnmp = await Monitoring.CanBindSnmpAsync();
@@ -182,7 +196,7 @@
         _error = null;
         _submitted = true;
         await _form.ValidateAsync();
-        if (!_form.IsValid || _edit.Enabled && _edit.Profiles.Count == 0) return;
+        if (!_form.IsValid || _edit.Enabled && _edit.TcpPort == null && _edit.Profiles.Count + _edit.Checks.Count == 0) return;
         _busy = true;
         var result = await Monitoring.SaveTargetAsync(_edit);
         _busy = false;

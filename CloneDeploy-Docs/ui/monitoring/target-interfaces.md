@@ -1,6 +1,6 @@
 # Network target interfaces
 
-Open **Monitoring > Network Targets**, select an SNMP target and choose **Interfaces**. The [SNMP system monitor](targets.md) collects interface information automatically as part of its scheduled poll. Refresh the target to display the latest saved result.
+Open **Monitoring > Network Targets**, select an SNMP target and choose **Interfaces**. The [SNMP system check](targets.md) collects interface information automatically as part of its scheduled poll. Refresh the target to display the latest saved result.
 
 ## Switch ports
 
@@ -30,7 +30,7 @@ For an internet uplink, enter the circuit speeds in **Inbound capacity (Mbps)** 
 
 The higher of the two utilization percentages determines the displayed value and alerts. The switch diagram's **Utilization** view uses fixed color bands. Hover over a port for its actual percentage. The [monitoring overview](overview.md) lists bandwidth-enabled ports with links to their charts.
 
-Rates require two consecutive valid counter readings. A dash or gap can occur after a restart, a counter discontinuity, a link change or missing readings. The monitor prefers 64-bit counters. It skips ambiguous 32-bit intervals where multiple wraps are possible. Only interfaces with **Monitor bandwidth** enabled request traffic counters.
+Rates require two consecutive valid counter readings. A dash or gap can occur after a restart, a counter discontinuity, a link change or missing readings. The check prefers 64-bit counters. It skips ambiguous 32-bit intervals where multiple wraps are possible. Only interfaces with **Monitor bandwidth** enabled request traffic counters.
 
 ### Alerts
 
@@ -47,9 +47,9 @@ When an interface is renumbered or renamed, verify its monitoring settings befor
 
 ## Collection
 
-The server or designated probe reads the standard [IF-MIB interface tables](https://www.rfc-editor.org/rfc/rfc2863.html) using read-only SNMP GETBULK requests. Allow the SNMP account to read these tables. If the system check succeeds but no interfaces appear, check access to the interface tables and the monitor timeout.
+The server or designated probe reads the standard [IF-MIB interface tables](https://www.rfc-editor.org/rfc/rfc2863.html) using read-only SNMP GETBULK requests. Allow the SNMP account to read these tables. If the system check succeeds but no interfaces appear, check access to the interface tables and the check timeout.
 
-**Last collected** is the time of the saved interface reading. **Last known status** means the data may be stale. An unavailable table or interrupted poll leaves the earlier reading in place. **Partial results** indicates the interface count, polling request limit or message size limit was reached. Each snapshot holds up to 1,024 interfaces. Only the most recent successful interface list for each target and monitor is kept. Bandwidth history is stored separately.
+**Last collected** is the time of the saved interface reading. **Last known status** means the data may be stale. An unavailable table or interrupted poll leaves the earlier reading in place. **Partial results** indicates the interface count, polling request limit or message size limit was reached. Each snapshot holds up to 1,024 interfaces. Only the most recent successful interface list for each target and check is kept. Bandwidth history is stored separately.
 
 ## Cisco stack members
 

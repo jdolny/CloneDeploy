@@ -44,6 +44,9 @@
                 </MudChip>
             </CellTemplate>
         </PropertyColumn>
+        <TemplateColumn Title="@Loc["Monitoring.Monitors"]">
+            <CellTemplate>@string.Join(", ", context.Item.Target.Checks.Select(c => c.Name))</CellTemplate>
+        </TemplateColumn>
         <TemplateColumn Title="@Loc["Monitoring.Profiles"]">
             <CellTemplate>@string.Join(", ", context.Item.Target.Profiles.Select(p => p.Name))</CellTemplate>
         </TemplateColumn>

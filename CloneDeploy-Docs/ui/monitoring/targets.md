@@ -4,19 +4,19 @@ Open **Monitoring > Network Targets** to check a host or service from the CloneD
 
 ## Set up a target
 
-1. In [Monitors](monitors.md), create a **Network** monitor. Choose the check, sample interval, timeout, severity and failure and recovery durations.
-2. In [Monitoring Profiles](profiles.md), create a **Network monitoring profile**, add the network monitors and enable the profile.
-3. To check from a Windows, macOS or Linux agent, open the device's [Monitoring tab](../devices/device-details-monitoring.md) and enable **Allow this device to act as a monitoring probe**. Choose an always-on device that can reach the target. Skip this step for server checks.
-4. Select **New Network Target**. Select **Device type** to classify a switch, router, firewall, access point, UPS, printer, generic SNMP device or generic host. This selection is for identification. Enter a unique **Name**, optional **Description** and one **IP address or hostname**. Enter the host alone, without a scheme, port, path or credentials. Loopback, link-local and multicast destinations are blocked.
-5. Choose the **Monitoring source**. In **Network monitoring profiles**, select a result so its name appears below the field. Select **Enabled** and **Create**. To save a target before assigning a profile, leave **Enabled** off. Both the target and a matching profile must be enabled for checks to run.
+1. Select **New Network Target**, enter a **Name** and choose a **Device type**. Use **Generic** for a simple availability test.
+2. Enter one **IP address or hostname** without a scheme, port, path or credentials. For example, enter google.com and choose **Ping** under **Direct checks**. Leave **Monitoring source** set to the server to ping from CloneDeploy.
+3. For a remote source, first enable **Allow this device to act as a monitoring probe** on the device's [Monitoring tab](../devices/device-details-monitoring.md). Select that device as the source.
+4. Optionally select more **Checks** or **Network profiles**. Selecting **TCP port** lets you enter a port number. The first use of a port creates a reusable TCP check for it. Selecting an SNMP check or a profile containing one reveals SNMP settings for authorized administrators.
+5. Leave **Enabled** on and select **Create**. To save a draft without assignments, turn off **Enabled**. Each check runs once even when selected directly and included in multiple enabled profiles.
 
 Choose [Network Map](network-map.md) to trace connections and view the status of each parent check. Open a target to inspect individual results and the last check time in UTC. See [Overview](target-overview.md), [Interfaces](target-interfaces.md), [Performance](target-performance.md), [Active Alerts](target-alerts.md) and [Dependencies](target-dependencies.md). Choose **Edit** to change settings. Use **Save** to apply changes or **Cancel** to discard edits. Disable the target to pause checks. Deleting a target removes its check state and response time samples. Reassign or remove all targets using a probe before turning off that probe.
 
 ## Set up SNMP
 
 1. Create a read-only SNMP v2c or v3 entry in [Managed Credentials](../shared-resources/credentials.md).
-2. Create an **SNMP system** network monitor and add it to an enabled network profile.
-3. On each target choose the profile, **SNMP credential**, source and **SNMP port** (UDP 161 by default). Save and enable the target. The selected server or probe must be able to reach the device on that port.
+2. Select **SNMP system** directly or include it in an enabled network profile.
+3. On each target choose the **SNMP credential**, source and **SNMP port** (UDP 161 by default). Save and enable the target. The selected server or probe must be able to reach the device on that port.
 4. Open the [target overview](target-overview.md) and choose **Discover SNMP** for a one-time check or **Test OID** for an individual numeric reading. Choose [Interfaces](target-interfaces.md) to view discovered interfaces, switch ports and link speeds.
 
 Assigning a credential or changing the address, port or source for a credentialed target requires administrator access and Monitoring Edit. Device type alone does not start polling. If you add an SNMP check to an existing profile, assign credentials to its targets. Checks without a credential show an unknown result.
@@ -62,8 +62,8 @@ HTTP requests go directly to the configured endpoint without proxy settings, cre
 
 ## Results and alerts
 
-The list refreshes every 30 seconds. A failed check can appear before its failure duration triggers an [alert](alerts.md). Use the network profile in [notification rules](notifications.md) and maintenance windows. If two profiles include the same monitor, it runs once per target.
+The list refreshes every 30 seconds. A failed check can appear before its failure duration triggers an [alert](alerts.md). Choose the profile or the direct check in [notification rules](notifications.md) and maintenance windows. If two profiles include the same check, it runs once per target.
 
 **Unknown** means there is no current result. If a probe stops responding, its dependent checks become unknown. After 90 seconds of detected probe unavailability, one critical probe alert opens. Probe recovery clears that alert. Target checks must run again to establish their own status.
 
-Enable **Record response time history** on a monitor to graph successful check times in milliseconds. Open the target and choose a range from one hour to 30 days. History is retained for 30 days and charts show samples for the current check configuration. Editing the name or description of a target preserves its charts and active alerts. Changing the address, source, profile assignments or enabled state starts a new check history.
+Enable **Record response time history** on a check to graph successful check times in milliseconds. Open the target and choose a range from one hour to 30 days. History is retained for 30 days and charts show samples for the current check configuration. Editing the name or description of a target preserves its charts and active alerts. Changing the address, source, credential binding or enabled state starts a new check history. Adding checks keeps the history of existing checks.

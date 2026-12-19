@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 
 <AppPageTitle Text="@Loc[_profiles ? "Monitoring.Profiles" : "Monitoring.Monitors"]" />
+<MonitoringTabs />
 <ActionButtons>
     <MainButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => OpenAsync(null))" StartIcon="@Icons.Material.Filled.Add">
@@ -27,6 +28,7 @@
         <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
             <CellTemplate>
                 <button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item))">@context.Item.Name</button>
+                @if (context.Item.Definition?.BuiltInKey != null) { <MudChip T="string" Size="Size.Small">@Loc["Monitoring.BuiltIn"]</MudChip> }
             </CellTemplate>
         </PropertyColumn>
         @if (_profiles)
@@ -47,7 +49,7 @@
         }
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false">
             <CellTemplate>
-                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit)" OnClick="@(() => DeleteAsync(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit || context.Item.Definition?.BuiltInKey != null)" OnClick="@(() => DeleteAsync(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" />
             </CellTemplate>
         </TemplateColumn>
     </Columns>
@@ -104,7 +106,7 @@
         var args = new DialogParameters<MonitoringDialog>
         {
             { x => x.IsProfile, _profiles }, { x => x.ProfileId, row?.Profile?.Id ?? 0 },
-            { x => x.Definition, row?.Definition }, { x => x.CanEdit, _canEdit }
+            { x => x.Definition, row?.Definition }, { x => x.CanEdit, _canEdit && row?.Definition?.BuiltInKey == null }
         };
         var dialog = await Dialog.ShowAsync<MonitoringDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is { Canceled: false }) await LoadAsync();

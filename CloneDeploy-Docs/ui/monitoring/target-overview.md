@@ -27,8 +27,8 @@ For example, select the UCD-SNMP-MIB memory branch (1.3.6.1.4.1.2021.4) and map 
 
 1. Select **Test OID** and enter a **Value OID**. Include the full instance, such as 1.3.6.1.2.1.33.1.2.4.0 for UPS charge. Use digits and dots without a leading dot.
 2. Optionally enter a **Capacity OID** for a percentage. Set a **Multiplier** and **Unit** to convert the reading.
-3. Select **Read value**. Compare the raw values with the calculated result. The calculation matches an [SNMP value monitor](monitors.md). For example, 50 out of 200 with a multiplier of 1 gives 25%.
-4. Use **Close SNMP results** to dismiss the report. A test never saves a monitor, changes a template, replaces scheduled inventory or affects alerts. To collect a reading regularly, configure the appropriate template or monitor separately.
+3. Select **Read value**. Compare the raw values with the calculated result. The calculation matches an [SNMP value check](monitors.md). For example, 50 out of 200 with a multiplier of 1 gives 25%.
+4. Use **Close SNMP results** to dismiss the report. A test never saves a check, changes a template, replaces scheduled inventory or affects alerts. To collect a reading regularly, configure the appropriate template or check separately.
 
 ## SNMP system information
 

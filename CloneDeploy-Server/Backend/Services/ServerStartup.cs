@@ -16,6 +16,7 @@ public sealed class ServerStartup(IServiceProvider services) : IHostedService
         if (appliedMigrations.Any(id => !knownMigrations.Contains(id)))
             throw new InvalidOperationException("This database uses an unsupported development schema. This release requires a fresh database; existing data will not be converted or deleted automatically.");
         await db.Database.MigrateAsync(cancellationToken);
+        await MonitoringAdministration.SeedChecksAsync(db, cancellationToken);
         await services.GetRequiredService<ProfessionalSupport>().InitializeAsync(cancellationToken);
         await services.GetRequiredService<WebCertificateRuntime>().LoadAsync(services);
         await services.GetRequiredService<AgentTrustRefresh>().RefreshAsync(cancellationToken);

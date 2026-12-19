@@ -3968,6 +3968,9 @@ namespace CloneDeploy_Server.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BuiltInKey")
+                        .HasColumnType("text");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -4005,6 +4008,9 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BuiltInKey")
+                        .IsUnique();
 
                     b.HasIndex("LinuxScriptId");
 
@@ -4340,6 +4346,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<int?>("DirectCheckId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
 
@@ -4358,6 +4367,9 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DirectCheckId")
+                        .IsUnique();
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -8615,6 +8627,14 @@ namespace CloneDeploy_Server.Migrations
                         .HasForeignKey("MonitorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MonitoringProfile", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("DirectCheckId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MulticastSession", b =>

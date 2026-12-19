@@ -19,6 +19,7 @@ public sealed class MonitorDefinition
     public MonitorReporting Reporting { get; set; }
     public int HistoryMinutes { get; set; } = 5;
 
+    public string? BuiltInKey { get; set; }
     public MonitorDefinition Copy() => (MonitorDefinition)MemberwiseClone();
     public MonitorSettings ReadSettings() => MonitorCatalog.Decode(Type, SettingsJson);
     public AgentMonitor ToAgent() => new(Id, Revision, Type, SampleSeconds,
@@ -34,6 +35,7 @@ public sealed class MonitoringProfile
     public string? Description { get; set; }
     public bool Enabled { get; set; }
     public bool Network { get; set; }
+    public int? DirectCheckId { get; set; }
     public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
     public List<MonitorDefinition> Monitors { get; set; } = [];
     public List<Device> Devices { get; set; } = [];
@@ -45,6 +47,7 @@ public sealed class MonitoringModel : IEntityTypeConfiguration<MonitorDefinition
     public void Configure(EntityTypeBuilder<MonitorDefinition> b)
     {
         b.ToTable("MonitorDefinitions");
+        b.HasIndex(m => m.BuiltInKey).IsUnique();
         b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.WindowsScriptId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.MacScriptId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.LinuxScriptId).OnDelete(DeleteBehavior.Restrict);
@@ -57,6 +60,8 @@ public sealed class MonitoringModel : IEntityTypeConfiguration<MonitorDefinition
     public void Configure(EntityTypeBuilder<MonitoringProfile> b)
     {
         b.ToTable("MonitoringProfiles");
+        b.HasIndex(p => p.DirectCheckId).IsUnique();
+        b.HasOne<MonitorDefinition>().WithMany().HasForeignKey(p => p.DirectCheckId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Name).HasColumnType("citext");
         b.HasIndex(x => x.Name).IsUnique();
         b.Property(x => x.Revision).IsConcurrencyToken();

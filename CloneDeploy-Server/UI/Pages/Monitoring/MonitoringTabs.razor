@@ -1,0 +1,15 @@
+<nav class="d-flex gap-2 flex-wrap mb-4" aria-label="@Loc[Alerts ? "Monitoring.AlertTab" : "Monitoring.Configuration"]">
+    @foreach (var (route, key) in Alerts ? AlertLinks : Settings)
+    {
+        if (route == "templates" && !_templates) continue;
+        var current = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/" + route, StringComparison.OrdinalIgnoreCase);
+        <MudButton Href="@("/monitoring/" + route)" Variant="@(current ? Variant.Filled : Variant.Text)" Color="Color.Primary" aria-current="@(current ? "page" : null)">@Loc["Monitoring." + key]</MudButton>
+    }
+</nav>
+@code {
+    [Parameter] public bool Alerts { get; set; }
+    private bool _templates;
+    private static readonly (string, string)[] Settings = [("monitors","Monitors"), ("profiles","Profiles"), ("templates","Templates"), ("notifications","Rules")];
+    private static readonly (string, string)[] AlertLinks = [("alerts","Alerts"), ("history","AlertHistory")];
+    protected override async Task OnInitializedAsync() => _templates = !Alerts && await Monitoring.CanBindSnmpAsync();
+}

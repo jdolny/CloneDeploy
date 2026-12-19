@@ -1,12 +1,12 @@
 # Notification Rules
 
-Open **Monitoring > Notification Rules**. Configure [server email](../administration/email-notifications.md) and verify it using Send Test Email before enabling monitoring notifications.
+Open **Monitoring > Configuration > Notification Rules**. Configure [server email](../administration/email-notifications.md) and verify it using Send Test Email before enabling monitoring notifications.
 
 1. Select **New Notification Rule**, enter a unique **Name** and turn on **Enabled** when ready.
 2. Select **Warning**, **Critical** or both. Under **Notify on**, select **New alert**, **Escalation** or **Recovery**. Recovery uses the severity of the alert being cleared.
 3. Set **Repeat every (minutes)** to zero to disable reminders. A positive interval repeats a notification until acknowledgment or recovery. An escalation replaces the earlier reminder schedule.
 4. Select **Recipient groups** to email direct members of application user groups with valid addresses, or enter **Email addresses** separated by commas, semicolons or new lines. You can use both. A recipient matching more than once receives one message per event. The first matching rule determines that address's reminder interval.
-5. Select one or more **Monitoring Profiles**. A rule applies when its selected profile supplies the monitor to the device.
+5. Select one or more **Profiles**. Select a named profile for its assigned checks. For direct assignments search for **Direct** and choose the entry for the check. It covers all devices or network targets assigned that check directly.
 6. Choose **Create**. Select the rule name to edit it and choose **Save**. **Cancel** discards changes. New and edited rules apply to subsequent events. Disable a rule to stop future mail.
 
 [Maintenance Windows](maintenance.md) suppress messages while monitoring continues. A persistent problem can trigger a new alert notification when maintenance ends. Acknowledging an alert stops reminders. Suppressing it also stops other email about that alert.
@@ -15,4 +15,4 @@ If the server email relay rejects a message, CloneDeploy retries after five minu
 
 ## Related maintenance settings
 
-For scheduled changes, use a maintenance window with a **Start date (UTC)**, **Start time (UTC)**, **Duration (minutes)** and **Recurrence**. Target **Devices**, **Device Groups** or **Monitoring Profiles**. Monitoring View and Monitoring Edit are required to manage both rules and windows.
+For scheduled changes, use a maintenance window with a **Start date (UTC)**, **Start time (UTC)**, **Duration (minutes)** and **Recurrence**. Target **Devices**, **Device Groups** or **Profiles**. Monitoring View and Monitoring Edit are required to manage both rules and windows.

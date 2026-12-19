@@ -1,12 +1,12 @@
-# Monitors
+# Checks
 
-Open **Monitoring > Monitors** to define reusable checks. A monitor describes what to measure and how to evaluate it. Use [Monitoring Profiles](profiles.md) to choose devices. Creating a monitor on its own does not assign it to any device.
+Open **Monitoring > Configuration > Checks** to view built-in checks or select **New Check** to define custom settings. Built-in checks are read-only. Assign checks directly from [Devices](devices.md) or [Network Targets](targets.md), or combine several checks in a [profile](profiles.md).
 
-To run network checks, create a **Network monitoring profile** and assign it to [Network Targets](targets.md).
+When creating a profile, choose **Network monitoring profile** to group network checks. For agent checks, select **Devices** or **Device Groups** when assigning the profile.
 
 ## Network checks
 
-For **SNMP system**, select a sample interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The monitor also collects [interface status and speed](target-interfaces.md) within its timeout.
+For **SNMP system**, select a sample interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The check also collects [interface status and speed](target-interfaces.md) within its timeout.
 
 Set **Timeout (seconds)** between 1 and 30 within the sample interval. Enable **Record response time history** to graph successful checks. TCP, HTTP and certificate checks use the specified **Port**.
 
@@ -14,11 +14,11 @@ For web checks, choose **HTTPS** for TLS, set **Request path** starting with a s
 
 ## SNMP values
 
-Choose **Network** and **SNMP value**. Creating or changing an OID monitor requires administrator access and Monitoring Edit. Pick a **Reading preset** or **Custom**, then add the monitor to a network profile. Assign the profile and a read-only SNMP credential to the target. Each monitor makes one GET per attempt using the target's source and port. The default interval is five minutes. SNMP system inventory is optional.
+Choose **Network** and **SNMP value**. Creating or changing an OID check requires administrator access and Monitoring Edit. Pick a **Reading preset** or **Custom**, then assign the check directly or through a network profile. Assign a read-only SNMP credential to the target. Each check makes one GET per attempt using the target's source and port. The default interval is five minutes. SNMP system inventory is optional.
 
 | Preset | Starting configuration |
 |---|---|
-| [UPS battery charge, runtime or output source](https://www.rfc-editor.org/rfc/rfc1628.html) | Alert below 30% charge, below 10 minutes of runtime, or when the output source equals 5 (battery). Select one reading per monitor. |
+| [UPS battery charge, runtime or output source](https://www.rfc-editor.org/rfc/rfc1628.html) | Alert below 30% charge, below 10 minutes of runtime, or when the output source equals 5 (battery). Select one reading per check. |
 | [Printer supply level](https://www.rfc-editor.org/rfc/rfc3805.html) | Alert below 15%. The default indexes are device 1 and supply 1. Match the last two numbers of both OIDs to the intended cartridge. A waste container reports its fill level, so choose an upper threshold for it. |
 | Printer lifetime count | Device 1, marker 1. Check the printer's counter unit before labeling this as pages or impressions. |
 | [UniFi AP connected clients](https://mibs.librenms.org/object/ubnt/UBNT-UniFi-MIB/unifiVapNumStations/) | Stations on one virtual AP. Replace the last index with the desired virtual AP index. |
@@ -30,11 +30,11 @@ An optional **Capacity OID** converts the value to a percentage of capacity. The
 
 Choose **Alert when** and set the **Threshold**, severity, duration and recovery time. **Above** and **Below** are strict comparisons. **Equal to** and **Not equal to** work well for numeric states. Choose **No threshold** for observation alone. Enable **Record value history** for a [performance chart](target-performance.md).
 
-Missing or nonnumeric readings and invalid capacity ratios interrupt the threshold timer and leave an existing alert open. Pair the monitor with a ping or SNMP system check for availability alerts.
+Missing or nonnumeric readings and invalid capacity ratios interrupt the threshold timer and leave an existing alert open. Pair the check with a ping or SNMP system check for availability alerts.
 
-## Create a monitor
+## Create a check
 
-Choose **New Monitor**. Enter a unique **Name** and an optional **Description**. Choose a **Category** and **Monitor type**. The editor shows the supported platforms and the settings for that check. Changing the type resets its specific settings. Review them before saving.
+Choose **New Check**. Enter a unique **Name** and an optional **Description**. Choose a **Category** and **Check type**. The editor shows the supported platforms and the settings for that check. Changing the type resets its specific settings. Review them before saving.
 
 | Category | Checks | Settings |
 |---|---|---|
@@ -58,7 +58,7 @@ Log patterns use literal text by default. Select **Regular expression** for a no
 
 The Windows, macOS and Linux agents collect the four performance checks below. The server evaluates Device offline.
 
-| Monitor | Measurement |
+| Check | Measurement |
 |---|---|
 | CPU utilization | Percentage of CPU time spent busy across processors between samples. Linux treats I/O wait as idle. |
 | Memory utilization | Physical memory in use. Windows uses available physical memory, Linux uses MemAvailable, and macOS estimates available memory from free and inactive pages. |
@@ -69,18 +69,18 @@ CPU and network checks need two readings to establish a rate. A disconnected int
 
 ## Log monitoring
 
-Under **Monitoring > Monitors**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the monitor through an enabled [monitoring profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
+Under **Monitoring > Configuration > Checks**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the check from [Devices](devices.md) or through an enabled [profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
 
 A count of 10 and a window of 5 minutes triggers when the agent observes at least 10 matching entries in the last five minutes. Several matches within one entry count once. Set the sample interval shorter than the window. Use an alert duration of zero for the first qualifying sample, or a longer duration to require sustained activity. Recovery starts when the count falls below the threshold. An unreadable source interrupts timing and leaves an existing alert open. Check the agent log for collection errors.
 
 ### Log file pattern
 
-Use an absolute local path to a UTF-8 or ASCII text file. Choose a profile that targets devices with that path. The agent follows new lines from the end of the file on its first successful sample. Saving a new monitor revision starts a fresh position. The agent saves its position and recent counts locally so a restart can resume the check.
+Use an absolute local path to a UTF-8 or ASCII text file. Choose a profile that targets devices with that path. The agent follows new lines from the end of the file on its first successful sample. Saving a new check revision starts a fresh position. The agent saves its position and recent counts locally so a restart can resume the check.
 
 - Use a fixed path such as `/var/log/nginx/access.log` for a file that gets renamed or truncated during rotation.
 - For daily IIS logs, use a path such as `C:\inetpub\logs\LogFiles\W3SVC1\u_ex*.log`. Wildcards apply to the file name. The agent follows the last file name in ordinal sort order. Use names whose dates sort chronologically. Only one file is followed at a time.
 - The agent counts completed lines when it reads them. It does not parse timestamps inside a file. A line split between samples counts when its newline arrives. Lines longer than 64 KiB are skipped. Each sample reads up to 16 MiB. Sustained traffic above this rate can delay detection. Files rotated away while the agent is stopped can leave gaps.
-- To alert when a log disappears, also assign a **File missing** monitor to its fixed path.
+- To alert when a log disappears, also assign a **File missing** check to its fixed path.
 
 ### Web server examples
 
@@ -104,11 +104,11 @@ On Linux the agent checks the systemd journal MESSAGE field. For example, enter 
 
 ## Security checks
 
-Select **Security** in **Monitoring > Monitors** and assign the check through an enabled [monitoring profile](profiles.md). Set a severity, sample interval, alert duration and recovery duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
+Select **Security** in **Monitoring > Configuration > Checks** and assign the check from [Devices](devices.md) or through an enabled [profile](profiles.md). Set a severity, sample interval, alert duration and recovery duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
 
 ### Local group membership changed
 
-Choose the local group name on the target system. Use separate monitors and platform filters for groups with different names. Select **Members added**, **Members removed**, or both.
+Choose the local group name on the target system. Use separate checks and platform filters for groups with different names. Select **Members added**, **Members removed**, or both.
 
 | Platform | Example | Membership checked |
 |---|---|---|
@@ -130,7 +130,7 @@ Counts depend on the messages recorded by the operating system. A single attempt
 
 ### Firewall disabled and firewall rules changed
 
-**Firewall disabled** reports when a supported firewall is inactive. **Firewall rules changed** compares snapshots of the configuration. Choose both to monitor availability and rule changes independently.
+**Firewall disabled** reports when a supported firewall is inactive. **Firewall rules changed** compares snapshots of the configuration. Choose both to check availability and rule changes independently.
 
 | Platform | Availability | Changes |
 |---|---|---|
@@ -154,14 +154,14 @@ For **Process missing**, enter the process name without a directory. The Windows
 
 Use an absolute local file path. **File missing** checks for the presence of the file. **File changed** saves a SHA-256 baseline on the device at the first successful read and compares subsequent reads with it. Changing the timing or severity preserves the baseline. A different path has its own baseline. A missing file also raises an alert. Choose a longer interval for large files because the agent reads the file at each check.
 
-Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept baseline**. The server records who approved the hash. Only that device and monitor receive the approved hash at the next check-in. The alert clears after the file matches for the recovery duration. A different hash needs separate review.
+Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept baseline**. The server records who approved the hash. Only that device and check receive the approved hash at the next check-in. The alert clears after the file matches for the recovery duration. A different hash needs separate review.
 
 ## Custom scripts
 
 1. Create a [script action](../policies-actions/script-actions-configuration.md) with **Purpose** set to **Monitoring**.
 2. Under **Custom**, choose **Script** and select an action for each applicable platform. Windows accepts Windows PowerShell, PowerShell 7 and Batch. Linux and macOS accept Bash or Zsh. The interpreter must be installed on the endpoint.
 3. Choose the sample interval, timeout, consecutive failures and consecutive successes. The default interval is 900 seconds and the minimum is 60. The timeout defaults to 60 seconds and cannot exceed 300 seconds or the sample interval.
-4. Assign the monitor through a profile. Configuring a script monitor or targeting it requires Monitoring View, Monitoring Edit and Deploy actions permissions. Platforms with no selected script skip this check.
+4. Assign the check through a profile. Configuring a script check or targeting it requires Monitoring View, Monitoring Edit and Deploy actions permissions. Platforms with no selected script skip this check.
 
 | Exit code | Result |
 |---|---|
@@ -173,7 +173,7 @@ Open the alert to review the reported SHA-256 hash. After verifying an intention
 
 Unknown results, timeouts and execution errors count as failures at the configured error severity. The default is Warning. Two consecutive failures open an alert by default. Two consecutive successes clear it. An open critical alert keeps its severity until recovery.
 
-The agent downloads its assigned script over the authenticated connection and reuses it for that monitor revision until restart. Each check finishes or times out before it runs again. Only alert transitions are reported. Script checks do not create policy history. The first 512 characters of standard output can appear in the alert timeline and email. Avoid sensitive data.
+The agent downloads its assigned script over the authenticated connection and reuses it for that check revision until restart. Each check finishes or times out before it runs again. Only alert transitions are reported. Script checks do not create policy history. The first 512 characters of standard output can appear in the alert timeline and email. Avoid sensitive data.
 
 ## Device offline
 
@@ -198,14 +198,14 @@ Performance checks use percentages. For example, a disk warning at 90% used corr
 
 For performance checks, choose recovery below warning and warning below critical. An alert can escalate from warning to critical. It retains the highest severity until the recovery condition is sustained. An unavailable sample interrupts timing without clearing an active alert. Both durations accept 0 to 86400 seconds. Zero requests immediate evaluation at the next sample.
 
-Select **Create** to save the new monitor. Open its name to make changes and select **Save**. Changes apply to every profile using the monitor. **Cancel** discards edits. Remove a monitor from all profiles before deleting it.
+Select **Create** to save the new check. Open its name to make changes and select **Save**. Changes apply to every profile using the check. **Cancel** discards edits. Remove a check from all profiles before deleting it.
 
 ## Delivery and retention
 
-At check-in, the agent receives its assigned performance, security, service, process, file, script and log monitors. The agent evaluates samples locally. **Alerts only** sends a report when a warning or critical condition starts, escalates or recovers. **Alerts and history** also sends minimum, average, maximum and sample count at the first sample on or after the reporting interval. Checks due together share readings.
+At check-in, the agent receives its assigned performance, security, service, process, file, script and log checks. The agent evaluates samples locally. **Alerts only** sends a report when a warning or critical condition starts, escalates or recovers. **Alerts and history** also sends minimum, average, maximum and sample count at the first sample on or after the reporting interval. Checks due together share readings.
 
 An agent can queue up to 512 unsent reports in memory. During an outage it retries automatically and gives alert changes priority over summaries. Restarting the agent discards unsent reports and partial summaries. The server retains readings for 30 days and keeps open alert levels separately. Alert changes are recorded on the server. This collection step does not send notification emails.
 
 ## Assignments and permissions
 
-In **Monitoring Profiles**, choose the platforms, monitors, device groups and devices. Leave **Enabled** off while preparing a profile. Monitoring View allows inspection of monitors and assignments. Monitoring Edit also allows changes when combined with View.
+In **Profiles**, choose the platforms, checks, device groups and devices. Leave **Enabled** off while preparing a profile. Monitoring View allows inspection of checks and assignments. Monitoring Edit also allows changes when combined with View.

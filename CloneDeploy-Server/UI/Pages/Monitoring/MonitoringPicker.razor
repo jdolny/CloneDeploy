@@ -14,7 +14,7 @@
         }
         else
         {
-            <MudChip T="int" Value="@option.Id" OnClose="@(() => Selected.Remove(option))">@option.Name</MudChip>
+            <MudChip T="int" Value="@option.Id" OnClose="@(() => Remove(option))">@option.Name</MudChip>
         }
     }
 </div>
@@ -37,10 +37,19 @@
         return [];
     }
 
-    private void Add(MonitoringOption? option)
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private Task Remove(MonitoringOption option)
+    {
+        Selected.Remove(option);
+        return Changed.InvokeAsync();
+    }
+
+    private async Task Add(MonitoringOption? option)
     {
         if (Disabled || option == null || Selected.Any(x => x.Id == option.Id)) return;
         Selected.Add(option);
         _version++;
+        await Changed.InvokeAsync();
     }
 }

@@ -60,8 +60,18 @@
   "href": "ui/monitoring/targets.html"
 },
 {
+  "route": "/monitoring/devices",
+  "title": "Monitored devices",
+  "href": "ui/monitoring/devices.html"
+},
+{
+  "route": "/monitoring/templates",
+  "title": "SNMP Templates",
+  "href": "ui/monitoring/templates.html"
+},
+{
   "route": "/monitoring/overview",
-  "title": "Monitoring overview",
+  "title": "Monitoring dashboard",
   "href": "ui/monitoring/overview.html"
 },
 {
@@ -86,12 +96,12 @@
 },
 {
   "route": "/monitoring/monitors",
-  "title": "Monitors",
+  "title": "Checks",
   "href": "ui/monitoring/monitors.html"
 },
 {
   "route": "/monitoring/profiles",
-  "title": "Monitoring Profiles",
+  "title": "Profiles",
   "href": "ui/monitoring/profiles.html"
 },
 {

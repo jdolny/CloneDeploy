@@ -146,8 +146,10 @@
       href: ui/devices/approvals.md
   - name: "Monitoring"
     items:
-    - name: "Overview"
+    - name: "Dashboard"
       href: ui/monitoring/overview.md
+    - name: "Devices"
+      href: ui/monitoring/devices.md
     - name: "Active Alerts"
       href: ui/monitoring/alerts.md
     - name: "Alert History"
@@ -167,9 +169,11 @@
         href: ui/monitoring/target-dependencies.md
     - name: "Network Map"
       href: ui/monitoring/network-map.md
-    - name: "Monitors"
+    - name: "Checks"
       href: ui/monitoring/monitors.md
-    - name: "Monitoring Profiles"
+    - name: "SNMP Templates"
+      href: ui/monitoring/templates.md
+    - name: "Profiles"
       href: ui/monitoring/profiles.md
     - name: "Notification Rules"
       href: ui/monitoring/notifications.md

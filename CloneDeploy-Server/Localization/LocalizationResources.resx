@@ -5955,11 +5955,11 @@ Please describe your issue:
   <data name="Policy.AllPlatforms" xml:space="preserve"><value>All platforms</value></data>
   <data name="Policy.NoPlatformWork" xml:space="preserve"><value>No applicable work on this platform.</value></data>
   <data name="Monitoring.Title" xml:space="preserve"><value>Monitoring</value></data>
-  <data name="Monitoring.Monitors" xml:space="preserve"><value>Monitors</value></data>
-  <data name="Monitoring.Profiles" xml:space="preserve"><value>Monitoring Profiles</value></data>
-  <data name="Monitoring.NewMonitor" xml:space="preserve"><value>New Monitor</value></data>
+  <data name="Monitoring.Monitors" xml:space="preserve"><value>Checks</value></data>
+  <data name="Monitoring.Profiles" xml:space="preserve"><value>Profiles</value></data>
+  <data name="Monitoring.NewMonitor" xml:space="preserve"><value>New Check</value></data>
   <data name="Monitoring.NewProfile" xml:space="preserve"><value>New Monitoring Profile</value></data>
-  <data name="Monitoring.EditMonitor" xml:space="preserve"><value>Monitor</value></data>
+  <data name="Monitoring.EditMonitor" xml:space="preserve"><value>Check</value></data>
   <data name="Monitoring.EditProfile" xml:space="preserve"><value>Monitoring Profile</value></data>
   <data name="Monitoring.Search" xml:space="preserve"><value>Search by name</value></data>
   <data name="Monitoring.Enabled" xml:space="preserve"><value>Enabled</value></data>
@@ -5968,7 +5968,7 @@ Please describe your issue:
   <data name="Monitoring.Devices" xml:space="preserve"><value>Devices</value></data>
   <data name="Monitoring.Platforms" xml:space="preserve"><value>Platforms</value></data>
   <data name="Monitoring.Category" xml:space="preserve"><value>Category</value></data>
-  <data name="Monitoring.Type" xml:space="preserve"><value>Monitor type</value></data>
+  <data name="Monitoring.Type" xml:space="preserve"><value>Check type</value></data>
   <data name="Monitoring.Performance" xml:space="preserve"><value>Performance</value></data>
   <data name="Monitoring.Availability" xml:space="preserve"><value>Availability</value></data>
   <data name="Monitoring.Security" xml:space="preserve"><value>Security</value></data>
@@ -6002,7 +6002,7 @@ Please describe your issue:
   <data name="Monitoring.Process" xml:space="preserve"><value>Process name</value></data>
   <data name="Monitoring.InvalidGroup" xml:space="preserve"><value>Enter a group name and select at least one membership change.</value></data>
   <data name="Monitoring.InvalidPattern" xml:space="preserve"><value>Enter a valid pattern of up to 512 characters. Regular expressions must support non-backtracking matching.</value></data>
-  <data name="Monitoring.PlatformMismatch" xml:space="preserve"><value>Each monitor must support at least one platform selected in its profiles.</value></data>
+  <data name="Monitoring.PlatformMismatch" xml:space="preserve"><value>Each check must support a selected platform.</value></data>
   <data name="Monitoring.Reporting" xml:space="preserve"><value>Reporting</value></data>
   <data name="Monitoring.Sample" xml:space="preserve"><value>Sample interval (seconds)</value></data>
   <data name="Monitoring.History" xml:space="preserve"><value>Reporting interval (minutes)</value></data>
@@ -6021,10 +6021,10 @@ Please describe your issue:
   <data name="Monitoring.Invalid" xml:space="preserve"><value>Enter a name and choose valid settings.</value></data>
   <data name="Monitoring.Thresholds" xml:space="preserve"><value>Recovery must be below warning, and warning must be below critical. Use percentages from 0 to 100.</value></data>
   <data name="Monitoring.Timing" xml:space="preserve"><value>Choose a reporting interval at least as long as the sample interval and check the timing values.</value></data>
-  <data name="Monitoring.MissingTargets" xml:space="preserve"><value>Select at least one monitor and a device or group before enabling the profile.</value></data>
-  <data name="Monitoring.InvalidTargets" xml:space="preserve"><value>An assignment is unavailable. Check the selected monitors, groups and devices.</value></data>
+  <data name="Monitoring.MissingTargets" xml:space="preserve"><value>Select a check or profile and at least one device or group.</value></data>
+  <data name="Monitoring.InvalidTargets" xml:space="preserve"><value>An assignment is unavailable. Check the selected checks, profiles, groups and devices.</value></data>
   <data name="Monitoring.Duplicate" xml:space="preserve"><value>This name is already in use.</value></data>
-  <data name="Monitoring.InUse" xml:space="preserve"><value>Check the assignments. Remove a monitor from its profiles before deleting it.</value></data>
+  <data name="Monitoring.InUse" xml:space="preserve"><value>Remove the check from all assignments and profiles before deleting it.</value></data>
   <data name="Monitoring.Delete" xml:space="preserve"><value>Delete {0}?</value></data>
   <data name="Monitoring.Empty" xml:space="preserve"><value>No matching items</value></data>
   <data name="Monitoring.Status" xml:space="preserve"><value>Status</value></data>
@@ -6036,7 +6036,7 @@ Please describe your issue:
   <data name="Monitoring.NewWindow" xml:space="preserve"><value>New Maintenance Window</value></data>
   <data name="Monitoring.EditRule" xml:space="preserve"><value>Notification Rule</value></data>
   <data name="Monitoring.EditWindow" xml:space="preserve"><value>Maintenance Window</value></data>
-  <data name="Monitoring.AlertSearch" xml:space="preserve"><value>Search by device or monitor</value></data>
+  <data name="Monitoring.AlertSearch" xml:space="preserve"><value>Search by device or check</value></data>
   <data name="Monitoring.Device" xml:space="preserve"><value>Device</value></data>
   <data name="Monitoring.Value" xml:space="preserve"><value>Event value</value></data>
   <data name="Monitoring.Started" xml:space="preserve"><value>Started (UTC)</value></data>
@@ -6059,7 +6059,7 @@ Please describe your issue:
   <data name="Monitoring.Unmute" xml:space="preserve"><value>Resume notifications</value></data>
   <data name="Monitoring.Note" xml:space="preserve"><value>Note</value></data>
   <data name="Monitoring.AddNote" xml:space="preserve"><value>Add note</value></data>
-  <data name="Monitoring.Maintenance" xml:space="preserve"><value>In maintenance</value></data>
+  <data name="Monitoring.Maintenance" xml:space="preserve"><value>Maintenance</value></data>
   <data name="Monitoring.MaintenanceEnded" xml:space="preserve"><value>Still active after maintenance</value></data>
   <data name="Monitoring.Sent" xml:space="preserve"><value>Email accepted</value></data>
   <data name="Monitoring.Rejected" xml:space="preserve"><value>Email rejected</value></data>
@@ -6305,9 +6305,9 @@ Please describe your issue:
   <data name="Monitoring.MapReset" xml:space="preserve"><value>Reset zoom</value></data>
   <data name="Monitoring.MapClose" xml:space="preserve"><value>Close selection</value></data>
   <data name="Monitoring.TargetProbeUnavailable" xml:space="preserve"><value>The selected monitoring probe is unavailable. Choose another monitoring source.</value></data>
-  <data name="Monitoring.TargetProfileRequired" xml:space="preserve"><value>Select at least one network monitoring profile or turn off Enabled.</value></data>
+  <data name="Monitoring.TargetProfileRequired" xml:space="preserve"><value>Select a check or profile, or turn off Enabled.</value></data>
   <data name="Monitoring.TargetProfileUnavailable" xml:space="preserve"><value>A selected network monitoring profile is unavailable. Remove it and select another profile.</value></data>
-  <data name="Monitoring.NetworkProfiles" xml:space="preserve"><value>Network monitoring profiles</value></data>
+  <data name="Monitoring.NetworkProfiles" xml:space="preserve"><value>Network profiles</value></data>
   <data name="Monitoring.CiscoDiscovery" xml:space="preserve"><value>Cisco switch discovery</value></data>
   <data name="Monitoring.StackMember" xml:space="preserve"><value>Member {0}</value></data>
   <data name="Monitoring.PortVlan" xml:space="preserve"><value>VLAN</value></data>
@@ -6351,4 +6351,20 @@ Please describe your issue:
   <data name="Monitoring.InvalidBranch" xml:space="preserve"><value>Select a MIB branch or enter a numeric column OID.</value></data>
   <data name="Monitoring.BrowserUnavailable" xml:space="preserve"><value>The selected probe did not return an SNMP browser page.</value></data>
   <data name="Monitoring.TemplateSaved" xml:space="preserve"><value>Saved template {0}.</value></data>
+  <data name="Monitoring.Configuration" xml:space="preserve"><value>Configuration</value></data>
+  <data name="Monitoring.AlertTab" xml:space="preserve"><value>Alerts</value></data>
+  <data name="Monitoring.Templates" xml:space="preserve"><value>SNMP Templates</value></data>
+  <data name="Monitoring.DirectChecks" xml:space="preserve"><value>Direct checks</value></data>
+  <data name="Monitoring.Direct" xml:space="preserve"><value>Direct</value></data>
+  <data name="Monitoring.AssignedBy" xml:space="preserve"><value>Assigned through</value></data>
+  <data name="Monitoring.BuiltIn" xml:space="preserve"><value>Built-in</value></data>
+  <data name="Monitoring.Assignments" xml:space="preserve"><value>Manage assignments</value></data>
+  <data name="Monitoring.AddDevices" xml:space="preserve"><value>Add Devices</value></data>
+  <data name="Monitoring.Assign" xml:space="preserve"><value>Assign</value></data>
+  <data name="Monitoring.Unassign" xml:space="preserve"><value>Remove</value></data>
+  <data name="Monitoring.Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Monitoring.HealthUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Monitoring.ExportTemplate" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="Monitoring.ImportTemplate" xml:space="preserve"><value>Import JSON</value></data>
+  <data name="Monitoring.TcpPortNumber" xml:space="preserve"><value>TCP port</value></data>
 </root>

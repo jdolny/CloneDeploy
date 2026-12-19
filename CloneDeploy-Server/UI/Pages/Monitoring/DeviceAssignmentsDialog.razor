@@ -1,0 +1,36 @@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">@Loc["Monitoring.Assignments"]</MudText></TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+            <MudRadioGroup T="bool" @bind-Value="_edit.Remove" Disabled="_busy">
+                <MudRadio T="bool" Value="false">@Loc["Monitoring.Assign"]</MudRadio>
+                <MudRadio T="bool" Value="true">@Loc["Monitoring.Unassign"]</MudRadio>
+            </MudRadioGroup>
+            <MonitoringPicker Label="@Loc["Monitoring.Devices"]" Target="MonitoringTarget.Device" Selected="_edit.Devices" Disabled="_busy" />
+            <MonitoringPicker Label="@Loc["Monitoring.Groups"]" Target="MonitoringTarget.Group" Selected="_edit.Groups" Disabled="_busy" />
+            <DirectChecks Selected="_edit.Checks" Disabled="_busy" />
+            <MonitoringPicker Label="@Loc["Monitoring.Profiles"]" Target="MonitoringTarget.DeviceProfile" Selected="_edit.Profiles" Disabled="_busy" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Instance.Cancel" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="Save">@Loc[_edit.Remove ? "Monitoring.Unassign" : "Monitoring.Assign"]</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter] public MonitoringOption? Device { get; set; }
+    private readonly DeviceAssignments _edit = new();
+    private bool _busy;
+    private string? _error;
+    protected override void OnInitialized() { if (Device != null) _edit.Devices.Add(Device); }
+    private async Task Save()
+    {
+        _busy = true;
+        var result = await Monitoring.AssignDevicesAsync(_edit);
+        _busy = false;
+        if (result.Success) Instance.Close(DialogResult.Ok(true));
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+}

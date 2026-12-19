@@ -4,6 +4,7 @@
 @implements IDisposable
 
 <AppPageTitle Text="@Title" />
+<MonitoringTabs Alerts="true" />
 <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
     <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" @bind-Value:after="Reset" DebounceInterval="300" Clearable="true"
         Placeholder="@Loc["Monitoring.AlertSearch"]" aria-label="@Loc["Monitoring.AlertSearch"]" Variant="Variant.Outlined" Margin="Margin.Dense"

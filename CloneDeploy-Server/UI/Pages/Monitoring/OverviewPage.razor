@@ -1,11 +1,13 @@
 @page "/monitoring/overview"
+@page "/monitoring/devices"
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 @implements IDisposable
 
-<AppPageTitle Text="@Loc["Monitoring.Overview"]" />
-<div class="d-flex align-center mb-3 gap-2">
-    <MudText Typo="Typo.h6">@Loc["Monitoring.Monitored"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
+<AppPageTitle Text="@Loc[_devices ? "Monitoring.Devices" : "Monitoring.Dashboard"]" />
+<div class="d-flex align-center flex-wrap mb-3 gap-2">
+    <MudText Typo="Typo.h6">@Loc[_devices ? "Monitoring.Monitored" : "Monitoring.Dashboard"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
     <MudSpacer />
+    @if (_devices && _canEdit) { <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => Edit(null))" StartIcon="@Icons.Material.Filled.Add">@Loc["Monitoring.AddDevices"]</MudButton> }
     @if (_data != null) { <MudText Typo="Typo.caption">@_data.AsOfUtc.ToString("T") UTC</MudText> }
     <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
 </div>
@@ -13,9 +15,9 @@
 @if (_data is { } data)
 {
     <MudGrid Spacing="3">
-        @foreach (var health in System.Enum.GetValues<MonitoringHealth>().Reverse())
+        @foreach (var health in StatusOrder.Where(h => h != MonitoringHealth.Unknown || !_devices))
         {
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="12" sm="6" md="@(_devices ? 3 : 2)" Style="flex-grow:1;max-width:none">
                 <MudButton FullWidth="true" Color="@Tint(health)" OnClick="@(() => Filter(health))"
                            Variant="@(_health == health ? Variant.Filled : Variant.Outlined)" aria-pressed="@(_health == health)">
                     <div class="py-2">
@@ -25,13 +27,30 @@
                 </MudButton>
             </MudItem>
         }
+        @if (!_devices)
+        {
         <MudItem xs="12" lg="6">
             <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="data.Active" ShowDevice="true" Changed="Load" />
         </MudItem>
         <MudItem xs="12" lg="6">
             <MonitorIncidents Title="@Loc["Monitoring.Recoveries"]" Rows="data.Recoveries" ShowDevice="true" Changed="Load" />
         </MudItem>
+        }
     </MudGrid>
+    @if (!_devices)
+    {
+        <MudDataGrid T="NetworkSummary" Items="data.Network.OrderByDescending(n => n.Alerts).ThenBy(n => n.Name)" Dense="true" Outlined="true" Elevation="0" Class="mt-4" RowsPerPage="10">
+            <ToolBarContent><MudLink Href="/monitoring/targets" Typo="Typo.h6">@Loc["Monitoring.NetworkTargets"] (@data.Network.Count)</MudLink></ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
+                    <CellTemplate><MudLink Href="@($"/monitoring/targets/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn Title="@Loc["Monitoring.Status"]"><CellTemplate><MudText Typo="Typo.body2" Color="@Tint(context.Item.Health)">@Loc["Monitoring.Health" + context.Item.Health]</MudText></CellTemplate></TemplateColumn>
+                <PropertyColumn Property="x => x.Alerts" Title="@Loc["Monitoring.Alerts"]" />
+            </Columns>
+            <PagerContent><MudDataGridPager T="NetworkSummary" /></PagerContent>
+        </MudDataGrid>
+    }
     @if (_ports.Count != 0)
     {
         <MudDataGrid T="PortView" Items="_ports" Dense="true" Outlined="true" Elevation="0" Class="mt-4" RowsPerPage="10" HorizontalScrollbar="true">
@@ -59,7 +78,10 @@
     <MudSimpleTable Dense="true" Outlined="true" Hover="true" Elevation="0">
         <thead><tr>
             <th>@Loc["Monitoring.Device"]</th><th>@Loc["Monitoring.Platforms"]</th>
-            <th>@Loc["Monitoring.Status"]</th><th>@Loc["Monitoring.Alerts"]</th>
+            <th>@Loc["Monitoring.Status"]</th>
+            @if (_devices) { @foreach (var type in Metrics) { <th>@Loc["Monitoring." + type]</th> } }
+            <th>@Loc["Monitoring.Alerts"]</th>
+            @if (_devices && _canEdit) { <th>@Loc[LocKeys.Common.Actions]</th> }
         </tr></thead>
         <tbody>
             @foreach (var row in data.Devices)
@@ -76,10 +98,21 @@
                             @if (row.Offline) { <span> (@Loc["Monitoring.DeviceOffline"])</span> }
                         </MudText>
                     </td>
+                    @if (_devices)
+                    {
+                        @foreach (var type in Metrics)
+                        {
+                            <td>@(row.Metrics.TryGetValue(type, out var value) ? $"{value:0.#}%" : "—")</td>
+                        }
+                    }
                     <td>@row.Alerts</td>
+                    @if (_devices && _canEdit)
+                    {
+                        <td><MudButton Size="Size.Small" Color="Color.Primary" OnClick="@(() => Edit(row))">@Loc["Monitoring.Assignments"]</MudButton></td>
+                    }
                 </tr>
             }
-            @if (data.Devices.Count == 0) { <tr><td colspan="4">@Loc["Monitoring.Empty"]</td></tr> }
+            @if (data.Devices.Count == 0) { <tr><td colspan="@(_devices ? (_canEdit ? 8 : 7) : 4)">@Loc["Monitoring.Empty"]</td></tr> }
         </tbody>
     </MudSimpleTable>
     @if (data.Matching > SizePerPage)
@@ -107,7 +140,27 @@ else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
         MonitoringHealth.NoAlerts => Color.Success, _ => Color.Default
     };
 
-    protected override Task OnInitializedAsync() => Load();
+    private static readonly MonitoringHealth[] StatusOrder = [MonitoringHealth.NoAlerts, MonitoringHealth.Warning,
+        MonitoringHealth.Critical, MonitoringHealth.Unknown, MonitoringHealth.Unreachable];
+    private static readonly MonitorType[] Metrics = [MonitorType.CpuUsage, MonitorType.MemoryUsage, MonitorType.DiskUsage];
+    private bool _devices, _canEdit;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _devices = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/devices", StringComparison.OrdinalIgnoreCase);
+        _canEdit = _devices && await Monitoring.CanEditAsync();
+        _health = null;
+        _search = null;
+        await Search();
+    }
+
+    private async Task Edit(MonitoredDevice? row)
+    {
+        var args = new DialogParameters<DeviceAssignmentsDialog>();
+        if (row != null) args.Add(x => x.Device, new MonitoringOption(row.Id, row.Name));
+        var dialog = await Dialog.ShowAsync<DeviceAssignmentsDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await Load();
+    }
     protected override void OnAfterRender(bool firstRender)
     {
         if (firstRender) _ = Refresh();
@@ -137,11 +190,11 @@ else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
         if (_disposed) return;
         _request?.Cancel();
         using var request = _request = new();
-        var result = await Monitoring.OverviewAsync(_search, _health, _page - 1, SizePerPage, request.Token);
+        var result = await Monitoring.OverviewAsync(_search, _health, _page - 1, SizePerPage, request.Token, !_devices);
         if (request.IsCancellationRequested) return;
-        var ports = await Monitoring.PortsAsync();
+        var ports = _devices ? null : await Monitoring.PortsAsync();
         if (request.IsCancellationRequested) return;
-        _ports = ports.Data ?? [];
+        _ports = ports?.Data ?? [];
         _request = null;
         _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
         if (!result.HasData) return;

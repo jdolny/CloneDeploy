@@ -1,0 +1,132 @@
+@page "/monitoring/templates"
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+
+<AppPageTitle Text="@Loc["Monitoring.Templates"]" />
+<MonitoringTabs />
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_plan != null)
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudForm @ref="_form" Disabled="_busy">
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.h6">@Loc["Monitoring.NewTemplate"]</MudText>
+                <MudTextField @bind-Value="_name" Required="true" MaxLength="200" Variant="Variant.Outlined" Label="@Loc["Monitoring.TemplateName"]" />
+                <SnmpTemplateFields Plan="_plan" />
+                <div class="d-flex justify-end gap-2">
+                    <MudButton Disabled="_busy" OnClick="@(() => { _plan = null; _error = null; })">@Loc[LocKeys.Common.Cancel]</MudButton>
+                    <MudButton Disabled="_busy" OnClick="Save" Color="Color.Primary" Variant="Variant.Filled">@Loc["Monitoring.SaveTemplate"]</MudButton>
+                </div>
+            </MudStack>
+        </MudForm>
+    </MudPaper>
+}
+else if (_items != null)
+{
+    <MudDataGrid T="SnmpTemplate" Items="_items" Dense="true" Outlined="true" Elevation="0" Loading="_busy" HorizontalScrollbar="true">
+        <ToolBarContent>
+            <MudText Typo="Typo.h6">@Loc["Monitoring.Templates"]</MudText>
+            <MudSpacer />
+            <MudButton HtmlTag="label" for="template-import" Color="Color.Primary" Disabled="_busy">@Loc["Monitoring.ImportTemplate"]</MudButton>
+            <InputFile @key="_upload" id="template-import" hidden accept=".json,application/json" OnChange="Import" disabled="@_busy" />
+            <MudButton OnClick="@(() => Start(null))" Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy">@Loc["Monitoring.NewTemplate"]</MudButton>
+        </ToolBarContent>
+        <Columns>
+            <PropertyColumn Property="t => t.Name" Title="@Loc[LocKeys.Common.Name]" />
+            <TemplateColumn Title="@Loc[LocKeys.Common.Actions]">
+                <CellTemplate>
+                    <MudButton Color="Color.Primary" Disabled="_busy" OnClick="@(() => Start(context.Item))">@Loc["Monitoring.CopyTemplate"]</MudButton>
+                    <MudButton Color="Color.Primary" Href="@Download(context.Item)" download="@($"snmp-template-{context.Item.Id}.json")">@Loc["Monitoring.ExportTemplate"]</MudButton>
+                    <MudIconButton Disabled="@(_busy || context.Item.Id <= 0)" Icon="@Icons.Material.Outlined.Delete" OnClick="@(() => Delete(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" />
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <PagerContent><MudDataGridPager T="SnmpTemplate" /></PagerContent>
+    </MudDataGrid>
+}
+@code {
+    internal sealed record FileModel(int Version, string Name, SnmpHardwarePlan Plan);
+    private static readonly JsonSerializerOptions Format = new()
+    {
+        WriteIndented = true, MaxDepth = 8, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+    };
+    private List<SnmpTemplate>? _items;
+    private SnmpHardwarePlan? _plan;
+    private string? _error;
+    private string _name = "";
+    private MudForm _form = null!;
+    private bool _busy;
+    private int _upload;
+
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        var result = await Monitoring.TemplatesAsync();
+        if (result.HasData) _items = result.Data;
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+    private void Start(SnmpTemplate? source)
+    {
+        _error = null;
+        _name = "";
+        _plan = source == null ? new() : JsonSerializer.Deserialize<SnmpHardwarePlan>(source.PlanJson);
+    }
+    internal static string Download(SnmpTemplate item)
+    {
+        var file = new FileModel(1, item.Name, JsonSerializer.Deserialize<SnmpHardwarePlan>(item.PlanJson)!);
+        return "data:application/json;base64," + Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(file, Format));
+    }
+    internal static async Task<FileModel> Parse(Stream stream)
+    {
+        var file = await JsonSerializer.DeserializeAsync<FileModel>(stream, Format);
+        if (file is not { Version: 1, Name.Length: > 0 and <= 200, Plan: not null } || !file.Plan.Valid())
+            throw new JsonException();
+        return file;
+    }
+    private async Task Import(InputFileChangeEventArgs args)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await using var stream = args.File.OpenReadStream(32768);
+            var file = await Parse(stream);
+            _name = file.Name;
+            _plan = file.Plan;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException)
+        {
+            _error = Loc["Monitoring.InvalidTemplate"];
+        }
+        finally { _busy = false; _upload++; }
+    }
+    private async Task Save()
+    {
+        if (_busy || _plan == null) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _busy = true;
+        var result = await Monitoring.CreateTemplateAsync(_name, _plan);
+        if (result.Success) { _plan = null; _error = null; await Load(); }
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+        _busy = false;
+    }
+    private async Task Delete(SnmpTemplate item)
+    {
+        var args = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["Monitoring.Delete", item.Name] },
+            { x => x.ButtonText, Loc[LocKeys.Common.Delete] }, { x => x.Color, Color.Error }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false }) return;
+        _busy = true;
+        _error = null;
+        var result = await Monitoring.DeleteTemplateAsync(item.Id);
+        if (result.Success) await Load();
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+        _busy = false;
+    }
+}

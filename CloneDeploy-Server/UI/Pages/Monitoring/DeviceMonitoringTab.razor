@@ -45,7 +45,21 @@ else if (_data is { } data)
             @if (data.Definitions.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
             @foreach (var m in data.Definitions)
             {
-                <MudChip T="string">@m.Name · @Loc["Monitoring." + m.Type]</MudChip>
+                <div class="d-flex gap-2 align-center flex-wrap py-1">
+                    <MudText Typo="Typo.body2">@m.Name · @(m.SampleSeconds)s</MudText>
+                    @foreach (var source in data.Sources.GetValueOrDefault(m.Id) ?? [])
+                    {
+                        <MudChip T="string" Size="Size.Small">@(source ?? Loc["Monitoring.Direct"].Value)</MudChip>
+                    }
+                    @foreach (var group in data.Inherited?[m.Id] ?? [])
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Loc["Monitoring.Groups"] · @group</MudChip>
+                    }
+                    @foreach (var alert in data.Active.Where(a => a.MonitorId == m.Id))
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@(alert.Severity == MonitorSeverity.Critical ? Color.Error : Color.Warning)">@Loc["Monitoring.Health" + alert.Severity]</MudChip>
+                    }
+                </div>
             }
         </MudItem>
     </MudGrid>

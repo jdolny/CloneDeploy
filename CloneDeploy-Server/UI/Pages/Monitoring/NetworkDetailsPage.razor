@@ -71,14 +71,14 @@
             }
             <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
                 <thead><tr>
-                    <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.Status"]</th>
+                    <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.AssignedBy"]</th><th>@Loc["Monitoring.Sample"]</th><th>@Loc["Monitoring.Status"]</th>
                     <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.When"] UTC</th>
                 </tr></thead>
                 <tbody>
                     @foreach (var check in Row.Checks)
                     {
                         <tr>
-                            <td>@check.Name</td>
+                            <td>@check.Name</td><td>@string.Join(", ", check.Sources.Select(s => s ?? Loc["Monitoring.Direct"].Value))</td><td>@check.Interval</td>
                             <td>@Status(check.Detail)</td>
                             <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
                             <td>@check.CheckedUtc?.ToString("g")</td>

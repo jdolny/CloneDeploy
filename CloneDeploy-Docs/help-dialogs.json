@@ -1,5 +1,12 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceAssignmentsDialog.razor",
+    "href": "ui/monitoring/devices.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Assign", "Remove", "Cancel", "Devices", "Device Groups", "Checks", "Profiles"]
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkTargetDialog.razor",
     "href": "ui/monitoring/targets.html",
     "kind": "configuration",
@@ -39,7 +46,7 @@
     "Cancel",
     "Save",
     "Recipient groups",
-    "Monitoring Profiles",
+    "Profiles",
     "Recurrence"
   ]
 },
@@ -48,7 +55,7 @@
   "href": "ui/monitoring/monitors.html",
   "kind": "configuration",
   "dialogs": 1,
-  "requiredText": ["Cancel", "Create", "Save", "Sample interval", "Reporting", "Device Groups", "Enabled", "Category", "Monitor type", "Severity", "Occurrence count"]
+  "requiredText": ["Cancel", "Create", "Save", "Sample interval", "Reporting", "Device Groups", "Enabled", "Category", "Check type", "Severity", "Occurrence count"]
 },
 {
   "source": "CloneDeploy-Server/UI/Pages/SharedResources/RebootCoordination/RebootCoordinationDialog.razor",
