@@ -1,0 +1,92 @@
+@foreach (var check in Row.Checks.Where(c => c.Settings?.Dns != null || c.DnsAnswers != null))
+{
+    var dns = check.Settings?.Dns;
+    var changed = check.DnsAnswers != null && check.DnsBaseline != null && !check.DnsAnswers.SequenceEqual(check.DnsBaseline);
+    <MudText Typo="Typo.subtitle2" Class="mt-4">@(Row.Target.IsService ? "DNS" : check.Name) · @(dns?.RecordType.ToString() ?? "A / AAAA")</MudText>
+    <MudText Typo="Typo.body2">@Loc["Monitoring.DnsServer"] · @(string.IsNullOrWhiteSpace(dns?.Server) ? Loc["Monitoring.DefaultResolver"].Value : dns.Server)</MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="@(changed ? 6 : 12)">
+            <MudText Typo="Typo.caption" Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring.DnsAnswers"]</MudText>
+            @foreach (var answer in check.DnsAnswers ?? ["—"])
+            {
+                <MudText Style="overflow-wrap:anywhere;white-space:pre-wrap">@answer</MudText>
+            }
+        </MudItem>
+        @if (changed)
+        {
+            <MudItem xs="12" md="6">
+                <MudText Typo="Typo.caption" Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring.DnsBaseline"]</MudText>
+                @foreach (var answer in check.DnsBaseline!)
+                {
+                    <MudText Style="overflow-wrap:anywhere;white-space:pre-wrap">@answer</MudText>
+                }
+                @if (CanEdit && check.Detail == "DnsChanged")
+                {
+                    <MudButton Color="Color.Primary" OnClick="@(() => AcceptDns.InvokeAsync(check))">@Loc["Monitoring.AcceptBaseline"]</MudButton>
+                }
+            </MudItem>
+        }
+    </MudGrid>
+}
+@foreach (var check in Row.Checks.Where(c => c.Info?.Fingerprint != null))
+{
+    <MudText Typo="Typo.subtitle2">@if (!Row.Target.IsService) { <span>@check.Name · </span> }SHA-256</MudText>
+    <MudText Style="overflow-wrap:anywhere">@check.Info!.Fingerprint</MudText>
+    @if (check.Info!.Issuer != null)
+    {
+        <MudText>@Loc["Monitoring.Issuer"] · @check.Info.Issuer</MudText>
+        <MudText>@Loc[check.Info.HostnameMatches == true ? "Monitoring.HostMatches" : "Monitoring.HostMismatch"] · @Row.Target.Address</MudText>
+    }
+    @if (check.FingerprintBaseline != null && check.Info.Fingerprint != check.FingerprintBaseline)
+    {
+        <MudText Style="overflow-wrap:anywhere">@Loc["Monitoring.PreviousFingerprint"] · @check.FingerprintBaseline</MudText>
+        @if (CanEdit && check.Detail == "IdentityChanged")
+        {
+            <MudButton Color="Color.Primary" OnClick="@(() => AcceptFingerprint.InvokeAsync(check))">@Loc["Monitoring.AcceptFingerprint"]</MudButton>
+        }
+    }
+}
+@foreach (var check in Row.Checks.Where(c => c.CertificateExpiresUtc != null || !string.IsNullOrWhiteSpace(c.CertificateSubject)))
+{
+    <MudText Typo="Typo.subtitle2" Class="mt-4">@(Row.Target.IsService ? Loc["Monitoring.CertificateExpiry"].Value : check.Name)</MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="8">
+            <MudText Typo="Typo.caption" Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring.CertificateSubject"]</MudText>
+            <MudText Style="overflow-wrap:anywhere">@(string.IsNullOrWhiteSpace(check.CertificateSubject) ? "—" : check.CertificateSubject)</MudText>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudText Typo="Typo.caption" Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring.CertificateExpires"]</MudText>
+            <MudText>@(check.CertificateExpiresUtc?.ToLocalTime().ToString("g") ?? "—")</MudText>
+        </MudItem>
+    </MudGrid>
+}
+@foreach (var check in Row.Checks.Where(c => c.Destinations != null))
+{
+    <MudText Typo="Typo.subtitle1" Class="mb-2 mt-4">
+        @if (!Row.Target.IsService) { <span>@check.Name · </span> }@Loc["Monitoring.Destinations"]
+    </MudText>
+    <MudSimpleTable Dense="true" Elevation="0" Class="destination-results device-list-grid" Outlined="true">
+        <thead><tr>
+            <th>@Loc["Monitoring.Address"]</th><th>@Loc["Monitoring.Status"]</th>
+            <th>@Loc["Monitoring.Replies"]</th><th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.PacketLoss"]</th>
+        </tr></thead>
+        <tbody>
+            @foreach (var result in check.Destinations!)
+            {
+                <tr>
+                    <td>@result.Host</td><td><span class="destination-status" data-outcome="@result.Outcome">@Loc["Monitoring." + (result.Outcome == NetworkOutcome.Unavailable ? "CheckUnavailable" : result.Outcome.ToString())]</span></td>
+                    <td>@result.Received / @result.Sent</td>
+                    <td>@(result.Latency is double latency ? $"{latency:0.#} ms" : "—")</td>
+                    <td>@(result.Loss is double loss ? $"{loss:0.#}%" : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    [Parameter, EditorRequired] public NetworkRow Row { get; set; } = null!;
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback<NetworkStatus> AcceptDns { get; set; }
+    [Parameter] public EventCallback<NetworkStatus> AcceptFingerprint { get; set; }
+}

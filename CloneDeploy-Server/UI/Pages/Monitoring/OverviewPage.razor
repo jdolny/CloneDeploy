@@ -8,7 +8,7 @@
     <MudText Typo="Typo.h6">@Loc[_devices ? "Monitoring.Monitored" : "Monitoring.Dashboard"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
     <MudSpacer />
     @if (_devices && _canEdit) { <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => Edit(null))" StartIcon="@Icons.Material.Filled.Add">@Loc["Monitoring.AddDevices"]</MudButton> }
-    @if (_data != null) { <MudText Typo="Typo.caption">@_data.AsOfUtc.ToString("T") UTC</MudText> }
+    @if (_data != null) { <MudText Typo="Typo.caption">@_data.AsOfUtc.ToLocalTime().ToString("T")</MudText> }
     <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
 </div>
 @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
@@ -48,7 +48,7 @@
             <ToolBarContent><MudLink Href="@(services ? "/monitoring/services" : "/monitoring/targets")" Typo="Typo.h6">@Loc[services ? "Monitoring.Services" : "Monitoring.NetworkTargets"] (@rows.Count)</MudLink></ToolBarContent>
             <Columns>
                 <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
-                    <CellTemplate><MudLink Href="@($"/monitoring/targets/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
+                    <CellTemplate><MudLink Href="@($"/monitoring/{(context.Item.IsService ? "services" : "targets")}/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
                 </PropertyColumn>
                 @if (!services)
                 {

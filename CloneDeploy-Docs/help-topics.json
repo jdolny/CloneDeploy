@@ -50,6 +50,11 @@
   "href": "ui/monitoring/target-overview.html"
 },
 {
+  "route": "/monitoring/services/{Id:int}",
+  "title": "Service details",
+  "href": "ui/monitoring/services.html"
+},
+{
   "route": "/monitoring/services",
   "title": "Services",
   "href": "ui/monitoring/services.html"

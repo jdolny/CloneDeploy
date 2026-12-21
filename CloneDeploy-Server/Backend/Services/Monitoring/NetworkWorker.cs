@@ -525,9 +525,20 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                     _ => $"{violation} · SHA256 {reply!.Info!.Fingerprint}"
                 };
             }
-            if (settings!.TrackLatency && (internet != null ? internet.Loss != null : numeric ? reading != null : success == true || violation != null || reply?.Outcome == NetworkOutcome.ClockSkew))
-                db.Add(new NetworkSample { TargetId = target.Id, MonitorId = monitor.Id, TargetRevision = target.CheckRevision,
-                    MonitorRevision = monitor.Revision, AtUtc = now, Milliseconds = reply!.Milliseconds, PacketLoss = internet?.Loss, Reading = reading });
+            if (settings!.TrackLatency && (!target.IsService || NetworkEdit.SupportsServiceHistory(monitor.Type)))
+            {
+                var loss = internet?.Loss;
+                // A single ping contributes one observation. Do not count probe or DNS errors as lost packets.
+                if (target.IsService && monitor.Type == MonitorType.Ping && internet == null)
+                    loss = reply?.Outcome switch { NetworkOutcome.Available => 0, NetworkOutcome.NoResponse => 100, _ => null };
+                var sampleReading = monitor.Type == MonitorType.Ntp ? reply?.Info?.OffsetMilliseconds : reading;
+                var record = monitor.Type == MonitorType.Ntp
+                    ? sampleReading != null && reply?.Outcome is NetworkOutcome.Available or NetworkOutcome.ClockSkew
+                    : numeric ? reading != null : internet != null ? loss != null : success == true || violation != null || loss != null;
+                if (record)
+                    db.Add(new NetworkSample { TargetId = target.Id, MonitorId = monitor.Id, TargetRevision = target.CheckRevision,
+                        MonitorRevision = monitor.Revision, AtUtc = now, Milliseconds = reply!.Milliseconds, PacketLoss = loss, Reading = sampleReading });
+            }
             if (success != null && state.SinceUtc <= now.AddSeconds(-(success.Value ? settings!.RecoverySeconds : settings!.DurationSeconds)))
             {
                 // If a sibling fails between availability polls, verify the device before alerting.

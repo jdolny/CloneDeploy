@@ -4,7 +4,7 @@
     "href": "ui/monitoring/monitors.html",
     "kind": "configuration",
     "dialogs": 1,
-    "requiredText": ["Alert after failing for (seconds)", "Resolve after healthy for (seconds)", "Maximum packet loss (%)", "Maximum response time (ms)", "Maximum clock offset (ms)", "TCP banner contains", "Share name", "Managed credential", "JSON field path", "Expected JSON value", "Follow same-origin redirects", "Public request headers", "HTTPS authentication", "Alert on host key changes", "Alert on certificate replacement", "DNS server", "Record type", "Expected value", "Alert on record changes", "Test destinations", "Minimum successful destinations", "Record latency and packet loss history", "Cancel", "Create", "Save", "Host or URL", "Monitoring source", "Check type"]
+    "requiredText": ["Record clock offset history", "Record response time history", "Alert after failing for (seconds)", "Resolve after healthy for (seconds)", "Maximum packet loss (%)", "Maximum response time (ms)", "Maximum clock offset (ms)", "TCP banner contains", "Share name", "Managed credential", "JSON field path", "Expected JSON value", "Follow same-origin redirects", "Public request headers", "HTTPS authentication", "Alert on host key changes", "Alert on certificate replacement", "DNS server", "Record type", "Expected value", "Alert on record changes", "Test destinations", "Minimum successful destinations", "Record latency and packet loss history", "Cancel", "Create", "Save", "Host or URL", "Monitoring source", "Check type"]
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceAssignmentsDialog.razor",
@@ -12,6 +12,13 @@
     "kind": "configuration",
     "dialogs": 1,
     "requiredText": ["Add check", "Save", "Cancel", "Devices", "Device Groups", "Checks", "Profiles"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/PortSettings.razor",
+    "href": "ui/monitoring/target-interfaces.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Port monitoring", "Save", "Cancel", "Apply to selected ports"]
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkTargetDialog.razor",

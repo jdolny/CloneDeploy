@@ -2,12 +2,16 @@
 
 Open **Monitoring > Network Devices** to monitor switches, printers, routers and other infrastructure. For a standalone ping or website check, use [Services](services.md).
 
+Select a device name to open its **Overview**. Use the tabs on the left to review **Interfaces** for SNMP devices, **Performance**, **Alerts** and **Dependencies**. The back arrow returns to the list. Select **Refresh** from the upper-right menu or use the **Refresh** button with view-only access.
+
+To reuse settings, choose **Duplicate Network Device** in the list or the menu beside **Edit**. Enter a new name and address. The draft retains profiles, probe and SNMP settings. Direct checks are independent copies. Configure dependencies and port watches separately. Duplicating a device with SNMP credentials requires administrator access.
+
 ## Set up a device
 
 1. Select **New Network Device**. Enter a **Name**, optional **Description** and one **IP address or hostname** without a scheme, port or path.
 2. Choose the **Monitoring source**. The server is the default. To use a remote probe, first enable **Allow this device to act as a monitoring probe** on its [Monitoring tab](../devices/device-details-monitoring.md).
 3. Optionally select a **Network device profile** in the profile picker. Review its checks and choose **Exclude** for checks to omit on this device. Under **Use profile defaults**, clear a setting before entering a local value. Later changes to the profile update inherited values. Devices that previously had multiple profiles retain them until reassigned.
-4. Choose **Device type**. Switches have a port layout and can use the Generic Switch template. Choose **Add check** for each check, including **TCP port** or **SNMP system**. To change an inherited threshold locally, select **Exclude** on the profile check and add your own. Select **Restore** to resume the inherited check.
+4. Choose **Device type**. Devices with identifiable physical ports show a port diagram under **Interfaces**. Choose **Add check** for each check, including **TCP port** or **SNMP system**. To change an inherited threshold locally, select **Exclude** on the profile check and add your own. Select **Restore** to resume the inherited check.
 5. Select **Enabled** and **Create**. Open the device and choose **Edit** to change it, **Save** to apply changes or **Cancel** to discard them. Turn off **Enabled** to keep a draft without checks.
 
 ## Availability check
@@ -24,23 +28,24 @@ On **Network Devices**, open **Columns** to show **Parents** or **Direct depende
 1. Create a read-only SNMP v2c or v3 entry in [Managed Credentials](../shared-resources/credentials.md).
 2. Select **SNMP system** directly or include it in an enabled network profile.
 3. On each target choose the **SNMP credential**, source and **SNMP port** (UDP 161 by default). Save and enable the target. The selected server or probe must be able to reach the device on that port.
-4. Open the [target overview](target-overview.md) and choose **Discover SNMP** for a one-time check or **Test OID** for an individual numeric reading. Choose [Interfaces](target-interfaces.md) to view discovered interfaces, switch ports and link speeds.
+4. Open the [target overview](target-overview.md) and choose **Discover SNMP** for a one-time check or **Test OID** for an individual numeric reading. Choose [Interfaces](target-interfaces.md) to view discovered interfaces, physical ports and link speeds.
 
 Assigning a credential or changing the address, port or source for a credentialed target requires administrator access and Monitoring Edit. Device type alone does not start polling. If you add an SNMP check to an existing profile, assign credentials to its targets. Checks without a credential show an unknown result.
 
 ## SNMP templates
 
-After selecting a credential, choose an optional **SNMP template**. Leave it unset to collect system and interface information alone. Templates run during the SNMP system check and share its timeout. They do not start separate background polls. Assigning and managing templates requires administrator access and Monitoring Edit.
+When you first assign an SNMP credential to a device or profile with no template, the editor selects **Generic Switch** for switches and **Generic SNMP** for other device types. You can change the template or clear it to collect only system and interface information. Existing assignments stay in place. Templates run during the SNMP system check and share its timeout. They do not start separate background polls. Assigning and managing templates requires administrator access and Monitoring Edit.
 
 | Template | Readings |
 |---|---|
+| Generic SNMP | CPU and memory from host resources or Net-SNMP, plus temperature sensors where supported. Scheduled polls skip VLAN and PoE queries. |
 | Generic Switch | [Host resources](https://www.rfc-editor.org/rfc/rfc2790.html), [temperature sensors](https://www.rfc-editor.org/rfc/rfc3433.html), port VLANs and PoE totals where supported. |
 | Cisco IOS (index 1) | [Five-minute CPU](https://oidref.com/1.3.6.1.4.1.9.9.109.1.1.1.1.8) and [memory pool](https://oidref.com/1.3.6.1.4.1.9.9.48.1.1.1.6) at index 1, plus Cisco temperature sensors, StackWise member MACs, access and native VLANs, and standard PoE totals. Check the indexes on your model. |
 | FortiGate | CPU and memory percentages from the [FortiGate system MIB](https://docs.fortinet.com/document/fortigate/latest/fortigate-mib-information-overview/293724/fortigate-system-mibs). |
 
 Choose **New template** with no template selected, or **Copy template** to adapt the selected settings. Enter a unique **Template name**. Enable **Cisco switch discovery** for StackWise member identification and Cisco support in the temperature and VLAN checks. Enable **Host resources**, **Temperature sensors**, **Port VLANs** or **PoE totals** as needed. Leave unsupported options off to reduce polling.
 
-With **Host resources** enabled, scheduled polls try [Net-SNMP](https://www.net-snmp.org/docs/mibs/ucdavis.html) for each missing standard CPU or memory reading without an explicit OID. For example, **Generic Switch** can use the standard processor load and calculate memory from free and total RAM. This measure includes cached RAM.
+With **Host resources** enabled, scheduled polls try [Net-SNMP](https://www.net-snmp.org/docs/mibs/ucdavis.html) for each missing standard CPU or memory reading without an explicit OID. For example, **Generic SNMP** and **Generic Switch** can use the standard processor load and calculate memory from free and total RAM. This measure includes cached RAM.
 
 Use the [SNMP browser](target-overview.md) to map readings from a saved device. For vendor readings, enter complete numeric OIDs under 1.3.6.1.2.1 or 1.3.6.1.4.1 without a leading dot. Include the instance, such as .0 for a scalar. Explicit values override the corresponding standard table.
 
@@ -61,7 +66,7 @@ Use the [SNMP browser](target-overview.md) to map readings from a saved device. 
 | Ping | The host replies to an ICMP echo request. The source needs permission to send ping requests. |
 | TCP port | A connection opens on the configured port. |
 | HTTP / HTTPS | A GET to the configured port and path returns the expected status. Optional expected text must match exactly, including case, within the first 64 KiB of UTF-8 content. |
-| TLS certificate expiry | Certificate validation succeeds and the remaining lifetime exceeds the configured threshold in days. The overview shows whole days remaining, the subject of the certificate presented by the endpoint and its expiration time in UTC when available. |
+| TLS certificate expiry | Certificate validation succeeds and the remaining lifetime exceeds the configured threshold in days. The overview shows whole days remaining, the subject of the certificate presented by the endpoint and its expiration time in the server’s local time zone when available. |
 | DNS resolution | The source queries the selected DNS server for the configured [record type](services.md#dns-resolution). At least one answer must match any configured expected value. Optionally monitor changes to the answer set. |
 | Internet connectivity | The selected source pings two to four [test destinations](services.md#internet-connectivity). The check passes when the configured minimum number of destinations reply. |
 

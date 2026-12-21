@@ -1,8 +1,8 @@
-# Network target overview
+# Network device overview
 
-The checks table shows the assignment source, check interval, current result and alert settings. A hardware threshold uses the most recent successful SNMP system reading.
+The header shows the most recent check and the earliest scheduled check across the device. The checks table shows each check’s own times, assignment source, interval, current result and alert settings. A dash means no time is available. A hardware threshold uses the most recent successful SNMP system reading.
 
-Open **Monitoring > Network Devices** and select a target name. The overview shows its device type, address, source, assigned profiles and individual check results. Check times use UTC. Select **Refresh** to request current data or **Edit** to change the target.
+Open **Monitoring > Network Devices** and select a target name. The overview shows its device type, address, source, assigned profiles and individual check results. Check times use the server’s local time zone. Select **Refresh** to request current data or **Edit** to change the target.
 
 ## Discover SNMP
 
@@ -50,7 +50,7 @@ The standard host readings average processor loads and calculate the used percen
 
 ## TLS certificate expiry
 
-**Days remaining** is measured at the last check. A value of zero means fewer than 24 hours remain. Negative values indicate an expired certificate. **Certificate subject** identifies the presented leaf certificate and **Expires (UTC)** shows its expiration date and time. The subject can include a wildcard or several distinguished name fields. An empty subject falls back to the certificate’s DNS name when available.
+**Days remaining** is measured at the last check. A value of zero means fewer than 24 hours remain. Negative values indicate an expired certificate. **Certificate subject** identifies the presented leaf certificate and **Expires** shows its expiration date and time. The subject can include a wildcard or several distinguished name fields. An empty subject falls back to the certificate’s DNS name when available.
 
 Review the check status alongside the dates. An invalid certificate can still have time remaining. A validation failure remains a failed check even when the certificate details are available.
 

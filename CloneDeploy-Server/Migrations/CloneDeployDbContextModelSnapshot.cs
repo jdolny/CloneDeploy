@@ -6116,6 +6116,12 @@ namespace CloneDeploy_Server.Migrations
                         },
                         new
                         {
+                            Id = -4,
+                            Name = "Generic SNMP",
+                            PlanJson = "{\"HostResources\":true,\"Sensors\":true}"
+                        },
+                        new
+                        {
                             Id = -3,
                             Name = "FortiGate",
                             PlanJson = "{\"CpuOid\":\"1.3.6.1.4.1.12356.101.4.1.3.0\",\"MemoryOid\":\"1.3.6.1.4.1.12356.101.4.1.4.0\"}"

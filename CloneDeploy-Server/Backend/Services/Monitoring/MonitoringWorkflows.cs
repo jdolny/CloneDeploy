@@ -68,6 +68,11 @@ public sealed partial class MonitoringAdministration
             input.SnmpTemplateId != null || input.DeviceType != NetworkDeviceType.Generic)
             return ServiceResult.Fail("Monitoring.InvalidNetwork");
 
+        if (!NetworkEdit.SupportsServiceHistory(check.Type) && check.ReadSettings() is NetworkSettings { TrackLatency: true } settings)
+        {
+            settings.TrackLatency = false;
+            check.SettingsJson = MonitorCatalog.Encode(settings);
+        }
         var prior = target.Profiles.SelectMany(p => p.Monitors).SingleOrDefault();
         if (prior != null && (prior.Id != check.Id || prior.Revision != check.Revision)) return ServiceResult.Fail(Conflict);
         // Keep a migrated shared definition until this service actually diverges.

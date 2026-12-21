@@ -1,6 +1,6 @@
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">@Loc[Row == null ? "Monitoring.NewTarget" : "Monitoring.NetworkTarget"]</MudText>
+        <MudText Typo="Typo.h6">@Loc[Duplicate ? "Monitoring.DuplicateTarget" : Row == null ? "Monitoring.NewTarget" : "Monitoring.NetworkTarget"]</MudText>
     </TitleContent>
     <DialogContent>
         @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
@@ -52,7 +52,7 @@
                     }
                     @if (!Inherited(NetworkInheritance.DeviceType))
                     {
-                        <MudSelect T="NetworkDeviceType" @bind-Value="_edit.DeviceType" Disabled="Inherited(NetworkInheritance.DeviceType)" Label="@Loc["Monitoring.DeviceType"]" Variant="Variant.Outlined">
+                        <MudSelect T="NetworkDeviceType" @bind-Value="_edit.DeviceType" @bind-Value:after="DeviceTypeChanged" Disabled="Inherited(NetworkInheritance.DeviceType)" Label="@Loc["Monitoring.DeviceType"]" Variant="Variant.Outlined">
                             @foreach (var type in System.Enum.GetValues<NetworkDeviceType>())
                             {
                                 <MudSelectItem Value="@type">@Loc["Monitoring.Kind" + type]</MudSelectItem>
@@ -125,7 +125,7 @@
             <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
             @if (CanEdit)
             {
-                <MudButton OnClick="Save" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc[Row == null ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
+                <MudButton OnClick="Save" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc[Row == null || Duplicate ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
             }
         }
     </DialogActions>
@@ -133,6 +133,7 @@
 
 @code {
     [CascadingParameter] private IMudDialogInstance DialogInstance { get; set; } = null!;
+    [Parameter] public bool Duplicate { get; set; }
     [Parameter] public NetworkRow? Row { get; set; }
     [Parameter] public bool CanEdit { get; set; }
     private NetworkEdit _edit = new() { Enabled = true };
@@ -146,7 +147,22 @@
     private SnmpHardwarePlan? _plan;
     private string _templateName = "";
     private MudForm _templateForm = null!;
-    private int Template { get => _edit.SnmpTemplateId ?? 0; set => _edit.SnmpTemplateId = value == 0 ? null : value; }
+    private bool _automaticTemplate;
+    private int Template
+    {
+        get => _edit.SnmpTemplateId ?? 0;
+        set
+        {
+            _automaticTemplate = false;
+            _edit.SnmpTemplateId = value == 0 ? null : value;
+        }
+    }
+
+    private void DeviceTypeChanged()
+    {
+        if (_automaticTemplate && !Inherited(NetworkInheritance.Template))
+            _edit.SnmpTemplateId = SnmpTemplate.DefaultFor(_edit.DeviceType);
+    }
 
     private async Task<bool> LoadTemplates()
     {
@@ -196,14 +212,55 @@
         else { Template = 0; _templates.Remove(item); _error = null; }
         _busy = false;
     }
-    private int Credential { get => _edit.SnmpCredentialId ?? 0; set { _edit.SnmpCredentialId = value == 0 ? null : value; if (value == 0 && !Inherited(NetworkInheritance.Template)) Template = 0; else if (value != 0 && _edit.DeviceType == NetworkDeviceType.Switch && Template == 0 && _templates.Any(t => t.Id == -1)) Template = -1; } }
+    private int Credential
+    {
+        get => _edit.SnmpCredentialId ?? 0;
+        set
+        {
+            var firstAssignment = _edit.SnmpCredentialId == null && value != 0;
+            _edit.SnmpCredentialId = value == 0 ? null : value;
+            if (Inherited(NetworkInheritance.Template)) return;
+            if (value == 0) Template = 0;
+            else if (firstAssignment && Template == 0)
+            {
+                _automaticTemplate = true;
+                DeviceTypeChanged();
+            }
+        }
+    }
     private string? _error;
     private int Probe { get => _edit.ProbeId ?? 0; set => _edit.ProbeId = value == 0 ? null : value; }
+    internal static NetworkEdit CreateDraft(NetworkEdit source, bool duplicate)
+    {
+        var edit = new NetworkEdit
+        {
+            Id = duplicate ? 0 : source.Id, Revision = duplicate ? default : source.Revision,
+            Name = duplicate ? "" : source.Name, Address = duplicate ? "" : source.Address,
+            DeviceType = source.DeviceType, Description = source.Description, Enabled = source.Enabled,
+            ProbeId = source.ProbeId, SnmpTemplateId = source.SnmpTemplateId,
+            SnmpCredentialId = source.SnmpCredentialId, SnmpPort = source.SnmpPort,
+            Inherit = source.Inherit, ExcludedChecks = [.. source.ExcludedChecks],
+            AvailabilityCheckId = source.AvailabilityCheckId, Profiles = [.. source.Profiles], Checks = [.. source.Checks]
+        };
+        if (!duplicate) return edit;
+
+        // Direct checks belong to the new device. Profile checks keep their shared IDs.
+        for (var i = 0; i < edit.Checks.Count; i++)
+        {
+            var option = edit.Checks[i];
+            var draft = option.Definition!.Copy();
+            draft.Id = 0;
+            draft.Revision = default;
+            var temporaryId = -i - 1;
+            if (edit.AvailabilityCheckId == option.Id) edit.AvailabilityCheckId = temporaryId;
+            edit.Checks[i] = option with { Id = temporaryId, Definition = null, Draft = draft };
+        }
+        return edit;
+    }
+
     protected override async Task OnInitializedAsync()
     {
-        if (Row?.Target is { } t)
-            _edit = new NetworkEdit { AvailabilityCheckId = t.AvailabilityCheckId, Name = t.Name, Inherit = t.Inherit, ExcludedChecks = [.. t.ExcludedChecks], DeviceType = t.DeviceType, Address = t.Address, Enabled = t.Enabled, Revision = t.Revision,
-                SnmpTemplateId = t.SnmpTemplateId, SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort, Description = t.Description, Id = t.Id, Checks = [.. t.Checks], Profiles = [.. t.Profiles], ProbeId = t.ProbeId };
+        if (Row != null) _edit = CreateDraft(Row.Target, Duplicate);
         if (CanEdit)
         {
             _bindSnmp = await Monitoring.CanBindSnmpAsync();
@@ -253,9 +310,9 @@
         _edit.Inherit |= field;
         switch (field)
         {
-            case NetworkInheritance.DeviceType: _edit.DeviceType = _profile!.DefaultDeviceType!.Value; break;
-            case NetworkInheritance.Template: _edit.SnmpTemplateId = _profile!.DefaultTemplateId; break;
-            case NetworkInheritance.Credential: _edit.SnmpCredentialId = _profile!.DefaultCredentialId; break;
+            case NetworkInheritance.DeviceType: _edit.DeviceType = _profile!.DefaultDeviceType!.Value; DeviceTypeChanged(); break;
+            case NetworkInheritance.Template: Template = _profile!.DefaultTemplateId!.Value; break;
+            case NetworkInheritance.Credential: Credential = _profile!.DefaultCredentialId!.Value; break;
             case NetworkInheritance.Port: _edit.SnmpPort = _profile!.DefaultPort!.Value; break;
         }
     }
@@ -280,10 +337,11 @@
         if (reset)
         {
             if (Inherited(NetworkInheritance.Credential)) _edit.SnmpCredentialId = null;
-            if (Inherited(NetworkInheritance.Template)) _edit.SnmpTemplateId = null;
+            if (Inherited(NetworkInheritance.Template) || _automaticTemplate && Inherited(NetworkInheritance.Credential)) Template = 0;
             if (Inherited(NetworkInheritance.Port)) _edit.SnmpPort = 161;
             if (Inherited(NetworkInheritance.DeviceType)) _edit.DeviceType = NetworkDeviceType.Generic;
             _edit.Inherit = NetworkInheritance.None;
+            DeviceTypeChanged();
             _edit.ExcludedChecks = [];
         }
         if (_edit.Profiles.Count != 1) return;

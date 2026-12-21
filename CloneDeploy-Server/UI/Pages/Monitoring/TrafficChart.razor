@@ -15,12 +15,12 @@
         <MudText Color="Color.Success">● @Loc["Monitoring.Outbound"] · @Rate(Watch.OutBps)</MudText>
         @if (Watch.ObservedUtc.HasValue)
         {
-            <MudText Typo="Typo.caption">@Watch.ObservedUtc?.ToString("g") UTC</MudText>
+            <MudText Typo="Typo.caption">@Watch.ObservedUtc?.ToLocalTime().ToString("g")</MudText>
         }
     </div>
     @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
     else if (_history == null) { <MudProgressLinear Indeterminate="true" /> }
-    else if (_history.Points.Count == 0) { <MudText Color="Color.Secondary">@Loc["Monitoring.NoSamples"]</MudText> }
+    else if (_history.Points.Count == 0) { <MudText Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring.NoSamples"]</MudText> }
     else
     {
         <div class="d-flex gap-3">
@@ -38,9 +38,9 @@
             </svg>
         </div>
         <div class="d-flex justify-space-between mt-1" style="font-size:.78rem">
-            <span>@_history.Start.ToString("g")</span>
+            <span>@_history.Start.ToLocalTime().ToString("g")</span>
             <span>@Loc["Monitoring.Peak"] · @Rate(_history.Points.Max(p => p.PeakIn)) / @Rate(_history.Points.Max(p => p.PeakOut))</span>
-            <span>@_history.End.ToString("g") UTC</span>
+            <span>@_history.End.ToLocalTime().ToString("g")</span>
         </div>
     }
 </MudPaper>
@@ -86,7 +86,7 @@
             string Segment(double rate) => $"{(move ? "M" : "L")}{N(x)} {N(158 - rate / _max * 156)}{(move ? "h0.1" : "")}";
             inbound.Append(Segment(p.InBps));
             outbound.Append(Segment(p.OutBps));
-            _hits.Add((N(x - width / 2), N(width), $"{p.AtUtc:g} UTC · {Loc["Monitoring.Inbound"]} {Rate(p.InBps)} · {Loc["Monitoring.Outbound"]} {Rate(p.OutBps)}"));
+            _hits.Add((N(x - width / 2), N(width), $"{p.AtUtc.ToLocalTime():g} · {Loc["Monitoring.Inbound"]} {Rate(p.InBps)} · {Loc["Monitoring.Outbound"]} {Rate(p.OutBps)}"));
             last = p.AtUtc;
         }
         _in = inbound.ToString();

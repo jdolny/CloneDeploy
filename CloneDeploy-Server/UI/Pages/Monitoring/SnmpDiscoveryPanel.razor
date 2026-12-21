@@ -45,7 +45,7 @@
             <MudText Typo="Typo.subtitle1">@Loc[_test ? "Monitoring.TestOid" : "Monitoring.DiscoveryResults"]</MudText>
             @if (report.Truncated) { <MudChip T="string" Color="Color.Warning" Size="Size.Small">@Loc["Monitoring.PartialSnapshot"]</MudChip> }
             <MudSpacer />
-            <MudText Typo="Typo.caption">@report.AtUtc.ToString("G") UTC</MudText>
+            <MudText Typo="Typo.caption">@report.AtUtc.ToLocalTime().ToString("G")</MudText>
         </div>
         <MudSimpleTable Dense="true" Elevation="0" Class="mt-2">
             <thead><tr>

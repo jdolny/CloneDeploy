@@ -156,6 +156,11 @@
       href: ui/monitoring/history.md
     - name: "Services"
       href: ui/monitoring/services.md
+      items:
+      - name: "Active alerts"
+        href: ui/monitoring/service-active.md
+      - name: "Alert History"
+        href: ui/monitoring/service-history.md
     - name: "Network Devices"
       href: ui/monitoring/targets.md
       items:

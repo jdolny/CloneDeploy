@@ -1,258 +1,138 @@
+@page "/monitoring/services/{Id:int}"
 @page "/monitoring/targets/{Id:int}"
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 
-<AppPageTitle Text="@(_row?.Target.Name ?? Loc["Monitoring.NetworkTarget"].Value)" />
 @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
 @if (_row is { } Row)
 {
-    <div class="d-flex align-center flex-wrap gap-2 mb-3">
-        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Href="@(Row.Target.IsService ? "/monitoring/services" : "/monitoring/targets")" aria-label="@Loc[Row.Target.IsService ? "Monitoring.Services" : "Monitoring.NetworkTargets"]" />
-        <MudIcon Icon="@Icons.Material.Filled.Router" Color="Color.Primary" />
-        <MudText Typo="Typo.h6">@Row.Target.Name</MudText>
-        <MudChip T="string" Size="Size.Small" Color="@(Row.Status == "Failed" ? Color.Error : Row.Status == "Healthy" ? Color.Success : Color.Default)">@Loc["Monitoring." + Row.Status]</MudChip>
+    <NetworkHeader Row="Row" CanBindSnmp="_canDiscover" CanEdit="_canEdit" Refresh="Load" Edit="Edit" Duplicate="@(() => Edit(true))" />
+    <NetworkDetailTabs @key="(Id, Row.Target.ShowPerformance, Row.Target.SnmpCredentialId != null)" @bind-ActivePanelIndex="_tab">
+        <MudTabPanel Text="@Loc["Monitoring.Overview"]" Icon="@Icons.Material.Outlined.Dashboard">
+            <TabHelp Href="ui/monitoring/target-overview.html" Title="@Loc["Monitoring.Overview"]" />
+            <NetworkOverviewPanel Row="Row" Status="@Status(Row.Checks.FirstOrDefault()?.Detail)">
                 @if (!Row.Target.IsService)
                 {
-                    <MudChip T="string" Size="Size.Small">@Loc["Monitoring." + Row.Availability]</MudChip>
+                    <MudSimpleTable Dense="true" Elevation="0" Outlined="true" Class="mt-4 device-checks">
+                        <thead><tr>
+                            <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.AssignedBy"]</th><th>@Loc["Monitoring.CheckInterval"]</th><th>@Loc["Monitoring.Status"]</th>
+                            <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.LastChecked"]</th><th>@Loc["Monitoring.NextCheck"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach (var check in Row.Checks)
+                            {
+                                <tr>
+                                    <td>
+                                        @check.Name
+                                        @if (check.Settings is { } settings)
+                                        {
+                                            <MudText Typo="Typo.caption">
+                                                @if (settings.Metric is { } metric)
+                                                {
+                                                    @Loc["Monitoring.Metric" + metric.Comparison]
+                                                    @if (metric.Comparison != SnmpComparison.Observe) { <span>@metric.Threshold @metric.Unit</span> }
+                                                }
+                                                @if (settings.Metric?.Comparison != SnmpComparison.Observe)
+                                                {
+                                                    <span>@Loc["Monitoring.Severity" + settings.Severity] · @(settings.DurationSeconds == 0 ? Loc["Monitoring.Immediate"].Value : $"{settings.DurationSeconds} s")</span>
+                                                }
+                                            </MudText>
+                                        }
+                                    </td>
+                                    <td>@string.Join(", ", check.Sources.Select(s => s ?? Loc["Monitoring.Direct"].Value))</td><td>@(check.Interval) s</td>
+                                    <td>
+                                        <span class="destination-status" data-outcome="@(check.Healthy switch { true => "Available", false => "NoResponse", _ => "" })">@Status(check.Detail)</span>
+                                        @if (check.PacketLoss is double loss)
+                                        {
+                                            <MudText Typo="Typo.body2">@Loc["Monitoring.PacketLoss"] · @loss.ToString("0.#")%</MudText>
+                                        }
+                                        @if (check.Info?.OffsetMilliseconds is double offset)
+                                        {
+                                            <MudText Typo="Typo.body2">@Loc["Monitoring.Offset"] · @offset.ToString("0.##") ms · @Loc["Monitoring.Stratum"] @check.Info.Stratum</MudText>
+                                        }
+                                        @if (check.CertificateDaysRemaining is int days)
+                                        {
+                                            <MudText Typo="Typo.body2">@Loc["Monitoring.DaysRemaining", days]</MudText>
+                                        }
+                                    </td>
+                                    <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
+                                    <td>@(check.CheckedUtc?.ToLocalTime().ToString("G") ?? "—")</td>
+                                    <td>@(check.NextCheckUtc?.ToLocalTime().ToString("G") ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
                 }
-        <MudSpacer />
-        <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
-        @if (_canEdit)
-        {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="Edit">@Loc["Common.Edit"]</MudButton>
-        }
-    </div>
-    <MudTabs @key="Id" @bind-ActivePanelIndex="_tab" TabPanelsClass="pa-4" KeepPanelsAlive="false" Elevation="0" Rounded="true">
-        <MudTabPanel Text="@Loc["Monitoring.Overview"]">
-            <TabHelp Href="ui/monitoring/target-overview.html" Title="@Loc["Monitoring.Overview"]" />
-            <MudGrid Spacing="3">
-                @foreach (var pair in new[] { Row.Target.IsService ? ("Type", Loc["Monitoring." + Row.Target.ServiceCheck!.Type].Value) : ("DeviceType", Loc["Monitoring.Kind" + Row.Target.DeviceType].Value),
-                    (Row.Target.ServiceCheck?.Type == MonitorType.Internet ? ("Destinations", Row.Target.DisplayAddress) : ("Address", Row.Target.Address)), ("Source", Row.Probe ?? Loc["Monitoring.Server"].Value),
-                    ("Profiles", string.Join(", ", Row.Target.Profiles.Select(p => p.Name))) })
-                {
-                    if (pair.Item1 == "Profiles" && Row.Target.IsService) continue;
-                    <MudItem xs="12" sm="6" lg="3">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring." + pair.Item1]</MudText>
-                        <MudText>@pair.Item2</MudText>
-                    </MudItem>
-                }
-            </MudGrid>
-            <MudText Class="mt-3">@Row.Target.Description</MudText>
-            @if (_canDiscover && Row.Target.SnmpCredentialId != null)
+                <NetworkReadings Row="Row" CanEdit="_canEdit" AcceptDns="AcceptDns" AcceptFingerprint="AcceptFingerprint" />
+            </NetworkOverviewPanel>
+            @if (!Row.Target.IsService && _canDiscover && Row.Target.SnmpCredentialId != null)
             {
                 <SnmpDiscoveryPanel @key="Row.Target.Revision" Target="Row.Target" />
-            }
-            @if (Row.Checks.Where(c => c.SystemInfo != null).MaxBy(c => c.SnmpCollectedUtc) is { SystemInfo: { } system } latest)
-            {
-                <MudDivider Class="my-4" />
-                <div class="d-flex align-center flex-wrap gap-2">
-                    <MudText Typo="Typo.h6">@Loc["Monitoring.SnmpSystem"]</MudText>
-                    <MudSpacer />
-                    <MudText Typo="Typo.caption">@Loc["Monitoring.SnmpCollected"] @latest.SnmpCollectedUtc?.ToString("g") UTC</MudText>
-                </div>
-                <MudGrid Spacing="3" Class="mt-1">
-                    @if (Row.Target.SnmpTemplateId != null)
-                    {
-                        var h = latest.Hardware;
-                        @foreach (var metric in new[] { ("HwCpu", h?.Cpu, "%"), ("HwMemory", h?.Memory, "%"),
-                            ("HwTemperature", h?.Celsius, " °C"), ("HwPower", h?.Watts, " W"), ("HwBudget", h?.Budget, " W") })
-                        {
-                            <MudItem xs="6" md="2">
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring." + metric.Item1]</MudText>
-                                <MudText Typo="Typo.h6">@(metric.Item2 is double n ? $"{n:0.##}{metric.Item3}" : "—")</MudText>
-                            </MudItem>
-                        }
-                        <MudItem xs="12"><MudDivider /></MudItem>
-                    }
-                    @foreach (var pair in new[] { ("SnmpName", system.Name), ("SnmpLocation", system.Location),
-                        ("SnmpContact", system.Contact), ("SnmpUptime", Uptime(system.UptimeTicks)),
-                        ("SnmpObjectId", system.ObjectId), ("SnmpDescription", system.Description) })
-                    {
-                        <MudItem xs="12" md="6">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring." + pair.Item1]</MudText>
-                            <MudText Style="overflow-wrap:anywhere">@(pair.Item2 ?? "—")</MudText>
-                        </MudItem>
-                    }
-                </MudGrid>
-            }
-            <MudSimpleTable Dense="true" Elevation="0" Class="mt-3">
-                <thead><tr>
-                    <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.AssignedBy"]</th><th>@Loc["Monitoring.Sample"]</th><th>@Loc["Monitoring.Status"]</th>
-                    <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.When"] UTC</th>
-                </tr></thead>
-                <tbody>
-                    @foreach (var check in Row.Checks)
-                    {
-                        <tr>
-                            <td>
-                                @check.Name
-                                @if (check.Settings is { } settings)
-                                {
-                                    <MudText Typo="Typo.caption">
-                                        @if (settings.Metric is { } metric)
-                                        {
-                                            @Loc["Monitoring.Metric" + metric.Comparison]
-                                            @if (metric.Comparison != SnmpComparison.Observe) { <span>@metric.Threshold @metric.Unit</span> }
-                                        }
-                                        @if (settings.Metric?.Comparison != SnmpComparison.Observe)
-                                        {
-                                            <span>@Loc["Monitoring.Severity" + settings.Severity] · @(settings.DurationSeconds)s</span>
-                                        }
-                                    </MudText>
-                                }
-                            </td>
-                            <td>@string.Join(", ", check.Sources.Select(s => s ?? Loc["Monitoring.Direct"].Value))</td><td>@check.Interval</td>
-                            <td>
-                                @Status(check.Detail)
-                                @if (check.PacketLoss is double loss)
-                                {
-                                    <MudText Typo="Typo.body2">@Loc["Monitoring.PacketLoss"] · @loss.ToString("0.#")%</MudText>
-                                }
-                                @if (check.Info?.OffsetMilliseconds is double offset)
-                                {
-                                    <MudText Typo="Typo.body2">@Loc["Monitoring.Offset"] · @offset.ToString("0.##") ms · @Loc["Monitoring.Stratum"] @check.Info.Stratum</MudText>
-                                }
-                                @if (check.CertificateDaysRemaining is int days)
-                                {
-                                    <MudText Typo="Typo.body2">@Loc["Monitoring.DaysRemaining", days]</MudText>
-                                }
-                            </td>
-                            <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
-                            <td>@check.CheckedUtc?.ToString("g")</td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
-            @foreach (var check in Row.Checks.Where(c => c.Settings?.Dns != null || c.DnsAnswers != null))
-            {
-                var dns = check.Settings?.Dns;
-                var changed = check.DnsAnswers != null && check.DnsBaseline != null && !check.DnsAnswers.SequenceEqual(check.DnsBaseline);
-                <MudText Typo="Typo.subtitle2" Class="mt-4">@check.Name · @(dns?.RecordType.ToString() ?? "A / AAAA")</MudText>
-                <MudText Typo="Typo.body2">@Loc["Monitoring.DnsServer"] · @(string.IsNullOrWhiteSpace(dns?.Server) ? Loc["Monitoring.DefaultResolver"].Value : dns.Server)</MudText>
-                <MudGrid Spacing="2">
-                    <MudItem xs="12" md="@(changed ? 6 : 12)">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring.DnsAnswers"]</MudText>
-                        @foreach (var answer in check.DnsAnswers ?? ["—"])
-                        {
-                            <MudText Style="overflow-wrap:anywhere;white-space:pre-wrap">@answer</MudText>
-                        }
-                    </MudItem>
-                    @if (changed)
-                    {
-                        <MudItem xs="12" md="6">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring.DnsBaseline"]</MudText>
-                            @foreach (var answer in check.DnsBaseline!)
-                            {
-                                <MudText Style="overflow-wrap:anywhere;white-space:pre-wrap">@answer</MudText>
-                            }
-                            @if (_canEdit && check.Detail == "DnsChanged")
-                            {
-                                <MudButton Color="Color.Primary" OnClick="@(() => AcceptDns(check))">@Loc["Monitoring.AcceptBaseline"]</MudButton>
-                            }
-                        </MudItem>
-                    }
-                </MudGrid>
-            }
-            @foreach (var check in Row.Checks.Where(c => c.Info?.Fingerprint != null))
-            {
-                <MudText Typo="Typo.subtitle2">@check.Name · SHA-256</MudText>
-                <MudText Style="overflow-wrap:anywhere">@check.Info!.Fingerprint</MudText>
-                @if (check.Info!.Issuer != null)
-                {
-                    <MudText>@Loc["Monitoring.Issuer"] · @check.Info.Issuer</MudText>
-                    <MudText>@Loc[check.Info.HostnameMatches == true ? "Monitoring.HostMatches" : "Monitoring.HostMismatch"] · @Row.Target.Address</MudText>
-                }
-                @if (check.FingerprintBaseline != null && check.Info.Fingerprint != check.FingerprintBaseline)
-                {
-                    <MudText Style="overflow-wrap:anywhere">@Loc["Monitoring.PreviousFingerprint"] · @check.FingerprintBaseline</MudText>
-                    @if (_canEdit && check.Detail == "IdentityChanged")
-                    {
-                        <MudButton Color="Color.Primary" OnClick="@(() => AcceptFingerprint(check))">@Loc["Monitoring.AcceptFingerprint"]</MudButton>
-                    }
-                }
-            }
-            @foreach (var check in Row.Checks.Where(c => c.CertificateExpiresUtc != null || !string.IsNullOrWhiteSpace(c.CertificateSubject)))
-            {
-                <MudText Typo="Typo.subtitle2" Class="mt-4">@check.Name</MudText>
-                <MudGrid Spacing="2">
-                    <MudItem xs="12" md="8">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring.CertificateSubject"]</MudText>
-                        <MudText Style="overflow-wrap:anywhere">@(string.IsNullOrWhiteSpace(check.CertificateSubject) ? "—" : check.CertificateSubject)</MudText>
-                    </MudItem>
-                    <MudItem xs="12" md="4">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring.CertificateExpiresUtc"]</MudText>
-                        <MudText>@(check.CertificateExpiresUtc?.ToString("g") ?? "—")</MudText>
-                    </MudItem>
-                </MudGrid>
-            }
-            @foreach (var check in Row.Checks.Where(c => c.Destinations != null))
-            {
-                <MudText Typo="Typo.subtitle2" Class="mt-4">@check.Name · @Loc["Monitoring.Destinations"]</MudText>
-                <MudSimpleTable Dense="true" Elevation="0">
-                    <thead><tr>
-                        <th>@Loc["Monitoring.Address"]</th><th>@Loc["Monitoring.Status"]</th>
-                        <th>@Loc["Monitoring.Replies"]</th><th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.PacketLoss"]</th>
-                    </tr></thead>
-                    <tbody>
-                        @foreach (var result in check.Destinations!)
-                        {
-                            <tr>
-                                <td>@result.Host</td><td>@Status(result.Outcome.ToString())</td>
-                                <td>@result.Received / @result.Sent</td>
-                                <td>@(result.Latency is double latency ? $"{latency:0.#} ms" : "—")</td>
-                                <td>@(result.Loss is double loss ? $"{loss:0.#}%" : "—")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
             }
         </MudTabPanel>
         @if (Row.Target.SnmpCredentialId != null)
         {
-            <MudTabPanel Text="@Loc["Monitoring.Interfaces"]">
+            <MudTabPanel Text="@Loc["Monitoring.Interfaces"]" Icon="@Icons.Material.Outlined.SettingsEthernet">
                 <TabHelp Href="ui/monitoring/target-interfaces.html" Title="@Loc["Monitoring.Interfaces"]" />
-                <NetworkInterfaces Target="Row" InitialPort="Port" />
+                <NetworkInterfaces Target="Row" InitialPort="_initialPort" PortOpened="@(() => _initialPort = null)" />
             </MudTabPanel>
         }
-        <MudTabPanel Text="@Loc["Monitoring.Performance"]">
-            <TabHelp Href="ui/monitoring/target-performance.html" Title="@Loc["Monitoring.Performance"]" />
-            <div class="d-flex align-center flex-wrap mt-4 mb-2 gap-2">
-                <MudText Typo="Typo.h6">@Loc["Monitoring.Performance"]</MudText>
-                <MudSpacer />
-                <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-                    @foreach (var h in new[] { 1, 6, 24, 168, 720 })
-                    {
-                        <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => History(h))">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
-                    }
-                </MudButtonGroup>
-            </div>
-            @if (_history is { } history)
-            {
-                @if (history.Charts.Count == 0) { <MudText>@Loc["Monitoring.NoSamples"]</MudText> }
-                @foreach (var chart in history.Charts)
+        @if (Row.Target.ShowPerformance)
+        {
+            <MudTabPanel Text="@Loc["Monitoring.Performance"]" Icon="@Icons.Material.Outlined.ShowChart">
+                <TabHelp Href="ui/monitoring/target-performance.html" Title="@Loc["Monitoring.Performance"]" />
+                <div class="d-flex align-center flex-wrap mt-4 mb-2 gap-2">
+                    <MudText Typo="Typo.h6">@Loc["Monitoring.Performance"]</MudText>
+                    <MudSpacer />
+                    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+                        @foreach (var h in new[] { 1, 6, 24, 168, 720 })
+                        {
+                            <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => History(h))">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
+                        }
+                    </MudButtonGroup>
+                </div>
+                @if (_history is { } history)
                 {
-                    var internet = chart.Type is MonitorType.Internet or MonitorType.Ping;
-                    var loss = internet && chart.Unit == "%";
-                    var series = internet ? chart with { Name = $"{chart.Name} · {Loc[loss ? "Monitoring.PacketLoss" : "Monitoring.Latency"]}" } : chart;
-                    <PerformanceChart Series="series" Start="history.Start" End="history.End" Latency="@(!loss)" />
+                    @if (history.Charts.Count == 0) { <MudText>@Loc["Monitoring.NoSamples"]</MudText> }
+                    @foreach (var chart in history.Charts)
+                    {
+                        var internet = chart.Type is MonitorType.Internet or MonitorType.Ping;
+                        var loss = internet && chart.Unit == "%";
+                        var series = chart.Type == MonitorType.Ntp ? chart with { Name = $"{chart.Name} · {Loc["Monitoring.Offset"]}" } :
+                            internet ? chart with { Name = $"{chart.Name} · {Loc[loss ? "Monitoring.PacketLoss" : "Monitoring.Latency"]}" } : chart;
+                        <PerformanceChart Series="series" Start="history.Start" End="history.End" Latency="@(!loss)" />
+                    }
                 }
-            }
-        </MudTabPanel>
-        <MudTabPanel Text="@Loc["Monitoring.Alerts"]">
+            </MudTabPanel>
+        }
+        <MudTabPanel Text="@Loc["Monitoring.Alerts"]" Icon="@Icons.Material.Outlined.Notifications">
             <TabHelp Href="ui/monitoring/target-alerts.html" Title="@Loc["Monitoring.Alerts"]" />
-            <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="_active" Changed="Load" />
-            <MonitorIncidents Title="@Loc["Monitoring.AlertHistory"]" Rows="_recent" Changed="Load" />
+            <MudTabs Class="device-subtabs device-overview-tabs" TabPanelsClass="pt-4 detail-tab-content">
+                <MudTabPanel Text="@Loc["Monitoring.Active"]">
+                    <TabHelp Href="ui/monitoring/service-active.html" Title="@Loc["Monitoring.Active"]" />
+                    <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="_active" Changed="Load" Embedded="true" />
+                </MudTabPanel>
+                <MudTabPanel Text="@Loc["Monitoring.AlertHistory"]">
+                    <TabHelp Href="ui/monitoring/service-history.html" Title="@Loc["Monitoring.AlertHistory"]" />
+                    <MonitorIncidents Title="@Loc["Monitoring.AlertHistory"]" Rows="_recent" Changed="Load" Embedded="true" />
+                </MudTabPanel>
+            </MudTabs>
         </MudTabPanel>
-        <MudTabPanel Text="@Loc["Monitoring.Dependencies"]">
+        <MudTabPanel Text="@Loc["Monitoring.Dependencies"]" Icon="@Icons.Material.Outlined.AccountTree">
             <TabHelp Href="ui/monitoring/target-dependencies.html" Title="@Loc["Monitoring.Dependencies"]" />
             <DependencyEditor Subject="@(-Id)" CanEdit="_canEdit" Changed="Load" />
         </MudTabPanel>
-    </MudTabs>
+    </NetworkDetailTabs>
+}
+else if (_error == null)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
 }
 
 @code {
     [Parameter] public int Id { get; set; }
     [SupplyParameterFromQuery(Name = "port")] public int? Port { get; set; }
     [SupplyParameterFromQuery(Name = "dependencies")] public bool Dependencies { get; set; }
+    private int? _initialPort;
     private int _tab;
     private bool _openDependencies;
     private NetworkRow? _row;
@@ -266,6 +146,7 @@
     {
         _row = null;
         _openDependencies = Dependencies;
+        _initialPort = Port;
         _tab = Port is > 0 ? 1 : 0;
         _canEdit = await Monitoring.CanEditAsync();
         _canDiscover = _canEdit && await Monitoring.CanBindSnmpAsync();
@@ -279,15 +160,36 @@
         var result = await Monitoring.NetworkAsync(id);
         if (id != Id) return;
         if (!result.Success) { _error = Loc[result.Error.Code, result.Error.Args]; return; }
+        var previous = _row?.Target;
         _row = result.Data?.SingleOrDefault();
         if (_row == null) { _error = Loc["Common.NotFound", id]; return; }
-        if (Dependencies && _openDependencies) _tab = _row.Target.SnmpCredentialId == null ? 3 : 4;
+        var uri = new Uri(Navigation.Uri);
+        var serviceRoute = Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("monitoring/services/", StringComparison.OrdinalIgnoreCase);
+        if (serviceRoute != _row.Target.IsService)
+        {
+            var section = _row.Target.IsService ? "services" : "targets";
+            Navigation.NavigateTo($"/monitoring/{section}/{id}{uri.Query}{uri.Fragment}", replace: true);
+            return;
+        }
+        var performance = _row.Target.ShowPerformance;
+        if (Dependencies && _openDependencies)
+            _tab = 2 + (performance ? 1 : 0) + (_row.Target.SnmpCredentialId != null ? 1 : 0);
+        else if (previous != null && _tab > 0)
+        {
+            var hadInterfaces = previous.SnmpCredentialId != null;
+            var interfaces = _row.Target.SnmpCredentialId != null;
+            if (hadInterfaces != interfaces)
+                _tab += interfaces ? 1 : -1;
+            if (performance != previous.ShowPerformance)
+                _tab += performance ? 1 : -1;
+        }
         _openDependencies = false;
         var alerts = await Monitoring.TargetAlertsAsync(id);
         if (id != Id) return;
         if (alerts.HasData) (_active, _recent) = alerts.Data;
         else _error = Loc[alerts.Error!.Code, alerts.Error.Args];
-        await History(_hours);
+        if (performance) await History(_hours);
+        else _history = null;
     }
 
     private async Task AcceptFingerprint(NetworkStatus check)
@@ -306,25 +208,23 @@
         await Load();
     }
 
-    private async Task Edit()
+    private async Task ShowService(bool duplicate)
     {
-        if (_row?.Target.IsService == true)
-        {
-            var service = await Dialog.ShowAsync<ServiceDialog>(new DialogParameters<ServiceDialog> { { x => x.Row, _row } },
-                new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
-            if (await service.Result is { Canceled: false }) await Load();
-            return;
-        }
-        var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, _row }, { x => x.CanEdit, _canEdit } };
-        var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (!_canEdit || _row?.Target.IsService != true) return;
+        var args = new DialogParameters<ServiceDialog> { { x => x.Row, _row }, { x => x.Duplicate, duplicate } };
+        var dialog = await Dialog.ShowAsync<ServiceDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is { Canceled: false }) await Load();
     }
 
-    private static string? Uptime(uint? ticks)
+    private Task Edit() => Edit(false);
+
+    private async Task Edit(bool duplicate)
     {
-        if (ticks == null) return null;
-        var t = TimeSpan.FromMilliseconds(ticks.Value * 10d);
-        return $"{t.Days}d {t.Hours:00}:{t.Minutes:00}:{t.Seconds:00}";
+        if (!_canEdit || _row == null) return;
+        if (_row.Target.IsService) { await ShowService(duplicate); return; }
+        var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, _row }, { x => x.CanEdit, true }, { x => x.Duplicate, duplicate } };
+        var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await Load();
     }
 
     private string Status(string? detail)
@@ -339,7 +239,7 @@
         _hours = hours;
         _history = null;
         var result = await Monitoring.NetworkHistoryAsync(id, hours);
-        if (id != Id || hours != _hours) return;
+        if (id != Id || hours != _hours || _row?.Target.ShowPerformance != true) return;
         if (result.HasData) _history = result.Data;
         else _error = Loc[result.Error!.Code, result.Error.Args];
     }

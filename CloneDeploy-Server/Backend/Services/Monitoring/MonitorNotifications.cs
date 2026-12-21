@@ -151,8 +151,8 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                     .Replace('\r', ' ').Replace('\n', ' ');
                 var value = ev.Value is double percent ? $" ({percent:0.##}%)" : "";
                 var body = $"{alert.DeviceName} / {alert.MonitorName}{value}\n{status} / {ev.Severity}\n" +
-                    $"Started {alert.StartedUtc:u}\nEvent {ev.AtUtc:u}\nRule {rule.Name}\nAlert {alert.Id}";
-                if (!string.IsNullOrEmpty(ev.Detail)) body += "\n" + ev.Detail;
+                    $"Started {MonitoringTime.Timestamp(alert.StartedUtc)}\nEvent {MonitoringTime.Timestamp(ev.AtUtc)}\nRule {rule.Name}\nAlert {alert.Id}";
+                if (!string.IsNullOrEmpty(ev.Detail)) body += "\n" + MonitoringTime.Detail(ev);
                 EmailSendOutcome outcome;
                 try
                 {

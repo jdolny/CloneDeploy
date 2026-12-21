@@ -2,15 +2,15 @@
 
 Open **Monitoring > Network Devices**, select an SNMP target and choose **Interfaces**. The [SNMP system check](targets.md) collects interface information automatically as part of its scheduled poll. Refresh the target to display the latest saved result.
 
-## Switch ports
+## Port diagram
 
-For a target with **Device type** set to **Switch**, use **Status** or **Speed** to color the port diagram. Select a port to see its name, interface index, type, description, alias, administrative status, operational status and reported link speed. Select the same port again to close its details.
+Switches, firewalls and other SNMP devices with identifiable physical ports share the same diagram. Use **Status** or **Speed** to color the port diagram. Select a port to open a dialog with its name, interface index, type, description, alias, administrative status, operational status and reported link speed. A dot marks a monitored port. Choose **Cancel** to discard changes or **Close** with view-only access.
 
-Ports are grouped and numbered from interface names such as `Gi1/0/24`. The diagram is a logical view. Its position and ordering can differ from the physical chassis. The diagram uses reported connector information when present and falls back to common Ethernet interface types. The table also includes virtual interfaces and other entries that have no identifiable physical port.
+Ports are grouped and numbered from interface names such as `Gi1/0/24`. The diagram is a logical view. Its position and ordering can differ from the physical chassis. The diagram uses reported connector information when present and falls back to common Ethernet interface types. Use **Search interfaces** to find any interface, including virtual interfaces and ports missing from the diagram. Select a search result to open the same dialog.
 
 ## Interface table
 
-Search by name, index, alias, description, speed or status. Select an interface name to view details. Click a column heading to sort.
+If no physical ports can be identified, the device shows an interface table. Search by name, index, alias, description, speed or status. Select an interface name to view details. Click a column heading to sort.
 
 - **Administrative status** shows the configured state. A disabled port is shown separately from a port with no link.
 - **Operational status** shows the state reported by the device. An unused port can be down without raising an alert.
@@ -18,7 +18,7 @@ Search by name, index, alias, description, speed or status. Select an interface 
 
 ## Port monitoring
 
-Port monitoring starts disabled. Choose a port in the diagram or select its name in the table. Under **Port monitoring**, choose the settings and select **Save**. For multiple interfaces, select the checkboxes in the table and choose **Apply to selected ports**. This replaces the monitoring settings for every selected interface. Clear all monitoring switches and save to stop extra polling. Editing requires Monitoring Edit.
+Port monitoring starts disabled. Choose a port in the diagram or select its name in the table. Under **Port monitoring**, choose the settings and select **Save**. For multiple ports in the diagram, choose **Select ports**, then select ports on the diagram or from search results. In the table view, select the checkboxes instead. Choose **Port monitoring**, review the selected interfaces, then choose **Apply to selected ports**. This replaces the monitoring settings for every selected interface. Clear all monitoring switches and save to stop extra polling. Editing requires Monitoring Edit.
 
 Each selected interface is polled separately from the discovery list, using the target's source and SNMP credential. The **Check interval (seconds)** defaults to 60 and accepts 30 to 3,600 seconds. Polls pause when the target is unreachable or the SNMP system check has no current successful result.
 
@@ -28,7 +28,7 @@ Enable **Monitor bandwidth** for current inbound and outbound rates. Enable **Re
 
 For an internet uplink, enter the circuit speeds in **Inbound capacity (Mbps)** and **Outbound capacity (Mbps)**. Leave either blank to use the reported link speed in that direction. For example, use 2,000 Mbps for a 2 Gbps circuit connected to a 10 Gbps switch port. Inbound traffic enters the monitored interface and outbound traffic leaves it.
 
-The higher of the two utilization percentages determines the displayed value and alerts. The switch diagram's **Utilization** view uses fixed color bands. Hover over a port for its actual percentage. The [monitoring overview](overview.md) lists bandwidth-enabled ports with links to their charts.
+The higher of the two utilization percentages determines the displayed value and alerts. The port diagram's **Utilization** view uses fixed color bands. Hover over a port for its actual percentage. The [monitoring overview](overview.md) lists bandwidth-enabled ports with links to their charts.
 
 Rates require two consecutive valid counter readings. A dash or gap can occur after a restart, a counter discontinuity, a link change or missing readings. The check prefers 64-bit counters. It skips ambiguous 32-bit intervals where multiple wraps are possible. Only interfaces with **Monitor bandwidth** enabled request traffic counters.
 
@@ -61,6 +61,6 @@ Enable **Port VLANs** in the [SNMP template](targets.md) to display the [PVID](h
 
 For a device-specific PVID, enter **VLAN column OID** without the row index. The default index is the interface index. Select **Indexed by bridge port** if the device uses bridge port numbers. When mapping a row in the [SNMP browser](target-overview.md), CloneDeploy removes the final index for you.
 
-Turn on **Port VLANs** above the port map to show VLAN IDs. A T prefix identifies a trunk, so T20 means native VLAN 20. Hover over a port or select it for details. The VLAN column distinguishes access, trunk native and standard PVID readings. Tagged trunk membership is outside this view.
+Turn on **Port VLANs** above the port map to show VLAN IDs. A T prefix identifies a trunk, so T20 means native VLAN 20. Hover over a port or select it for details. The VLAN details distinguish access, trunk native and standard PVID readings. Tagged trunk membership is outside this view.
 
 **PoE (W)** appears when the template supplies an interface-indexed power column and the device reports a valid value. Device-wide PoE totals appear on the [overview](target-overview.md). The table hides columns with no readings.

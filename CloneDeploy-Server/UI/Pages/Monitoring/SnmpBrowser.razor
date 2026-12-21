@@ -27,7 +27,7 @@
         <div class="d-flex gap-3 flex-wrap align-center my-2">
             <MudTextField T="string" @bind-Value="_search" DebounceInterval="250" Clearable="true" Label="@Loc["Monitoring.OidSearch"]"
                           Margin="Margin.Dense" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
-            <MudText Typo="Typo.caption">@_at.Value.ToString("G") UTC</MudText>
+            <MudText Typo="Typo.caption">@_at.Value.ToLocalTime().ToString("G")</MudText>
             @if (_next != null)
             {
                 <MudButton Disabled="_busy" Color="Color.Primary" OnClick="@(() => Read(true))">@Loc["Monitoring.MoreOids"]</MudButton>

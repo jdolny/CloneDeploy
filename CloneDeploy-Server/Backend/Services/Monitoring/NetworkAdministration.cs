@@ -8,6 +8,12 @@ namespace CloneDeploy_Server.Backend.Services;
 
 public sealed class NetworkEdit
 {
+    public static bool SupportsServiceHistory(MonitorType type) => type is MonitorType.Ping or
+        MonitorType.Internet or MonitorType.Http or MonitorType.Dns or MonitorType.Ntp;
+
+    public bool ShowPerformance => !IsService || ServiceCheck is { } check && SupportsServiceHistory(check.Type)
+        && check.ReadSettings() is NetworkSettings { TrackLatency: true };
+
     public int? AvailabilityCheckId { get; set; }
     public bool IsService { get; set; }
     public MonitorDefinition? ServiceCheck { get; set; }
@@ -36,6 +42,7 @@ public sealed record NetworkStatus(string Name, bool? Healthy, string? Detail, d
     SnmpSystemInfo? SystemInfo = null, DateTime? SnmpCollectedUtc = null, SnmpHardware? Hardware = null)
 {
     public int MonitorId { get; init; }
+    public DateTime? NextCheckUtc { get; init; }
     public ServiceInfo? Info { get; init; }
     public string? FingerprintBaseline { get; init; }
     public double? PacketLoss { get; init; }
@@ -372,8 +379,9 @@ public sealed partial class MonitoringAdministration
             foreach (var m in checks.OrderBy(m => m.Name))
             {
                 var s = states.GetValueOrDefault((t.Id, m.Id));
-                if (blocked.Contains(-t.Id) || unavailable.Contains(-t.Id) || s == null || s.TargetRevision != t.CheckRevision || s.MonitorRevision != m.Revision ||
-                    s.CheckedUtc == null || s.CheckedUtc < now.AddSeconds(-2 * m.SampleSeconds - 30))
+                var current = !blocked.Contains(-t.Id) && !unavailable.Contains(-t.Id) && s != null &&
+                    s.TargetRevision == t.CheckRevision && s.MonitorRevision == m.Revision;
+                if (!current || s?.CheckedUtc == null || s.CheckedUtc < now.AddSeconds(-2 * m.SampleSeconds - 30))
                     rows.Add(new(m.Name, null, null, null, s?.CheckedUtc));
                 else rows.Add(new NetworkStatus(m.Name, s.Healthy, s.Detail, s.Milliseconds, s.CheckedUtc)
                 {
@@ -386,7 +394,10 @@ public sealed partial class MonitoringAdministration
                     Destinations = s.InternetJson == null || targetId == null ? null :
                         System.Text.Json.JsonSerializer.Deserialize<InternetDestination[]>(s.InternetJson)
                 });
-                rows[^1] = rows[^1] with { MonitorId = m.Id, Settings = targetId != null ? (NetworkSettings)m.ReadSettings() : null, Interval = m.SampleSeconds, Sources = t.Profiles.Where(p => p.Enabled && (p.DirectCheckId != null || !t.ExcludedChecks.Contains(m.Id)) && p.Monitors.Any(x => x.Id == m.Id)).Select(p => p.DirectCheckId != null ? null : p.Name).ToList() };
+                rows[^1] = rows[^1] with { MonitorId = m.Id,
+                    // While leased, NextUtc is the lease expiry rather than a scheduled check.
+                    NextCheckUtc = current && s?.Lease == Guid.Empty ? s.NextUtc : null,
+                    Settings = targetId != null ? (NetworkSettings)m.ReadSettings() : null, Interval = m.SampleSeconds, Sources = t.Profiles.Where(p => p.Enabled && (p.DirectCheckId != null || !t.ExcludedChecks.Contains(m.Id)) && p.Monitors.Any(x => x.Id == m.Id)).Select(p => p.DirectCheckId != null ? null : p.Name).ToList() };
                 if (s?.SnmpSystemJson != null && s.TargetRevision == t.CheckRevision && s.MonitorRevision == m.Revision)
                     rows[^1] = rows[^1] with { SystemInfo = System.Text.Json.JsonSerializer.Deserialize<SnmpSystemInfo>(s.SnmpSystemJson),
                         Hardware = s.HardwareJson == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardware>(s.HardwareJson),
@@ -453,11 +464,18 @@ public sealed partial class MonitoringAdministration
         await using var db = await factory.CreateContextAsync();
         var end = DateTime.UtcNow;
         var start = end.AddHours(-hours);
+        var service = await db.Set<NetworkTarget>().Where(t => t.Id == id && t.IsService)
+            .SelectMany(t => t.Profiles).SelectMany(p => p.Monitors).AsNoTracking().FirstOrDefaultAsync();
+        if (service != null && (!NetworkEdit.SupportsServiceHistory(service.Type) ||
+            service.ReadSettings() is not NetworkSettings { TrackLatency: true }))
+            return ServiceResult<NetworkHistory>.Ok(new(start, end, []));
         var seconds = Math.Max(10, hours * 10);
         var data = from s in db.Set<NetworkSample>()
                    join n in db.Set<NetworkTarget>() on s.TargetId equals n.Id
                    join m in db.Set<MonitorDefinition>() on s.MonitorId equals m.Id
                    where s.TargetId == id && s.TargetRevision == n.CheckRevision && s.MonitorRevision == m.Revision &&
+                       // Earlier NTP samples contain only response time, never clock offset.
+                       (m.Type != MonitorType.Ntp || s.Reading != null) &&
                        s.AtUtc >= start && s.AtUtc <= end
                    select new { s.AtUtc, s.PacketLoss,
                        Sample = s.PacketLoss == 100 ? (double?)null : s.Reading ?? s.Milliseconds,
@@ -477,7 +495,7 @@ public sealed partial class MonitoringAdministration
             .ToDictionary(m => m.Id, m => ((NetworkSettings)m.ReadSettings()).Metric!.Unit);
         var series = buckets.GroupBy(x => new { x.Id, x.Name, x.Type, x.SampleSeconds }).Select(g =>
             new MonitorSeries(g.Key.Id, g.Key.Name, g.Key.Type, Math.Max(seconds, g.Key.SampleSeconds),
-                g.OrderBy(x => x.At).Select(x => new MetricPoint(x.At, x.Average, x.Min, x.Max, x.Count)).ToList(), units.GetValueOrDefault(g.Key.Id))).ToList();
+                g.OrderBy(x => x.At).Select(x => new MetricPoint(x.At, x.Average, x.Min, x.Max, x.Count)).ToList(), g.Key.Type == MonitorType.Ntp ? "ms" : units.GetValueOrDefault(g.Key.Id))).ToList();
         foreach (var group in buckets.Where(x => (x.Type == MonitorType.Internet || x.Type == MonitorType.Ping) && x.LossCount > 0)
             .GroupBy(x => new { x.Id, x.Name, x.Type, x.SampleSeconds }))
         {

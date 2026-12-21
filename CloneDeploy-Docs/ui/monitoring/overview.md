@@ -14,7 +14,7 @@ The **Availability** column shows connectivity separately from alert status. A d
 
 Select a status to filter the lists. Select it again to clear the filter. Search by device name. With Device View permission, select a device to see its [monitoring details](../devices/device-details-monitoring.md).
 
-The two alert lists show up to five [active alerts](alerts.md) by severity and most recent change, and the five latest recoveries. These lists cover all monitored devices regardless of the table filters. Select a check name for the alert timeline. Times are in UTC.
+The two alert lists show up to five [active alerts](alerts.md) by severity and most recent change, and the five latest recoveries. These lists cover all monitored devices regardless of the table filters. Select a check name for the alert timeline. Monitoring timestamps, chart labels and tooltips use the CloneDeploy server’s local time zone.
 
 The **Bandwidth** table lists [monitored interfaces](target-interfaces.md) with current inbound and outbound rates and peak directional utilization. Select a port name to open its chart.
 

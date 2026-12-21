@@ -2,6 +2,17 @@
 
 Open **Monitoring > Services** for standalone availability checks from the CloneDeploy server or a designated agent. Each service has its own check, timing and severity. Use **Description** to record the service owner or purpose.
 
+## Service details
+
+Select a service name to open its **Overview**. The header shows the service name and status. Use the back arrow to return to Services. Choose **Edit** in the upper right to change a service. The adjacent menu includes **Refresh** and **Duplicate Service**. With view-only access, select **Refresh** directly.
+
+Use the tabs on the left, or across the top on a small screen, to switch sections.
+
+- **Overview** shows the latest readings and the last and next scheduled check times in local time. Select **Refresh** to update the times. **Check settings** shows where and how often the check runs. Under **Alert settings**, **Immediately** means the first failed check opens an alert or the first healthy check resolves it, depending on which delay is set to zero.
+- **Performance** appears when the service records history.
+- **Alerts** contains [Active alerts](service-active.md) and [Alert History](service-history.md).
+- **Dependencies** shows the [upstream and downstream paths](target-dependencies.md).
+
 ## Ping a host
 
 1. Select **New Service**, enter a **Name** and set **IP address or hostname** to google.com.
@@ -44,11 +55,23 @@ The **Overview** tab shows each destination’s status, replies, response time a
 
 With change detection enabled, the first successful set of answers becomes the **Baseline**. A different set must persist for the configured failure duration to open an alert. Order, duplicates and TTL changes do not count. After verifying an intentional change, select **Accept baseline** on the service overview. The server checks the record again and applies the healthy duration before clearing an alert. If the answer fails the expected value check, correct the DNS record or edit the expected value first. Changing the check definition resets the baseline.
 
+## Performance history
+
+The **Performance** tab appears when you enable history for a supported service. Turning off history stops recording chart samples. Current results, alert evaluation and alert history continue.
+
+| Service | Setting | Charts |
+| --- | --- | --- |
+| Ping and Internet connectivity | **Record latency and packet loss history** | Latency in milliseconds and packet loss as a percentage |
+| HTTP / HTTPS and DNS | **Record response time history** | Request or lookup time in milliseconds |
+| NTP | **Record clock offset history** | Signed clock offset in milliseconds. Positive values mean the remote clock is ahead of the monitoring source. |
+
+Other service types, including TLS certificate expiry and TCP port, show current results on **Overview** and incidents under **Alerts**. They do not collect performance history.
+
 ## Response time and packet loss
 
 Set **Maximum response time (ms)** on ping, TCP, HTTP, DNS or internet checks. Leave it blank to skip the threshold. A response at the limit passes. Response time includes name resolution and any required response checks. The timeout still ends the request.
 
-For ping, setting **Maximum packet loss (%)** switches from one request to three per check. Set the timeout to at most 10 seconds and allow at least three timeouts per interval. A limit of zero requires all three replies. For internet connectivity the limits apply to average latency of successful replies and total packet loss across destinations. The minimum destination count must also pass. Enable **Record latency and packet loss history** to chart both readings.
+For ping, a single request contributes either 0% or 100% loss. The chart averages those measurements over each time interval. Setting **Maximum packet loss (%)** switches from one request to three per check. Set the timeout to at most 10 seconds and allow at least three timeouts per interval. A limit of zero requires all three replies. For internet connectivity the limits apply to average latency of successful replies and total packet loss across destinations. The minimum destination count must also pass. Enable **Record latency and packet loss history** to chart both readings.
 
 ## Protocol checks
 
@@ -78,8 +101,8 @@ Enter **Public request headers** one per line, for example `Accept: application/
 - For HTTP or HTTPS, enter a **Host or URL**. A complete URL supplies the scheme, port and request path. When entering a hostname, set **HTTPS**, **Port** and **Request path** separately. Set **Expected HTTP status** to the exact code you expect. Optionally enter a phrase in **Response contains (case-sensitive)**.
 - For TCP, enter the port to test. Optionally set **TCP banner contains** to require a case-sensitive match in the first 4 KiB the server sends. The check sends no application data.
 - Enable **Alert on host key changes** for SSH or **Alert on certificate replacement** for TLS to compare SHA-256 fingerprints against the first healthy reading. Verify a new fingerprint independently before selecting **Accept fingerprint** on Overview. Changing the check settings resets the baseline.
-- For **TLS certificate expiry**, specify the port and the number of remaining days that triggers an alert. **Days remaining** shows the number of whole days at the last check. Open the service’s **Overview** to see **Certificate subject** and **Expires (UTC)**. When available, these values also appear in alert and recovery details. A certificate can appear here even if TLS validation failed. A failed connection without a certificate leaves these fields blank.
+- For **TLS certificate expiry**, specify the port and the number of remaining days that triggers an alert. **Days remaining** shows the number of whole days at the last check. Open the service’s **Overview** to see **Certificate subject** and **Expires**. When available, these values also appear in alert and recovery details. A certificate can appear here even if TLS validation failed. A failed connection without a certificate leaves these fields blank.
 
-Select **Duplicate Service** to copy the settings, enter a new name and select **Create**. Edit either service independently. Use **Edit** and **Save** to change a service or **Cancel** to discard changes.
+The **Actions** column stays pinned to the right as you scroll. Hover over an icon or focus it with the keyboard to see its label. Select **Duplicate Service** to copy the settings, enter a new name and select **Create**. Edit either service independently. Use **Edit** and **Save** to change a service or **Cancel** to discard changes. To remove a service, select **Delete Service** and confirm.
 
 Existing generic targets with one direct availability check and no SNMP configuration appear here after upgrade. Other targets remain under [Network Devices](targets.md).

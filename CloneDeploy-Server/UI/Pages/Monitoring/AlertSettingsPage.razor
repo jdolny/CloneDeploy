@@ -33,7 +33,7 @@
         </TemplateColumn>
         @if (_windows)
         {
-            <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.Window!.StartUtc.ToString("g")</CellTemplate></TemplateColumn>
+            <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.Window!.StartUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
             <PropertyColumn Property="x => x.Window!.Minutes" Title="@Loc["Monitoring.Minutes"]" />
             <TemplateColumn Title="@Loc["Monitoring.Repeat"]"><CellTemplate>@Loc["Monitoring." + context.Item.Window!.Repeat]</CellTemplate></TemplateColumn>
             <TemplateColumn Title="@Loc["Monitoring.Targets"]"><CellTemplate>@(context.Item.Window!.DeviceIds.Length + context.Item.Window.GroupIds.Length + context.Item.Window.ProfileIds.Length)</CellTemplate></TemplateColumn>

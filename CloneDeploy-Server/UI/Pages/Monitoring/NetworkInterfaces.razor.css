@@ -36,6 +36,16 @@
     border-radius: 4px;
     cursor: pointer;
 }
+.watch-indicator {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--mud-palette-surface);
+    border-radius: 50%;
+    background: var(--mud-palette-primary);
+}
 .port:hover { border-color: var(--mud-palette-primary); }
 .port:focus-visible, .port[aria-pressed="true"] { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
 .socket {

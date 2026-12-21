@@ -54,14 +54,14 @@
                     <tbody>
                         @foreach (var item in _alert.Events)
                         {
-                            <tr><td>@item.AtUtc.ToString("G")</td><td>@Loc["Monitoring." + item.Kind]</td>
+                            <tr><td>@item.AtUtc.ToLocalTime().ToString("G")</td><td>@Loc["Monitoring." + item.Kind]</td>
                                 <td>
                                     @if (item.Kind is AlertEventKind.Opened or AlertEventKind.Escalated or AlertEventKind.Recovered)
                                     {
                                         @if (item.Kind != AlertEventKind.Recovered) { @Loc["Monitoring.Severity" + item.Severity] }
                                         @(item.Value is double v ? $" {v:0.##}%" : "")
                                     }
-                                    @item.Actor @item.Detail
+                                    @item.Actor @MonitoringTime.Detail(item)
                                 </td></tr>
                         }
                     </tbody>

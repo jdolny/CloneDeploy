@@ -19,7 +19,7 @@ For switch thresholds, add **SNMP system** and assign a hardware template. Then 
 
 For **SNMP system**, select a check interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The check also collects [interface status and speed](target-interfaces.md) within its timeout.
 
-Set **Timeout (seconds)** between 1 and 30 within the check interval. Enable **Record response time history** to graph successful checks. TCP, HTTP and certificate checks use the specified **Port**.
+Set **Timeout (seconds)** between 1 and 30 within the check interval. For HTTP / HTTPS and DNS services, enable **Record response time history**. For ping and internet checks, use **Record latency and packet loss history**. For NTP, enable **Record clock offset history**. The **Performance** tab appears only when the service records history. TCP, HTTP and certificate checks use the specified **Port**.
 
 For [Services](services.md), the check type determines which fields appear.
 

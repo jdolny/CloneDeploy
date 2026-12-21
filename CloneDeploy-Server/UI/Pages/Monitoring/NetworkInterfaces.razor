@@ -8,7 +8,7 @@ else if (_inventory == null)
 }
 else if (_inventory.Snapshot is not { Rows.Length: > 0 } snapshot)
 {
-    <MudText Color="Color.Secondary">@Loc["Monitoring.NoInterfaces"]</MudText>
+    <MudText Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring.NoInterfaces"]</MudText>
 }
 else
 {
@@ -23,7 +23,23 @@ else
             <MudChip T="string" Color="Color.Warning" Size="Size.Small">@Loc["Monitoring.PartialSnapshot"]</MudChip>
         }
         <MudSpacer />
-        <MudText Typo="Typo.caption">@Loc["Monitoring.SnmpCollected"] @_inventory.CollectedUtc?.ToString("g") UTC</MudText>
+        @if (HasPortMap)
+        {
+            <MudAutocomplete T="SnmpInterface" @key="_searchVersion" Label="@Loc["Monitoring.InterfaceSearch"]"
+                             SearchFunc="Search" ValueChanged="Pick" ToStringFunc="@(r => r == null ? "" : Name(r))"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" MaxItems="50" Style="max-width:300px">
+                <ItemTemplate>
+                    <span>@Name(context) · #@context.Index @context.Alias</span>
+                </ItemTemplate>
+            </MudAutocomplete>
+            @if (_canEdit)
+            {
+                <MudButton Color="Color.Primary" OnClick="ToggleSelection" StartIcon="@Icons.Material.Outlined.Checklist">
+                    @Loc[_selecting ? LocKeys.Common.Cancel : "Monitoring.SelectPorts"]
+                </MudButton>
+            }
+        }
+        <MudText Typo="Typo.caption">@Loc["Monitoring.SnmpCollected"] @_inventory.CollectedUtc?.ToLocalTime().ToString("g")</MudText>
     </div>
     @if (snapshot.MemberMacs is { Count: > 0 } members)
     {
@@ -34,11 +50,26 @@ else
             }
         </div>
     }
-    @if (_ports.Count > 0)
+    @if (_bulk.Count > 0 && _canEdit)
+    {
+        <div class="d-flex align-center flex-wrap gap-2 mb-3">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Open(_bulk.OrderBy(r => r.Index).ToList()))">
+                @Loc["Monitoring.PortMonitoring"] (@_bulk.Count)
+            </MudButton>
+            @if (HasPortMap)
+            {
+                @foreach (var row in _bulk.OrderBy(r => r.Index))
+                {
+                    <MudChip T="string" Size="Size.Small" OnClose="@(() => _bulk.Remove(row))">@Name(row)</MudChip>
+                }
+            }
+        </div>
+    }
+    @if (HasPortMap)
     {
         <MudPaper Outlined="true" Class="pa-4 mb-4">
             <div class="d-flex flex-wrap align-center gap-3">
-                <MudText Typo="Typo.subtitle1">@Loc["Monitoring.PortMap"]</MudText>
+                <MudText Typo="Typo.subtitle1">@Loc[Target.Target.DeviceType == NetworkDeviceType.Switch ? "Monitoring.PortMap" : "Monitoring.PortGroup"]</MudText>
                 <MudSpacer />
                 @if (_ports.Any(p => p.Row.Pvid != null || p.Row.Trunk == true))
                 {
@@ -82,9 +113,14 @@ else
                                         label += $" · {load:0.#}%";
                                     }
                                     <button type="button" class="port @Key(row)" aria-label="@label" title="@label"
-                                            aria-pressed="@(_selected == row.Index)" @onclick="@(() => Select(row))">
+                                            aria-pressed="@(_selecting ? (_bulk.Contains(row) ? "true" : "false") : null)"
+                                            aria-haspopup="@(_selecting ? null : "dialog")" @onclick="@(() => Select(row))">
                                         <span>@port.Label</span>
                                         <i class="socket"></i>
+                                        @if (_watches.GetValueOrDefault(row.Index)?.Options.Enabled == true)
+                                        {
+                                            <span class="watch-indicator" title="@Loc["Monitoring.PortMonitoring"]"></span>
+                                        }
                                         @if (_vlans)
                                         {
                                             <span class="vlan">@(row.Trunk == true ? "T" : "")@(row.Pvid?.ToString() ?? "—")</span>
@@ -98,108 +134,86 @@ else
             }
         </MudPaper>
     }
-    @if (snapshot.Rows.FirstOrDefault(r => r.Index == _selected) is { } selected)
+    else
     {
-        <MudPaper Outlined="true" Class="pa-4 mb-4">
-            <div class="d-flex align-center gap-2">
-                <MudIcon Icon="@Icons.Material.Filled.SettingsEthernet" Color="Color.Primary" />
-                <MudText Typo="Typo.subtitle1">@Name(selected)</MudText>
-                <MudSpacer />
-                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@Loc["Monitoring.ClosePort"]" OnClick="@(() => _selected = null)" />
-            </div>
-            <MudGrid Spacing="2" Class="mt-1">
-                @foreach (var item in new[] { ("InterfaceIndex", selected.Index.ToString()), ("InterfaceType", selected.Type > 0 ? selected.Type.ToString() : "—"),
-                    ("AdminStatus", Link(selected.Admin)), ("OperStatus", Link(selected.Oper)), ("LinkSpeed", Speed(selected.SpeedBps)),
-                    ("PortVlan", Vlan(selected)), ("PoeWatts", selected.PoeWatts?.ToString("0.##") ?? "—"),
-                    ("InterfaceAlias", selected.Alias ?? "—"), ("InterfaceDescription", selected.Description ?? "—") })
-                {
-                    <MudItem xs="12" sm="6" md="3">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Loc["Monitoring." + item.Item1]</MudText>
-                        <MudText Style="overflow-wrap:anywhere">@item.Item2</MudText>
-                    </MudItem>
-                }
-            </MudGrid>
-            <PortSettings @key="(selected.Index, _watches)" Target="Target.Target" Rows="@(new List<SnmpInterface> { selected })"
-                Watches="_watches" CanEdit="_canEdit" Changed="Saved" />
-        </MudPaper>
-    }
-    @if (_bulk.Count > 0 && _canEdit)
-    {
-        <MudPaper Class="pa-4 mb-3" Outlined="true">
-            <MudText Typo="Typo.subtitle1">@Loc["Monitoring.PortSelected"] · @string.Join(", ", _bulk.OrderBy(r => r.Index).Select(Name))</MudText>
-            <PortSettings @key="BulkKey" Target="Target.Target" Rows="@_bulk.ToList()" Watches="_watches" CanEdit="true" Changed="Saved" />
-        </MudPaper>
-    }
-    <MudTextField T="string" @bind-Value="_search" DebounceInterval="200" Clearable="true" Class="mb-3"
-        Placeholder="@Loc["Monitoring.InterfaceSearch"]" aria-label="@Loc["Monitoring.InterfaceSearch"]" Variant="Variant.Outlined"
-        Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
-    <MudDataGrid T="SnmpInterface" Items="snapshot.Rows" MultiSelection="_canEdit" @bind-SelectedItems="_bulk" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
-                 RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid" HorizontalScrollbar="true">
-        <Columns>
-            @if (_canEdit) { <SelectColumn T="SnmpInterface" /> }
-            <PropertyColumn Property="x => x.Index" Title="@Loc["Monitoring.InterfaceIndex"]" />
-            <PropertyColumn Property="x => x.Name" Title="@Loc["Monitoring.InterfaceName"]">
-                <CellTemplate>
-                    <button type="button" class="resource-name-link" @onclick="@(() => Select(context.Item))">@Name(context.Item)</button>
-                </CellTemplate>
-            </PropertyColumn>
-            <TemplateColumn Title="@Loc["Monitoring.PortMonitoring"]">
-                <CellTemplate>
-                    @if (_watches.GetValueOrDefault(context.Item.Index) is { Options.Enabled: true } port)
-                    {
-                        <MudIcon Icon="@Icons.Material.Filled.ShowChart" Color="Color.Primary" Size="Size.Small" Title="@Loc["Monitoring.Enabled"]" />
-                        @if (port.Options.Bandwidth)
-                        {
-                            <span class="state">↓ @TrafficChart.Rate(port.InBps) ↑ @TrafficChart.Rate(port.OutBps)</span>
-                        }
-                    }
-                </CellTemplate>
-            </TemplateColumn>
-            <PropertyColumn Property="x => x.Alias" Title="@Loc["Monitoring.InterfaceAlias"]" />
-            <PropertyColumn Property="x => x.Description" Title="@Loc["Monitoring.InterfaceDescription"]" />
-            <PropertyColumn Property="x => x.Admin" Title="@Loc["Monitoring.AdminStatus"]">
-                <CellTemplate>@Link(context.Item.Admin)</CellTemplate>
-            </PropertyColumn>
-            <PropertyColumn Property="x => x.Oper" Title="@Loc["Monitoring.OperStatus"]">
-                <CellTemplate><span class="state"><i class="swatch @StatusKey(context.Item)"></i>@Link(context.Item.Oper)</span></CellTemplate>
-            </PropertyColumn>
-            <PropertyColumn Property="x => x.SpeedBps" Title="@Loc["Monitoring.LinkSpeed"]">
-                <CellTemplate>@Speed(context.Item.SpeedBps)</CellTemplate>
-            </PropertyColumn>
-            @if (snapshot.Rows.Any(r => r.Pvid != null || r.Trunk == true))
-            {
-                <PropertyColumn Property="x => x.Pvid" Title="@Loc["Monitoring.PortVlan"]">
-                    <CellTemplate>@Vlan(context.Item)</CellTemplate>
+        <MudTextField T="string" @bind-Value="_search" DebounceInterval="200" Clearable="true" Class="mb-3"
+            Placeholder="@Loc["Monitoring.InterfaceSearch"]" aria-label="@Loc["Monitoring.InterfaceSearch"]" Variant="Variant.Outlined"
+            Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        <MudDataGrid T="SnmpInterface" Items="snapshot.Rows" MultiSelection="_canEdit" @bind-SelectedItems="_bulk" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
+                     RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid" HorizontalScrollbar="true">
+            <Columns>
+                @if (_canEdit) { <SelectColumn T="SnmpInterface" /> }
+                <PropertyColumn Property="x => x.Index" Title="@Loc["Monitoring.InterfaceIndex"]" />
+                <PropertyColumn Property="x => x.Name" Title="@Loc["Monitoring.InterfaceName"]">
+                    <CellTemplate>
+                        <button type="button" class="resource-name-link" aria-haspopup="dialog" @onclick="@(() => Select(context.Item))">@Name(context.Item)</button>
+                    </CellTemplate>
                 </PropertyColumn>
-            }
-            @if (snapshot.Rows.Any(r => r.PoeWatts != null))
-            {
-                <PropertyColumn Property="x => x.PoeWatts" Title="@Loc["Monitoring.PoeWatts"]" Format="0.##" />
-            }
-        </Columns>
-        <PagerContent><MudDataGridPager T="SnmpInterface" /></PagerContent>
-        <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
-    </MudDataGrid>
+                <TemplateColumn Title="@Loc["Monitoring.PortMonitoring"]">
+                    <CellTemplate>
+                        @if (_watches.GetValueOrDefault(context.Item.Index) is { Options.Enabled: true } port)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.ShowChart" Color="Color.Primary" Size="Size.Small" Title="@Loc["Monitoring.Enabled"]" />
+                            @if (port.Options.Bandwidth)
+                            {
+                                <span class="state">↓ @TrafficChart.Rate(port.InBps) ↑ @TrafficChart.Rate(port.OutBps)</span>
+                            }
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="x => x.Alias" Title="@Loc["Monitoring.InterfaceAlias"]" />
+                <PropertyColumn Property="x => x.Description" Title="@Loc["Monitoring.InterfaceDescription"]" />
+                <PropertyColumn Property="x => x.Admin" Title="@Loc["Monitoring.AdminStatus"]">
+                    <CellTemplate>@Link(context.Item.Admin)</CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.Oper" Title="@Loc["Monitoring.OperStatus"]">
+                    <CellTemplate><span class="state"><i class="swatch @StatusKey(context.Item)"></i>@Link(context.Item.Oper)</span></CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.SpeedBps" Title="@Loc["Monitoring.LinkSpeed"]">
+                    <CellTemplate>@Speed(context.Item.SpeedBps)</CellTemplate>
+                </PropertyColumn>
+                @if (snapshot.Rows.Any(r => r.Pvid != null || r.Trunk == true))
+                {
+                    <PropertyColumn Property="x => x.Pvid" Title="@Loc["Monitoring.PortVlan"]">
+                        <CellTemplate>@Vlan(context.Item)</CellTemplate>
+                    </PropertyColumn>
+                }
+                @if (snapshot.Rows.Any(r => r.PoeWatts != null))
+                {
+                    <PropertyColumn Property="x => x.PoeWatts" Title="@Loc["Monitoring.PoeWatts"]" Format="0.##" />
+                }
+            </Columns>
+            <PagerContent><MudDataGridPager T="SnmpInterface" /></PagerContent>
+            <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+        </MudDataGrid>
+    }
 }
 
 @code {
     [Parameter, EditorRequired] public NetworkRow Target { get; set; } = null!;
     [Parameter] public int? InitialPort { get; set; }
+    [Parameter] public EventCallback PortOpened { get; set; }
     private bool _canEdit;
     private HashSet<SnmpInterface> _bulk = [];
     private Dictionary<int, PortView> _watches = [];
-    private string BulkKey => string.Join(",", _bulk.Select(r => r.Index).Order());
+    private bool HasPortMap => _ports.Count > 0;
+    private bool _selecting;
+    private int _searchVersion;
     private InterfaceInventory? _inventory;
     private NetworkRow? _loaded;
     private List<Port> _ports = [];
     private string? _error, _search;
     private int _mode;
-    private int? _selected;
+    private int? _pendingPort;
 
     protected override async Task OnParametersSetAsync()
     {
         if (ReferenceEquals(_loaded, Target)) return;
-        if (_loaded == null) _selected = InitialPort;
+        var initialPort = _loaded?.Target.Id != Target.Target.Id ? InitialPort : null;
+        _pendingPort = null;
+        _inventory = null;
+        _selecting = false;
+        _searchVersion++;
         var current = _loaded = Target;
         _bulk.Clear();
         _canEdit = await Monitoring.CanEditAsync();
@@ -209,7 +223,9 @@ else
         if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
         _inventory = result.Data;
         await LoadWatches();
-        _ports = current.Target.DeviceType == NetworkDeviceType.Switch && _inventory.Snapshot != null
+        if (!ReferenceEquals(current, _loaded)) return;
+        _pendingPort = initialPort;
+        _ports = _inventory.Snapshot != null
             ? Layout(_inventory.Snapshot.Rows) : [];
     }
 
@@ -231,11 +247,64 @@ else
             }
         }
     }
-    private async Task Saved()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _bulk = [];
-        await LoadWatches();
+        if (_pendingPort is not int index || _inventory?.Snapshot == null || _error != null) return;
+        _pendingPort = null;
+        await PortOpened.InvokeAsync();
+        if (_inventory.Snapshot.Rows.FirstOrDefault(r => r.Index == index) is { } row)
+        {
+            await Open([row]);
+            StateHasChanged();
+        }
     }
+
+    private void ToggleSelection()
+    {
+        _bulk.Clear();
+        _selecting = !_selecting;
+    }
+
+    private Task<IEnumerable<SnmpInterface>> Search(string? text, CancellationToken token) =>
+        Task.FromResult((_inventory?.Snapshot?.Rows ?? []).Where(r => Matches(r, text)));
+
+    private Task Pick(SnmpInterface? row)
+    {
+        if (row == null) return Task.CompletedTask;
+        _searchVersion++;
+        return Select(row);
+    }
+
+    private Task Select(SnmpInterface row)
+    {
+        if (!_selecting) return Open([row]);
+        if (!_bulk.Add(row)) _bulk.Remove(row);
+        return Task.CompletedTask;
+    }
+
+    private async Task Open(List<SnmpInterface> rows)
+    {
+        var target = Target;
+        var args = new DialogParameters<PortSettings>
+        {
+            { x => x.Target, target.Target }, { x => x.Rows, rows }, { x => x.Watches, _watches },
+            { x => x.CanEdit, _canEdit }, { x => x.Names, string.Join(", ", rows.Select(Name)) }
+        };
+        if (rows is [var selected])
+        {
+            args.Add(x => x.Details, new[] { ("InterfaceIndex", selected.Index.ToString()), ("InterfaceType", selected.Type > 0 ? selected.Type.ToString() : "—"),
+                    ("AdminStatus", Link(selected.Admin)), ("OperStatus", Link(selected.Oper)), ("LinkSpeed", Speed(selected.SpeedBps)),
+                    ("PortVlan", Vlan(selected)), ("PoeWatts", selected.PoeWatts?.ToString("0.##") ?? "—"),
+                    ("InterfaceAlias", selected.Alias ?? "—"), ("InterfaceDescription", selected.Description ?? "—") });
+        }
+        var dialog = await Dialog.ShowAsync<PortSettings>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is not { Canceled: false } || !ReferenceEquals(target, Target)) return;
+        _bulk = [];
+        _selecting = false;
+        await LoadWatches();
+        if (_inventory?.Snapshot is { } snapshot) _ports = Layout(snapshot.Rows);
+    }
+
     private bool _vlans;
     private string Vlan(SnmpInterface row)
     {
@@ -251,12 +320,12 @@ else
         return match.Success ? int.Parse(match.Groups[1].Value) : null;
     }
 
-    private void Select(SnmpInterface row) => _selected = _selected == row.Index ? null : row.Index;
     private static string Name(SnmpInterface row) => row.Name ?? row.Description ?? $"#{row.Index}";
     private string Link(object value) => Loc["Monitoring.Link" + value].Value;
     private string State(SnmpInterface r) => r.Admin == InterfaceAdmin.Down ? Link("Disabled") : Link(r.Oper);
-    private bool Matches(SnmpInterface r) => string.IsNullOrWhiteSpace(_search) ||
-        $"{r.Index} {r.Name} {r.Alias} {r.Description} {r.Pvid} {State(r)} {Speed(r.SpeedBps)}".Contains(_search, StringComparison.OrdinalIgnoreCase);
+    private bool Matches(SnmpInterface r) => Matches(r, _search);
+    private bool Matches(SnmpInterface r, string? text) => string.IsNullOrWhiteSpace(text) ||
+        $"{r.Index} {r.Name} {r.Alias} {r.Description} {r.Pvid} {State(r)} {Speed(r.SpeedBps)}".Contains(text, StringComparison.OrdinalIgnoreCase);
     private static string Speed(long? bps) => bps switch
     {
         null => "—", >= 1000000000 => $"{bps / 1e9:0.###} Gbps", >= 1000000 => $"{bps / 1e6:0.###} Mbps",
@@ -288,7 +357,8 @@ else
             while (pos > 0 && char.IsAsciiDigit(name[pos - 1])) pos--;
             if (row.Connector == null && (pos > 0 && name[pos - 1] == '.' || name.StartsWith("vlan", StringComparison.OrdinalIgnoreCase))) continue;
             var numbered = pos < name.Length && name.Length - pos <= 5;
-            ports.Add(new(numbered ? name[..pos].TrimEnd('/', ':', '-', ' ') : "", numbered ? name[pos..] : $"#{row.Index}", row));
+            var label = numbered ? name[pos..] : row.Name is { Length: > 0 and <= 12 } shortName ? shortName : $"#{row.Index}";
+            ports.Add(new(numbered ? name[..pos].TrimEnd('/', ':', '-', ' ') : "", label, row));
         }
         var comparer = StringComparer.Create(System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.CompareOptions.NumericOrdering | System.Globalization.CompareOptions.IgnoreCase);

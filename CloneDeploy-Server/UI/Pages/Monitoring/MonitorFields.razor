@@ -257,7 +257,13 @@
                 <MudSwitch @bind-Value="dns.AlertOnChange" Color="Color.Primary" Label="@Loc["Monitoring.DnsAlertChanges"]" />
             </MudItem>
         }
-        <MudItem xs="12"><MudSwitch @bind-Value="network.TrackLatency" Color="Color.Primary" Label="@Loc[network.Internet != null || network.MaxLossPercent != null ? "Monitoring.InternetHistory" : network.Metric == null ? "Monitoring.TrackLatency" : "Monitoring.RecordMetric"]" /></MudItem>
+        @if (!Service || NetworkEdit.SupportsServiceHistory(Definition.Type))
+        {
+            var historyLabel = Definition.Type == MonitorType.Ntp ? "Monitoring.OffsetHistory" :
+                network.Internet != null || network.MaxLossPercent != null || Service && Definition.Type == MonitorType.Ping
+                    ? "Monitoring.InternetHistory" : network.Metric == null ? "Monitoring.TrackLatency" : "Monitoring.RecordMetric";
+            <MudItem xs="12"><MudSwitch @bind-Value="network.TrackLatency" Color="Color.Primary" Label="@Loc[historyLabel]" /></MudItem>
+        }
     }
     @if (condition is NamedCheckSettings named)
     {
@@ -380,7 +386,7 @@
         if (Service) await CredentialIdChanged.InvokeAsync(null);
         Definition.Type = type;
         _settings = Spec.Create();
-        if (Service && _settings is NetworkSettings network) network.TrackLatency = true;
+        if (Service && _settings is NetworkSettings network) network.TrackLatency = NetworkEdit.SupportsServiceHistory(type);
         await TypeChanged.InvokeAsync(type);
         if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type switch { MonitorType.CertificateExpiry => 3600, MonitorType.SnmpSystem or MonitorType.SnmpValue => 300, _ => 60 };
         if (Spec.Category == MonitorCategory.Security)

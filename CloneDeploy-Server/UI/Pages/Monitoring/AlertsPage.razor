@@ -56,10 +56,10 @@
         <TemplateColumn Title="@Loc["Monitoring.Value"]">
             <CellTemplate>@(context.Item.Value is double v ? $"{v:0.##}%" : "—")</CellTemplate>
         </TemplateColumn>
-        <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.StartedUtc.ToString("g")</CellTemplate></TemplateColumn>
+        <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.StartedUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
         @if (_history)
         {
-            <TemplateColumn Title="@Loc["Monitoring.Closed"]"><CellTemplate>@context.Item.ClosedUtc?.ToString("g")</CellTemplate></TemplateColumn>
+            <TemplateColumn Title="@Loc["Monitoring.Closed"]"><CellTemplate>@context.Item.ClosedUtc?.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
         }
         <TemplateColumn Title="@Loc["Monitoring.Elapsed"]"><CellTemplate>@Elapsed(context.Item)</CellTemplate></TemplateColumn>
         <TemplateColumn Title="@Loc["Monitoring.Status"]">

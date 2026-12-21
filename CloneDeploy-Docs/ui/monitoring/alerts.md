@@ -2,7 +2,7 @@
 
 Open **Monitoring > Alerts > Active Alerts** to see unresolved problems. The page refreshes every 30 seconds while open. Select **Refresh** for an immediate update. Search by device or check and filter by severity. Critical alerts appear first.
 
-The event value is the measurement at the last alert change. A dash indicates a check without a numeric reading, such as Device offline. The start time is in UTC. Duration shows hours, minutes and seconds since the alert opened.
+The event value is the measurement at the last alert change. A dash indicates a check without a numeric reading, such as Device offline. Start times and timeline entries use the server’s local time zone. Duration shows hours, minutes and seconds since the alert opened.
 
 Select a check name to open the alert and its timeline.
 

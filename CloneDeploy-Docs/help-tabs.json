@@ -29,6 +29,20 @@
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Active\"]",
+    "title": "Active alerts",
+    "href": "ui/monitoring/service-active.html",
+    "label": "Active alerts"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.AlertHistory\"]",
+    "title": "Alert History",
+    "href": "ui/monitoring/service-history.html",
+    "label": "Alert History"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
     "tab": "@Loc[\"Monitoring.Dependencies\"]",
     "title": "Dependencies",
     "href": "ui/monitoring/target-dependencies.html",

@@ -37,7 +37,7 @@
                     <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
                         <MudText>@Loc["Monitoring.Notify"]</MudText>
                         <MudCheckBox @bind-Value="_rule.Opened" Color="Color.Primary" Label="@Loc["Monitoring.Opened"]" />
-                        <MudCheckBox @bind-Value="_rule.Escalated" Color="Color.Primary" Label="@Loc["Monitoring.Escalated"]" />
+                        <MudCheckBox @bind-Value="_rule.Escalated" Color="Color.Primary" Label="@Loc["Monitoring.WarningBecomesCritical"]" />
                         <MudCheckBox @bind-Value="_rule.Recovered" Color="Color.Primary" Label="@Loc["Monitoring.Recovered"]" />
                     </MudStack>
                     <MudNumericField T="int" @bind-Value="_rule.RepeatMinutes" Min="0" Max="43200" Label="@Loc["Monitoring.Reminders"]" Variant="Variant.Outlined" />
@@ -70,7 +70,7 @@
     private bool Locked => !CanEdit || _busy || _loading || _failed;
     private string _name = "", _addresses = "";
     private string? _error;
-    private DateTime? _date = DateTime.UtcNow.Date;
+    private DateTime? _date = DateTime.Today;
     private TimeSpan? _time = TimeSpan.Zero;
 
     protected override async Task OnInitializedAsync()
@@ -81,8 +81,9 @@
         {
             _name = w.Name;
             _enabled = w.Enabled;
-            _date = w.StartUtc.Date;
-            _time = w.StartUtc.TimeOfDay;
+            var start = w.StartUtc.ToLocalTime();
+            _date = start.Date;
+            _time = start.TimeOfDay;
             _window = new() { Id = w.Id, Revision = w.Revision, Minutes = w.Minutes, Repeat = w.Repeat };
         }
         if (Rule is { } r)
@@ -115,7 +116,9 @@
                 if (_date == null || _time == null) return;
                 _window.Name = _name;
                 _window.Enabled = _enabled;
-                _window.StartUtc = DateTime.SpecifyKind(_date.Value.Date + _time.Value, DateTimeKind.Utc);
+                var start = MonitoringTime.StartUtc(_date.Value, _time.Value, Window?.StartUtc, TimeZoneInfo.Local);
+                if (start == null) { _error = Loc["Monitoring.InvalidLocalTime"]; return; }
+                _window.StartUtc = start.Value;
                 _window.ProfileIds = profiles;
                 _window.DeviceIds = _targets.Devices.Select(x => x.Id).ToArray();
                 _window.GroupIds = _targets.Groups.Select(x => x.Id).ToArray();
