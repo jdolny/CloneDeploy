@@ -26,10 +26,24 @@ internal static partial class SnmpRunner
         var user = previous.Parameters.UserName;
         var v2 = previous.Version == VersionCode.V2;
         var remaining = 160;
+        var cache = new Dictionary<string, Dictionary<string, ISnmpData>>();
+        var wanted = plan.Metrics.Where(m => m.Source == MetricSource.Column)
+            .SelectMany(m => new[] { m.Oid, m.CapacityOid, m.LabelOid }).OfType<string>().ToHashSet();
         // Walk fixed, single-index columns together. Never join sparse columns by position alone.
         async Task<List<(int Index, ISnmpData?[] Cells)>> Rows(params string[] columns)
         {
-            try { return await Walk(columns); }
+            try
+            {
+                var rows = await Walk(columns);
+                // Keep complete shared columns only. A sparse secondary column needs its own walk.
+                if (rows.Count is > 0 and <= 128 && wanted.Count != 0)
+                {
+                    for (var i = 0; i < columns.Length; i++)
+                        if (wanted.Contains(columns[i]) && rows.All(r => r.Cells[i] != null))
+                            cache[columns[i]] = rows.ToDictionary(r => r.Index.ToString(System.Globalization.CultureInfo.InvariantCulture), r => r.Cells[i]!);
+                }
+                return rows;
+            }
             catch (Exception) { return []; } // Failure of one optional table must not discard the others.
         }
 
@@ -111,10 +125,106 @@ internal static partial class SnmpRunner
             return [];
         }
 
+        var truncated = false;
+        var readings = new List<TemplateReading>();
+        var scalars = new Dictionary<string, double?>();
+        async Task Fetch(params string?[] requested)
+        {
+            foreach (var batch in requested.OfType<string>().Where(id => id.Length > 0 && !scalars.ContainsKey(id)).Distinct().Chunk(12))
+            {
+                if (ct.IsCancellationRequested) break;
+                var received = await Scalars(batch);
+                // A device can reject a large GET even when individual OIDs are supported.
+                if (received.Count == 0 && batch.Length > 4 && !ct.IsCancellationRequested)
+                {
+                    foreach (var group in batch.Chunk(4))
+                        foreach (var pair in await Scalars(group)) scalars[pair.Key] = pair.Value;
+                }
+                else foreach (var pair in received) scalars[pair.Key] = pair.Value;
+            }
+        }
+
+        async Task ReadMetrics()
+        {
+            var single = plan.Metrics.Where(m => m.Source == MetricSource.Scalar).ToArray();
+            await Fetch(single.SelectMany(m => new[] { m.Oid, m.CapacityOid }).ToArray());
+            foreach (var m in single)
+                if (scalars.GetValueOrDefault(m.Oid) is double value)
+                    readings.Add(new(m.Key, value, scalars.GetValueOrDefault(m.CapacityOid ?? "")));
+
+            // Read each table column once. Join by the full suffix, including multi-part printer indexes.
+            async Task<Dictionary<string, ISnmpData>> Column(string? root)
+            {
+                if (string.IsNullOrEmpty(root)) return [];
+                if (cache.TryGetValue(root, out var stored)) return stored;
+                var cells = cache[root] = new();
+                var cursor = root;
+                int size = 16;
+                try
+                {
+                    while (remaining-- > 0 && !ct.IsCancellationRequested)
+                    {
+                        var vars = new List<Variable> { new(new ObjectIdentifier(cursor)) };
+                        var query = v2
+                            ? new GetBulkRequestMessage(Messenger.NextRequestId, VersionCode.V2, user, 0, size, vars)
+                            : new GetBulkRequestMessage(VersionCode.V3, Messenger.NextMessageId, Messenger.NextRequestId,
+                                user, OctetString.Empty, 0, size, vars, privacy, Messenger.MaxMessageSize, previous);
+                        var reply = await query.GetResponseAsync(endpoint, ct);
+                        if (!Matches(query, reply)) break;
+                        var code = (ErrorCode)reply.Pdu().ErrorStatus.ToInt32();
+                        if (code == ErrorCode.TooBig && size > 1) { size /= 2; continue; }
+                        if (code != ErrorCode.NoError || reply.Variables().Count is 0 || reply.Variables().Count > size) break;
+                        previous = reply;
+                        foreach (var field in reply.Variables())
+                        {
+                            var oid = field.Id.ToString();
+                            if (field.Data.TypeCode == SnmpType.EndOfMibView || !oid.StartsWith(root + ".", StringComparison.Ordinal)) return cells;
+                            if (cells.Count == 128 || !SnmpHardwarePlan.ValidOid(oid) || SnmpBrowse.Compare(cursor, oid) >= 0)
+                            {
+                                truncated = true;
+                                cells.Clear();
+                                return cells;
+                            }
+                            cells[oid[(root.Length + 1)..]] = field.Data;
+                            cursor = oid;
+                        }
+                    }
+                }
+                catch (Exception) { /* Optional table unavailable. */ }
+                cells.Clear();
+                return cells;
+            }
+            foreach (var m in plan.Metrics.Where(m => m.Source == MetricSource.Column))
+            {
+                var column = await Column(m.Oid);
+                if (column.Count == 0) continue;
+                if (readings.Count >= 256) { truncated = true; break; }
+                if (m.Aggregate)
+                {
+                    var numbers = column.Values.Select(Number).OfType<double>().ToArray();
+                    if (numbers.Length > 0)
+                        readings.Add(new(m.Key, m.Calculation switch {
+                            MetricCalculation.Maximum => numbers.Max(), MetricCalculation.Minimum => numbers.Min(), _ => numbers.Average() }));
+                    continue;
+                }
+                var capacities = await Column(m.CapacityOid);
+                var labels = await Column(m.LabelOid);
+                foreach (var (index, cell) in column)
+                {
+                    if (readings.Count >= 256) { truncated = true; break; }
+                    if (Number(cell) is not double value) continue;
+                    var label = labels.GetValueOrDefault(index) is OctetString text
+                        ? new string(text.ToString(System.Text.Encoding.UTF8).Where(c => !char.IsControl(c)).Take(80).ToArray()).Trim() : "";
+                    readings.Add(new(m.Key, value, Number(capacities.GetValueOrDefault(index)), index, label.Length > 0 ? label : null));
+                }
+            }
+        }
+
         bool netCpu = false, netMemory = false;
         try
         {
-            var values = await Scalars(plan.CpuOid, plan.MemoryOid, plan.FreeOid, plan.TemperatureOid);
+            await Fetch(plan.CpuOid, plan.MemoryOid, plan.FreeOid, plan.TemperatureOid);
+            var values = scalars;
             cpu = values.GetValueOrDefault(plan.CpuOid ?? "");
             if (plan.CpuIdle) cpu = 100 - cpu;
             memory = SnmpHardwarePlan.MemoryPercent(plan.Calculation, values.GetValueOrDefault(plan.MemoryOid ?? ""),
@@ -141,8 +251,9 @@ internal static partial class SnmpRunner
             var needRam = plan.HostResources && memory == null && string.IsNullOrEmpty(plan.MemoryOid);
             if (needCpu || needRam)
             {
-                var extra = await Scalars(needCpu ? SnmpHardwarePlan.Idle : null,
+                await Fetch(needCpu ? SnmpHardwarePlan.Idle : null,
                     needRam ? SnmpHardwarePlan.FreeRam : null, needRam ? SnmpHardwarePlan.TotalRam : null);
+                var extra = scalars;
                 if (needCpu && extra.GetValueOrDefault(SnmpHardwarePlan.Idle) is double idle and >= 0 and <= 100)
                 {
                     cpu = 100 - idle;
@@ -245,10 +356,15 @@ internal static partial class SnmpRunner
             }
         }
         catch (Exception) { /* Keep completed readings if the remaining optional queries time out. */ }
+        if (!ct.IsCancellationRequested && plan.Metrics.Count > 0)
+        {
+            try { await ReadMetrics(); }
+            catch (Exception) { /* Retain the base inventory and completed measurements. */ }
+        }
         var result = new SnmpHardware(cpu is >= 0 and <= 100 ? cpu : null, memory is >= 0 and <= 100 ? memory : null,
             temperature is >= -273.15 and <= 1000 ? temperature : null, watts is >= 0 and <= 10000000 ? watts : null,
             budget is > 0 and <= 10000000 ? budget : null)
-            { NetCpu = netCpu, NetMemory = netMemory, CalculationsSupported = true };
+            { NetCpu = netCpu, NetMemory = netMemory, CalculationsSupported = true, Truncated = truncated, Readings = readings.ToArray() };
         return result.Valid() ? result : null;
     }
 }

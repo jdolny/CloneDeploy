@@ -4,6 +4,10 @@ The header shows the most recent check and the earliest scheduled check across t
 
 Open **Monitoring > Network Devices** and select a target name. The overview shows its device type, address, source, assigned profiles and individual check results. Check times use the server’s local time zone. Select **Refresh** to request current data or **Edit** to change the target.
 
+## Template metrics
+
+The assigned [SNMP template](templates.md) groups current readings on the overview. Enable **Record history** in a template copy to keep selected metrics on **Performance**. Select **Named metric** or **Table metric** from the browser mapping menu to add custom readings.
+
 ## Discover SNMP
 
 Save an [SNMP credential and monitoring source](targets.md) on a target, then open **Overview** and select **Discover SNMP**. You need administrator access, Monitoring View and Monitoring Edit. You can test a disabled target without a profile or template. A designated agent must be connected to the server handling the request. The server never silently substitutes itself for a disconnected probe.
@@ -34,7 +38,7 @@ For example, select the UCD-SNMP-MIB memory branch (1.3.6.1.4.1.2021.4) and map 
 
 ## SNMP system information
 
-A successful [SNMP system check](targets.md) displays the system name, description, object ID, contact, location and SNMP uptime. The [standard system group](https://www.rfc-editor.org/rfc/rfc3418.html#section-4) measures uptime since management services were initialized. It can differ from hardware uptime.
+A successful [SNMP poll](targets.md) displays the system name, description, object ID, contact, location and SNMP uptime. The [standard system group](https://www.rfc-editor.org/rfc/rfc3418.html#section-4) measures uptime since management services were initialized. It can differ from hardware uptime.
 
 **Last collected** shows when these values were received. If a later check fails, the previous information remains visible with its original timestamp. Missing values appear as a dash.
 

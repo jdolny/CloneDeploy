@@ -223,7 +223,7 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
         return jobs;
     }
 
-    private sealed record Binding(SnmpAccess? Access, int? TemplateId, SnmpHardwarePlan? Plan);
+    private sealed record Binding(SnmpAccess? Access, int? TemplateId, SnmpHardwarePlan? Plan, SnmpHardware? Previous);
 
     private async Task<Binding?> ResolveSnmpAsync(NetworkJob job, NetworkSettings settings, CancellationToken ct)
     {
@@ -237,11 +237,12 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                 s.Lease == job.Lease && s.MonitorId == job.MonitorId && s.TargetRevision == n.CheckRevision &&
                 c.Kind != CredentialKind.Password && n.Profiles.Any(p => p.Network && p.Enabled &&
                     (p.DirectCheckId != null || !n.ExcludedChecks.Contains(job.MonitorId)) && p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == s.MonitorRevision && m.Type == job.Definition!.Type))
-            select new { n.SnmpPort, n.SnmpTemplateId, Plan = n.SnmpTemplate!.PlanJson, Credential = c }).SingleOrDefaultAsync(ct);
+            select new { n.SnmpPort, n.SnmpTemplateId, Plan = n.SnmpTemplate!.PlanJson, Credential = c, s.HardwareJson }).SingleOrDefaultAsync(ct);
         if (row == null) return null;
         settings.Port = row.SnmpPort;
         return new(ManagedCredentialAdministration.ReadSnmp(row.Credential, protector), row.SnmpTemplateId,
-            row.Plan == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(row.Plan));
+            row.Plan == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(row.Plan),
+            row.HardwareJson == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardware>(row.HardwareJson));
     }
 
     private async Task<ServiceAccess?> ResolveServiceAsync(NetworkJob job, CancellationToken ct)
@@ -272,8 +273,15 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
         var access = job.CredentialId != null && settings?.CanUseAccess(job.Definition!.Type) == true
             ? await ResolveServiceAsync(job, ct) : null;
         var start = clock.GetUtcNow();
+        var plan = system ? binding?.Plan : null;
+        var hasMappings = plan?.Metrics.Count > 0;
+        if (plan != null && binding?.Previous is { } last && !last.Truncated && last.RetryMissingUtc > start.UtcDateTime)
+        {
+            var keys = last.Readings.Select(r => r.Key).ToHashSet();
+            plan.Metrics.RemoveAll(m => m.Source is MetricSource.Column or MetricSource.Scalar && !keys.Contains(m.Key));
+        }
         var request = new NetworkRequest(Guid.NewGuid(), job.DeviceGuid, start.AddSeconds((settings?.TimeoutSeconds ?? 2) + 4),
-            job.Host, job.Definition?.Type ?? default, settings, binding?.Access, DiscoverInterfaces: system, Hardware: system ? binding?.Plan : null, Access: access);
+            job.Host, job.Definition?.Type ?? default, settings, binding?.Access, DiscoverInterfaces: system, Hardware: plan?.Valid() == true ? plan : null, Access: access);
         var measureLoss = request.Type == MonitorType.Ping && settings?.MaxLossPercent != null;
         var internet = (measureLoss || request.Type == MonitorType.Internet) && settings != null
             ? await InternetPoll.RunAsync(source, clock, job.ProbeId, job.DeviceGuid, settings, ct, measureLoss ? job.Host : null) : null;
@@ -352,6 +360,8 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                     var hw = System.Text.Json.JsonSerializer.Deserialize<SnmpHardware>(sample.HardwareJson);
                     double? readingValue = settings!.Metric!.Preset switch
                     {
+                        SnmpPreset.Template when settings.Metric.TemplateId == target.SnmpTemplateId => hw?.Readings.FirstOrDefault(r => r.Key == settings.Metric.TemplateKey &&
+                            (r.Index ?? "") == (settings.Metric.RowIndex ?? ""))?.Value,
                         SnmpPreset.HardwareCpu => hw?.Cpu,
                         SnmpPreset.HardwareMemory => hw?.Memory,
                         SnmpPreset.HardwareTemperature => hw?.Celsius,
@@ -445,8 +455,27 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
             if (system && success == true)
             {
                 state.SnmpSystemJson = System.Text.Json.JsonSerializer.Serialize(reply!.SystemInfo);
-                state.HardwareJson = binding?.Plan != null && reply.Hardware?.ForPlan(binding.Plan) is { } hardware
-                    ? System.Text.Json.JsonSerializer.Serialize(hardware) : null;
+                var elapsed = (now - (state.SnmpCollectedUtc ?? now)).TotalSeconds;
+                var hardware = plan == null ? null : reply.Hardware?.ForPlan(plan, binding?.Previous,
+                    elapsed <= 2 * monitor.SampleSeconds + 30 ? elapsed : 0);
+                // A device may implement none of a template's optional columns. Preserve its
+                // retry deadline even when the last supported reading disappeared.
+                if (hardware == null && hasMappings && plan?.Metrics.All(m => m.Source is MetricSource.Column or MetricSource.Scalar) == true)
+                    hardware = new SnmpHardware(null, null, null, null, null);
+                if (hardware != null && plan != null)
+                {
+                    var retry = binding?.Previous?.RetryMissingUtc;
+                    hardware = hardware with { RetryMissingUtc = retry > now ? retry : now.AddMinutes(15) };
+                    var record = plan.Metrics.Where(x => x.History).ToDictionary(x => x.Key);
+                    foreach (var point in hardware.Readings)
+                    {
+                        if (point.Value == null || !record.TryGetValue(point.Key, out var mapping)) continue;
+                        db.Add(new NetworkSample { TargetId = target.Id, MonitorId = monitor.Id, TargetRevision = target.CheckRevision,
+                            MonitorRevision = monitor.Revision, AtUtc = now, Reading = point.Value,
+                            TemplateMetric = $"{target.SnmpTemplateId}:{point.Identity}", MetricName = point.Title(mapping), MetricUnit = mapping.Unit });
+                    }
+                }
+                state.HardwareJson = hardware == null ? null : System.Text.Json.JsonSerializer.Serialize(hardware);
                 state.SnmpCollectedUtc = now;
                 if (payload != null)
                 {
@@ -539,7 +568,7 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                     db.Add(new NetworkSample { TargetId = target.Id, MonitorId = monitor.Id, TargetRevision = target.CheckRevision,
                         MonitorRevision = monitor.Revision, AtUtc = now, Milliseconds = reply!.Milliseconds, PacketLoss = loss, Reading = sampleReading });
             }
-            if (success != null && state.SinceUtc <= now.AddSeconds(-(success.Value ? settings!.RecoverySeconds : settings!.DurationSeconds)))
+            if (!monitor.AutomaticSnmp && success != null && state.SinceUtc <= now.AddSeconds(-(success.Value ? settings!.RecoverySeconds : settings!.DurationSeconds)))
             {
                 // If a sibling fails between availability polls, verify the device before alerting.
                 // Only the first failure schedules a retry, so an independent fault cannot loop.

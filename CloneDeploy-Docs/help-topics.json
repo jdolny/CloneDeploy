@@ -1,5 +1,25 @@
 [
   {
+    "route": "/monitoring/configuration",
+    "title": "Monitoring Profiles",
+    "href": "ui/monitoring/profiles.html"
+  },
+  {
+    "route": "/monitoring/configuration/templates",
+    "title": "SNMP Templates",
+    "href": "ui/monitoring/templates.html"
+  },
+  {
+    "route": "/monitoring/configuration/notifications",
+    "title": "Notification Rules",
+    "href": "ui/monitoring/notifications.html"
+  },
+  {
+    "route": "/monitoring/configuration/{Section}",
+    "title": "Configuration",
+    "href": "ui/monitoring/profiles.html"
+  },
+  {
     "route": "/actions/linuxupdate/{Id:int}",
     "title": "Linux Update actions",
     "href": "ui/policies-actions/linuxupdate-actions.html"

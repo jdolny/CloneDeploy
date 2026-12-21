@@ -3968,6 +3968,9 @@ namespace CloneDeploy_Server.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AutomaticSnmp")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("BuiltInKey")
                         .HasColumnType("text");
 
@@ -4669,6 +4672,12 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<DateTime>("AtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("MetricName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MetricUnit")
+                        .HasColumnType("text");
+
                     b.Property<double>("Milliseconds")
                         .HasColumnType("double precision");
 
@@ -4689,6 +4698,9 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<Guid>("TargetRevision")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("TemplateMetric")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -6104,15 +6116,75 @@ namespace CloneDeploy_Server.Migrations
                     b.HasData(
                         new
                         {
+                            Id = -5,
+                            Name = "pfSense",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"states\",\"Name\":\"Active states\",\"Group\":\"Firewall\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.12325.1.200.1.3.1.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"stateLimit\",\"Name\":\"Maximum states\",\"Group\":\"Firewall\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.12325.1.200.1.5.1.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"stateUsage\",\"Name\":\"State utilization\",\"Group\":\"Firewall\",\"Source\":0,\"Calculation\":1,\"Oid\":\"1.3.6.1.4.1.12325.1.200.1.3.1.0\",\"CapacityOid\":\"1.3.6.1.4.1.12325.1.200.1.5.1.0\",\"LabelOid\":null,\"Unit\":\"%\",\"Multiplier\":1,\"Precision\":2,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"filter\",\"Name\":\"Packet filter\",\"Group\":\"Firewall\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.12325.1.200.1.1.1.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{\"1\":\"Running\",\"2\":\"Stopped\"}},{\"Key\":\"load1\",\"Name\":\"1 minute\",\"Group\":\"Load average\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.2021.10.1.5.1\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":0.01,\"Precision\":2,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"load5\",\"Name\":\"5 minutes\",\"Group\":\"Load average\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.2021.10.1.5.2\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":0.01,\"Precision\":2,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"load15\",\"Name\":\"15 minutes\",\"Group\":\"Load average\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.2021.10.1.5.3\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":0.01,\"Precision\":2,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"storage\",\"Name\":\"Storage used\",\"Group\":\"Storage\",\"Source\":1,\"Calculation\":1,\"Oid\":\"1.3.6.1.2.1.25.2.3.1.6\",\"CapacityOid\":\"1.3.6.1.2.1.25.2.3.1.5\",\"LabelOid\":\"1.3.6.1.2.1.25.2.3.1.3\",\"Unit\":\"%\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Firewall\",\"MatchDescription\":\"pfSense\",\"MatchObjectId\":null,\"Cisco\":false,\"HostResources\":true,\"Sensors\":true,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":null,\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -6,
+                            Name = "Cisco ASA",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"connections\",\"Name\":\"Active connections\",\"Group\":\"Firewall\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.9.9.147.1.2.2.2.1.5.40.6\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Firewall\",\"MatchDescription\":\"Adaptive Security Appliance\",\"MatchObjectId\":null,\"Cisco\":false,\"HostResources\":false,\"Sensors\":false,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":\"1.3.6.1.4.1.9.9.109.1.1.1.1.8.1\",\"MemoryOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.5.1\",\"FreeOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.6.1\",\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -7,
+                            Name = "SonicWall",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"connections\",\"Name\":\"Active connections\",\"Group\":\"Firewall\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.8741.1.3.1.2.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Firewall\",\"MatchDescription\":\"SonicWall\",\"MatchObjectId\":\"1.3.6.1.4.1.8741\",\"Cisco\":false,\"HostResources\":true,\"Sensors\":false,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":\"1.3.6.1.4.1.8741.1.3.1.3.0\",\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -8,
+                            Name = "Ubiquiti UniFi",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"clients\",\"Name\":\"Clients\",\"Group\":\"Wireless\",\"Source\":1,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.41112.1.6.1.2.1.8\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Network\",\"MatchDescription\":\"UniFi\",\"MatchObjectId\":\"1.3.6.1.4.1.41112\",\"Cisco\":false,\"HostResources\":true,\"Sensors\":true,\"Vlans\":true,\"Power\":true,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":null,\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -9,
+                            Name = "APC Smart-UPS",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"charge\",\"Name\":\"Battery charge\",\"Group\":\"Battery\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.318.1.1.1.2.2.1.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"%\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"runtime\",\"Name\":\"Estimated runtime\",\"Group\":\"Battery\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.2.1.33.1.2.3.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"min\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"source\",\"Name\":\"Output source\",\"Group\":\"Power\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.2.1.33.1.4.1.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{\"1\":\"Other\",\"2\":\"None\",\"3\":\"Normal\",\"4\":\"Bypass\",\"5\":\"Battery\",\"6\":\"Booster\",\"7\":\"Reducer\"}}],\"Category\":\"UPS\",\"MatchDescription\":\"APC\",\"MatchObjectId\":\"1.3.6.1.4.1.318\",\"Cisco\":false,\"HostResources\":false,\"Sensors\":false,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":null,\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -10,
+                            Name = "CyberPower",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"charge\",\"Name\":\"Battery charge\",\"Group\":\"Battery\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.3808.1.1.1.2.2.1.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"%\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"runtime\",\"Name\":\"Estimated runtime\",\"Group\":\"Battery\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.2.1.33.1.2.3.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"min\",\"Multiplier\":1,\"Precision\":0,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"source\",\"Name\":\"Output source\",\"Group\":\"Power\",\"Source\":0,\"Calculation\":0,\"Oid\":\"1.3.6.1.2.1.33.1.4.1.0\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{\"1\":\"Other\",\"2\":\"None\",\"3\":\"Normal\",\"4\":\"Bypass\",\"5\":\"Battery\",\"6\":\"Booster\",\"7\":\"Reducer\"}}],\"Category\":\"UPS\",\"MatchDescription\":\"CyberPower\",\"MatchObjectId\":\"1.3.6.1.4.1.3808\",\"Cisco\":false,\"HostResources\":false,\"Sensors\":false,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":null,\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -11,
+                            Name = "Generic Printer",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"supplies\",\"Name\":\"Remaining\",\"Group\":\"Supplies\",\"Source\":1,\"Calculation\":1,\"Oid\":\"1.3.6.1.2.1.43.11.1.1.9\",\"CapacityOid\":\"1.3.6.1.2.1.43.11.1.1.8\",\"LabelOid\":\"1.3.6.1.2.1.43.11.1.1.6\",\"Unit\":\"%\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{}},{\"Key\":\"pages\",\"Name\":\"Lifetime count\",\"Group\":\"Printer\",\"Source\":1,\"Calculation\":0,\"Oid\":\"1.3.6.1.2.1.43.10.2.1.4\",\"CapacityOid\":null,\"LabelOid\":null,\"Unit\":\"\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Printer\",\"MatchDescription\":\"Printer\",\"MatchObjectId\":null,\"Cisco\":false,\"HostResources\":false,\"Sensors\":false,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":null,\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -12,
+                            Name = "Synology",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"storage\",\"Name\":\"Storage used\",\"Group\":\"Storage\",\"Source\":1,\"Calculation\":1,\"Oid\":\"1.3.6.1.2.1.25.2.3.1.6\",\"CapacityOid\":\"1.3.6.1.2.1.25.2.3.1.5\",\"LabelOid\":\"1.3.6.1.2.1.25.2.3.1.3\",\"Unit\":\"%\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Storage\",\"MatchDescription\":\"Synology\",\"MatchObjectId\":\"1.3.6.1.4.1.6574\",\"Cisco\":false,\"HostResources\":true,\"Sensors\":false,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":null,\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":\"1.3.6.1.4.1.6574.1.2.0\",\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -13,
+                            Name = "QNAP",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"storage\",\"Name\":\"Storage used\",\"Group\":\"Storage\",\"Source\":1,\"Calculation\":1,\"Oid\":\"1.3.6.1.2.1.25.2.3.1.6\",\"CapacityOid\":\"1.3.6.1.2.1.25.2.3.1.5\",\"LabelOid\":\"1.3.6.1.2.1.25.2.3.1.3\",\"Unit\":\"%\",\"Multiplier\":1,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Storage\",\"MatchDescription\":\"QNAP\",\"MatchObjectId\":\"1.3.6.1.4.1.24681\",\"Cisco\":false,\"HostResources\":true,\"Sensors\":true,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":\"1.3.6.1.4.1.24681.1.3.1.0\",\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
+                            Id = -14,
+                            Name = "Hardware sensors",
+                            PlanJson = "{\"Metrics\":[{\"Key\":\"temperatures\",\"Name\":\"Temperature\",\"Group\":\"Sensors\",\"Source\":1,\"Calculation\":0,\"Oid\":\"1.3.6.1.4.1.2021.13.16.2.1.3\",\"CapacityOid\":null,\"LabelOid\":\"1.3.6.1.4.1.2021.13.16.2.1.2\",\"Unit\":\"\\u00B0C\",\"Multiplier\":0.001,\"Precision\":1,\"Overview\":true,\"History\":false,\"Labels\":{}}],\"Category\":\"Universal\",\"MatchDescription\":\"ENTITY-SENSOR\",\"MatchObjectId\":null,\"Cisco\":false,\"HostResources\":true,\"Sensors\":true,\"Vlans\":false,\"Power\":false,\"CpuIdle\":false,\"Formula\":null,\"VlanColumn\":null,\"BridgeIndexed\":false,\"CpuOid\":null,\"MemoryOid\":null,\"FreeOid\":null,\"TemperatureOid\":null,\"TemperatureFactor\":1,\"PortPowerColumn\":null,\"PowerFactor\":1}"
+                        },
+                        new
+                        {
                             Id = -1,
                             Name = "Generic Switch",
-                            PlanJson = "{\"HostResources\":true,\"Sensors\":true,\"Vlans\":true,\"Power\":true}"
+                            PlanJson = "{\"Category\":\"Switch\",\"HostResources\":true,\"Sensors\":true,\"Vlans\":true,\"Power\":true}"
                         },
                         new
                         {
                             Id = -2,
                             Name = "Cisco IOS (index 1)",
-                            PlanJson = "{\"Cisco\":true,\"CpuOid\":\"1.3.6.1.4.1.9.9.109.1.1.1.1.8.1\",\"MemoryOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.5.1\",\"FreeOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.6.1\",\"Sensors\":true,\"Vlans\":true,\"Power\":true}"
+                            PlanJson = "{\"Category\":\"Switch\",\"MatchDescription\":\"Cisco IOS\",\"Cisco\":true,\"CpuOid\":\"1.3.6.1.4.1.9.9.109.1.1.1.1.8.1\",\"MemoryOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.5.1\",\"FreeOid\":\"1.3.6.1.4.1.9.9.48.1.1.1.6.1\",\"Sensors\":true,\"Vlans\":true,\"Power\":true}"
                         },
                         new
                         {
@@ -6124,7 +6196,7 @@ namespace CloneDeploy_Server.Migrations
                         {
                             Id = -3,
                             Name = "FortiGate",
-                            PlanJson = "{\"CpuOid\":\"1.3.6.1.4.1.12356.101.4.1.3.0\",\"MemoryOid\":\"1.3.6.1.4.1.12356.101.4.1.4.0\"}"
+                            PlanJson = "{\"Category\":\"Firewall\",\"MatchObjectId\":\"1.3.6.1.4.1.12356\",\"MatchDescription\":\"FortiGate\",\"Metrics\":[{\"Key\":\"sessions\",\"Name\":\"Active sessions\",\"Group\":\"Firewall\",\"Oid\":\"1.3.6.1.4.1.12356.101.4.1.8.0\"}],\"CpuOid\":\"1.3.6.1.4.1.12356.101.4.1.3.0\",\"MemoryOid\":\"1.3.6.1.4.1.12356.101.4.1.4.0\"}"
                         });
                 });
 
@@ -8726,10 +8798,12 @@ namespace CloneDeploy_Server.Migrations
                         .HasForeignKey("DefaultTemplateId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", "DirectCheck")
                         .WithMany()
                         .HasForeignKey("DirectCheckId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("DirectCheck");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MulticastSession", b =>

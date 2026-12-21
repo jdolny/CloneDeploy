@@ -32,6 +32,7 @@
     <MudItem xs="12" md="7"><MudTextField @bind-Value="Plan.PortPowerColumn" Label="@Loc["Monitoring.PortPowerColumn"]" MaxLength="128" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12" md="5"><MudNumericField @bind-Value="Plan.PowerFactor" Label="@Loc["Monitoring.PowerFactor"]" T="double" Min="0.000001" Max="1000d" Variant="Variant.Outlined" /></MudItem>
 </MudGrid>
+<TemplateMappings Plan="Plan" />
 
 @code {
     [Parameter, EditorRequired] public SnmpHardwarePlan Plan { get; set; } = null!;

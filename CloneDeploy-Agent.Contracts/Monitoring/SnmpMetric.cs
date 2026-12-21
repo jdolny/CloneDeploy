@@ -1,10 +1,13 @@
 namespace CloneDeploy_Agent.Contracts;
 
-public enum SnmpPreset { Custom, UpsCharge, UpsMinutes, UpsSource, PrinterSupply, PrinterCount, UnifiClients, FortiSessions, HardwareCpu, HardwareMemory, HardwareTemperature, HardwarePower }
+public enum SnmpPreset { Custom, UpsCharge, UpsMinutes, UpsSource, PrinterSupply, PrinterCount, UnifiClients, FortiSessions, HardwareCpu, HardwareMemory, HardwareTemperature, HardwarePower, Template }
 public enum SnmpComparison { Observe, Above, Below, Equal, NotEqual }
 
 public sealed class SnmpMetric
 {
+    public int? TemplateId { get; set; }
+    public string? TemplateKey { get; set; }
+    public string? RowIndex { get; set; }
     public SnmpPreset Preset { get; set; }
     public string Oid { get; set; } = "";
     public string? CapacityOid { get; set; }
@@ -14,7 +17,7 @@ public sealed class SnmpMetric
     public double Threshold { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool FromInventory => Preset is SnmpPreset.HardwareCpu or SnmpPreset.HardwareMemory or SnmpPreset.HardwareTemperature or SnmpPreset.HardwarePower;
+    public bool FromInventory => Preset is SnmpPreset.HardwareCpu or SnmpPreset.HardwareMemory or SnmpPreset.HardwareTemperature or SnmpPreset.HardwarePower or SnmpPreset.Template;
 
     public static SnmpMetric Create(SnmpPreset preset)
     {
@@ -38,6 +41,8 @@ public sealed class SnmpMetric
     }
 
     public bool Valid() => Enum.IsDefined(Preset) && Enum.IsDefined(Comparison) &&
+        (Preset != SnmpPreset.Template || TemplateId is not (null or 0) && TemplateMetric.ValidKey(TemplateKey) &&
+            (string.IsNullOrEmpty(RowIndex) || TemplateMetric.ValidIndex(RowIndex))) &&
         (FromInventory ? Oid == "" && string.IsNullOrEmpty(CapacityOid) && Multiplier == 1 : SnmpHardwarePlan.ValidOid(Oid)) &&
         (string.IsNullOrEmpty(CapacityOid) || CapacityOid != Oid && SnmpHardwarePlan.ValidOid(CapacityOid)) &&
         Unit is { Length: <= 16 } && Unit.All(c => char.IsLetterOrDigit(c) || "%°/ ._-".Contains(c)) &&

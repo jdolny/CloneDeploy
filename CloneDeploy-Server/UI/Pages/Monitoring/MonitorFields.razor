@@ -128,7 +128,11 @@
                     }
                 </MudSelect>
             </MudItem>
-            @if (!metric.FromInventory)
+            @if (metric.Preset == SnmpPreset.Template)
+            {
+                <MudItem xs="12"><TemplateMetricPicker Metric="metric" /></MudItem>
+            }
+            else if (!metric.FromInventory)
             {
             <MudItem xs="12"><MudTextField @bind-Value="metric.Oid" Required="true" MaxLength="128" Label="@Loc["Monitoring.MetricOid"]" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12"><MudTextField @bind-Value="metric.CapacityOid" MaxLength="128" Label="@Loc["Monitoring.CapacityOid"]" Variant="Variant.Outlined" /></MudItem>

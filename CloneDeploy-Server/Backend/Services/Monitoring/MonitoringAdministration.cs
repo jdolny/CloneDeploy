@@ -51,7 +51,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
     {
         if (!await ViewAsync()) return ServiceResult<List<MonitorDefinition>>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
-        return ServiceResult<List<MonitorDefinition>>.Ok(await db.Set<MonitorDefinition>().AsNoTracking().Where(m => !m.ServiceOnly).OrderBy(m => m.Name).ToListAsync());
+        return ServiceResult<List<MonitorDefinition>>.Ok(await db.Set<MonitorDefinition>().AsNoTracking().Where(m => !m.AutomaticSnmp && !m.ServiceOnly).OrderBy(m => m.Name).ToListAsync());
     }, logger);
 
     public Task<ServiceResult<List<ProfileSummary>>> ProfilesAsync() => ServiceOperations.RunAsync(async () =>
@@ -137,7 +137,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
 
         var item = input.Id == 0 ? new MonitorDefinition() : await db.Set<MonitorDefinition>().FindAsync(input.Id);
         if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
-        if (input.Id != 0 && item.Local != input.Local || input.ServiceOnly != service || input.Id != 0 && item.ServiceOnly != service || item.BuiltInKey != null || input.BuiltInKey != null) return ServiceResult.Fail(Forbidden);
+        if (input.Id != 0 && item.Local != input.Local || input.ServiceOnly != service || input.Id != 0 && item.ServiceOnly != service || item.AutomaticSnmp || input.AutomaticSnmp || item.BuiltInKey != null || input.BuiltInKey != null) return ServiceResult.Fail(Forbidden);
         if (item.Type == MonitorType.Script && !await CanDeployAsync()) return ServiceResult.Fail(Forbidden);
         if ((input.Type == MonitorType.SnmpValue || item.Type == MonitorType.SnmpValue) && !await CanBindSnmpAsync())
             return ServiceResult.Fail(Forbidden);
@@ -146,6 +146,14 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
             input.Type == MonitorType.Ping && options.MaxLossPercent != null &&
                 (options.TimeoutSeconds > 10 || input.SampleSeconds < options.TimeoutSeconds * InternetSettings.Attempts)))
             return ServiceResult.Fail("Monitoring.InvalidServiceOptions");
+        if (settings is NetworkSettings { Metric: { Preset: SnmpPreset.Template } mapped })
+        {
+            var template = await db.Set<SnmpTemplate>().FindAsync(mapped.TemplateId);
+            var mapping = template == null ? null : JsonSerializer.Deserialize<SnmpHardwarePlan>(template.PlanJson)!
+                .Metrics.FirstOrDefault(m => m.Key == mapped.TemplateKey);
+            if (mapping == null || mapping.Indexed != !string.IsNullOrEmpty(mapped.RowIndex) || mapping.Unit != mapped.Unit)
+                return ServiceResult.Fail("Monitoring.InvalidMetric");
+        }
         if (settings is NetworkSettings net && (net.Metric != null) != (input.Type == MonitorType.SnmpValue))
             return ServiceResult.Fail("Monitoring.InvalidMetric");
         if (settings is NetworkSettings { Dns: not null } && input.Type != MonitorType.Dns)
@@ -202,7 +210,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
             {
                 if (option.Id != check.Id || !assigned.Contains(check.Id)) return ServiceResult.Fail(Conflict);
                 var previous = await db.Set<MonitorDefinition>().FindAsync(check.Id);
-                if (previous == null || previous.Revision != check.Revision || previous.ServiceOnly) return ServiceResult.Fail(Conflict);
+                if (previous == null || previous.Revision != check.Revision || previous.ServiceOnly || previous.AutomaticSnmp) return ServiceResult.Fail(Conflict);
                 if (previous.Type == MonitorType.Script && !await CanDeployAsync() ||
                     previous.Type == MonitorType.SnmpValue && !await CanBindSnmpAsync()) return ServiceResult.Fail(Forbidden);
                 if (targetId != null && previous.Type != check.Type && await db.Set<NetworkDependency>()
@@ -240,7 +248,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
         if (!ValidText(input.Name, input.Description) || !PolicyPlatformRules.Valid(input.Platforms))
             return ServiceResult.Fail("Monitoring.Invalid");
-        if (input.Enabled && input.Monitors.Count == 0)
+        if (input.Enabled && input.Monitors.Count == 0 && (!input.Network || input.DefaultCredentialId == null))
             return ServiceResult.Fail("Monitoring.MissingTargets");
         await using var db = await factory.CreateContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -265,7 +273,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         var groups = input.Groups.Select(x => x.Id).Distinct().ToArray();
         var devices = input.Devices.Select(x => x.Id).Distinct().ToArray();
         var hadScripts = item.Monitors.Any(m => m.Type == MonitorType.Script);
-        item.Monitors = await db.Set<MonitorDefinition>().Where(m => !m.ServiceOnly && monitors.Contains(m.Id)).ToListAsync();
+        item.Monitors = await db.Set<MonitorDefinition>().Where(m => !m.AutomaticSnmp && !m.ServiceOnly && monitors.Contains(m.Id)).ToListAsync();
         if ((hadScripts || item.Monitors.Any(m => m.Type == MonitorType.Script)) && !await CanDeployAsync())
             return ServiceResult.Fail(Forbidden);
         if (item.Monitors.Any(m => input.Network ? !NetworkAssignments.Types.Contains(m.Type) :
@@ -290,7 +298,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         object? item = profile ? await db.Set<MonitoringProfile>().FindAsync(id) : await db.Set<MonitorDefinition>().FindAsync(id);
         if (item == null || (Guid)db.Entry(item).Property("Revision").CurrentValue! != revision)
             return ServiceResult.Fail(Conflict);
-        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { BuiltInKey: not null } or MonitorDefinition { ServiceOnly: true })
+        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { BuiltInKey: not null } or MonitorDefinition { ServiceOnly: true } or MonitorDefinition { AutomaticSnmp: true })
             return ServiceResult.Fail(Forbidden);
         if (!profile && await db.Set<MonitoringProfile>().SingleOrDefaultAsync(p => p.DirectCheckId == id) is { } direct)
         {

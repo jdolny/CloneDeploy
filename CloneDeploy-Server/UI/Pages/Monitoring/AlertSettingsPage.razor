@@ -1,36 +1,31 @@
-@page "/monitoring/notifications"
 @page "/monitoring/maintenance"
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 
-<AppPageTitle Text="@Title" />
-@if (!_windows) { <MonitoringTabs /> }
-<ActionButtons>
-    <MainButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => OpenAsync(null))" StartIcon="@Icons.Material.Filled.Add">
-            @Loc[_windows ? "Monitoring.NewWindow" : "Monitoring.NewRule"]
-        </MudButton>
-    </MainButton>
-</ActionButtons>
+@if (_windows) { <AppPageTitle Text="@Title" /> }
+<ConfigurationActions CanEdit="_canEdit" Busy="_busy" Label="@Loc[_windows ? "Monitoring.NewWindow" : "Monitoring.NewRule"]"
+                      Create="@(() => OpenAsync(null))" Refresh="LoadAsync" />
 <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
     <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
         Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
         Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
 </MudPaper>
-<MudDataGrid @key="_windows" T="Entry" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
-             Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid mb-8" HorizontalScrollbar="true">
+<MudDataGrid @key="_windows" T="Entry" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0"
+             Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid device-search-grid mb-10" HorizontalScrollbar="true" ShowMenuIcon="false">
     <ToolBarContent>
-        <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" Color="Color.Primary" />
+        <MudIcon Icon="@(_windows ? Icons.Material.Filled.Build : Icons.Material.Filled.Notifications)" Color="Color.Primary" />
         <MudText Typo="Typo.h6">@Title</MudText>
-        <MudSpacer />
-        <MudButton OnClick="LoadAsync" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
     </ToolBarContent>
     <Columns>
         <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
             <CellTemplate><button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item))">@context.Item.Name</button></CellTemplate>
         </PropertyColumn>
-        <TemplateColumn Title="@Loc["Monitoring.Status"]">
-            <CellTemplate>@Loc[context.Item.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"]</CellTemplate>
-        </TemplateColumn>
+        <PropertyColumn Property="x => x.Enabled" Title="@Loc["Monitoring.Status"]">
+            <CellTemplate>
+                <MudChip T="string" Size="Size.Small" Color="@(context.Item.Enabled ? Color.Success : Color.Default)">
+                    @Loc[context.Item.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"]
+                </MudChip>
+            </CellTemplate>
+        </PropertyColumn>
         @if (_windows)
         {
             <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.Window!.StartUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
@@ -46,9 +41,18 @@
             <PropertyColumn Property="x => x.Rule!.RecipientGroupIds.Length" Title="@Loc["Monitoring.Recipients"]" />
             <PropertyColumn Property="x => x.Rule!.RepeatMinutes" Title="@Loc["Monitoring.Reminders"]" />
         }
-        <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false">
-            <CellTemplate><MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit)" OnClick="@(() => DeleteAsync(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" /></CellTemplate>
-        </TemplateColumn>
+        @if (_canEdit)
+        {
+            <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudTooltip Text="@Loc[LocKeys.Common.Delete]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Medium" Color="Color.Primary" Disabled="_busy"
+                                       aria-label="@($"{Loc[LocKeys.Common.Delete]} {context.Item.Name}")"
+                                       OnClick="@(() => DeleteAsync(context.Item))" />
+                    </MudTooltip>
+                </CellTemplate>
+            </TemplateColumn>
+        }
     </Columns>
     <PagerContent><MudDataGridPager T="Entry" /></PagerContent>
     <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
@@ -57,7 +61,9 @@
 @code {
     private sealed record Entry(int Id, Guid Revision, string Name, bool Enabled, MonitorMaintenance? Window, MonitorNotificationRule? Rule);
     private List<Entry> _rows = [];
-    private bool _windows, _canEdit, _busy;
+    [Parameter] public bool Notifications { get; set; }
+    private bool _windows => !Notifications;
+    private bool _canEdit, _busy;
     private string? _search;
     private string Title => Loc[_windows ? "Monitoring.Windows" : "Monitoring.Rules"];
     private bool Matches(Entry row) => string.IsNullOrWhiteSpace(_search) || row.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
@@ -66,7 +72,6 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _windows = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/maintenance", StringComparison.OrdinalIgnoreCase);
         _search = null;
         _rows = [];
         _canEdit = await Monitoring.CanEditAsync();

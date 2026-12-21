@@ -1,28 +1,15 @@
-@page "/monitoring/monitors"
-@page "/monitoring/profiles"
-@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
-
-<AppPageTitle Text="@Loc["Monitoring.Profiles"]" />
-<MonitoringTabs />
-<ActionButtons>
-    <MainButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => OpenAsync(null))" StartIcon="@Icons.Material.Filled.Add">
-            @Loc["Monitoring.NewProfile"]
-        </MudButton>
-    </MainButton>
-</ActionButtons>
+<ConfigurationActions CanEdit="_canEdit" Busy="_busy" Label="@Loc["Monitoring.NewProfile"]"
+                      Create="@(() => OpenAsync(null))" Refresh="LoadAsync" />
 <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
     <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
         Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
         Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
 </MudPaper>
-<MudDataGrid T="Row" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
-             Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid mb-8" HorizontalScrollbar="true">
+<MudDataGrid T="Row" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0"
+             Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid device-search-grid mb-10" HorizontalScrollbar="true" ShowMenuIcon="false">
     <ToolBarContent>
         <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" Color="Color.Primary" />
         <MudText Typo="Typo.h6">@Loc["Monitoring.Profiles"]</MudText>
-        <MudSpacer />
-        <MudButton OnClick="LoadAsync" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
     </ToolBarContent>
     <Columns>
         <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
@@ -30,23 +17,36 @@
                 <button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item))">@context.Item.Name</button>
             </CellTemplate>
         </PropertyColumn>
-        <PropertyColumn Property="x => x.Status" Title="@Loc["Monitoring.Status"]" />
+        <PropertyColumn Property="x => x.Profile.Enabled" Title="@Loc["Monitoring.Status"]">
+            <CellTemplate>
+                <MudChip T="string" Size="Size.Small" Color="@(context.Item.Profile.Enabled ? Color.Success : Color.Default)">
+                    @Loc[context.Item.Profile.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"]
+                </MudChip>
+            </CellTemplate>
+        </PropertyColumn>
         <PropertyColumn Property="x => x.Platforms" Title="@Loc["Monitoring.Platforms"]" />
         <PropertyColumn Property="x => x.Profile.Monitors" Title="@Loc["Monitoring.Monitors"]" />
         <PropertyColumn Property="x => x.Profile.Groups" Title="@Loc["Monitoring.Groups"]" />
         <PropertyColumn Property="x => x.Profile.Devices" Title="@Loc["Monitoring.Devices"]" />
-        <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false">
-            <CellTemplate>
-                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit)" OnClick="@(() => DeleteAsync(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" />
-            </CellTemplate>
-        </TemplateColumn>
+        @if (_canEdit)
+        {
+            <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudTooltip Text="@Loc[LocKeys.Common.Delete]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Medium" Color="Color.Primary" Disabled="_busy"
+                                       aria-label="@($"{Loc[LocKeys.Common.Delete]} {context.Item.Name}")"
+                                       OnClick="@(() => DeleteAsync(context.Item))" />
+                    </MudTooltip>
+                </CellTemplate>
+            </TemplateColumn>
+        }
     </Columns>
     <PagerContent><MudDataGridPager T="Row" /></PagerContent>
     <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
 </MudDataGrid>
 
 @code {
-    private sealed record Row(int Id, Guid Revision, string Name, ProfileSummary Profile, string Status, string Platforms);
+    private sealed record Row(int Id, Guid Revision, string Name, ProfileSummary Profile, string Platforms);
     private List<Row> _rows = [];
     private bool _canEdit, _busy;
     private string? _search;
@@ -68,7 +68,7 @@
         var result = await Monitoring.ProfilesAsync();
         if (version != _version) return;
         if (result.HasData) _rows = result.Data.Select(p => new Row(p.Id, p.Revision, p.Name, Profile: p,
-            Status: Loc[p.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"], Platforms: p.Network ? Loc["Monitoring.Network"].Value : PolicyPlatformRules.Labels(p.Platforms))).ToList();
+            Platforms: p.Network ? Loc["Monitoring.Network"].Value : PolicyPlatformRules.Labels(p.Platforms))).ToList();
         else Error(result);
         _busy = false;
     }

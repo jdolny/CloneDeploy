@@ -26,13 +26,18 @@ On **Network Devices**, open **Columns** to show **Parents** or **Direct depende
 ## Set up SNMP
 
 1. Create a read-only SNMP v2c or v3 entry in [Managed Credentials](../shared-resources/credentials.md).
-2. Select **SNMP system** directly or include it in an enabled network profile.
-3. On each target choose the **SNMP credential**, source and **SNMP port** (UDP 161 by default). Save and enable the target. The selected server or probe must be able to reach the device on that port.
-4. Open the [target overview](target-overview.md) and choose **Discover SNMP** for a one-time check or **Test OID** for an individual numeric reading. Choose [Interfaces](target-interfaces.md) to view discovered interfaces, physical ports and link speeds.
+2. On each target choose the **SNMP credential**, source and **SNMP port** (UDP 161 by default). Save and enable the target. The selected server or probe must be able to reach the device on that port.
+3. Set **SNMP polling interval (seconds)** between 30 and 3600. The default is 300 seconds. A credential assigned directly or inherited from a profile enables automatic system, hardware and interface collection. The overview shows **Automatic** as the source. A failed automatic poll does not open an alert.
+4. To receive failure alerts, add **SNMP system** directly or through an enabled profile. Its schedule replaces automatic polling. Removing or excluding the last active system check restores automatic polling while a credential is assigned.
+5. Open the [target overview](target-overview.md) and choose **Discover SNMP** for a one-time check or **Test OID** for an individual numeric reading. Choose [Interfaces](target-interfaces.md) to view discovered interfaces, physical ports and link speeds.
 
 Assigning a credential or changing the address, port or source for a credentialed target requires administrator access and Monitoring Edit. Device type alone does not start polling. If you add an SNMP check to an existing profile, assign credentials to its targets. Checks without a credential show an unknown result.
 
 ## SNMP templates
+
+Set **Category** to organize the library. **System description contains** and **System object ID prefix** suggest a matching template during discovery. Review the suggestion before assigning it.
+
+Choose **Add metric** to define a reading. Enter its **Name**, **Metric key** and **Display group**. Choose a **Data source** and **Calculation**. Use **Value OID** for a scalar or **Value column OID** for a table. **Capacity OID** supplies the denominator and **Label column OID** supplies row names. Set **Multiplier**, **Unit** and **Decimal places**. Use **Add label** to associate a numeric **Code** with a **Label**. Choose **Show on overview** and **Record history** separately for each metric. See [SNMP Templates](templates.md) for calculations and testing.
 
 When you first assign an SNMP credential to a device or profile with no template, the editor selects **Generic Switch** for switches and **Generic SNMP** for other device types. You can change the template or clear it to collect only system and interface information. Existing assignments stay in place. Templates run during the SNMP system check and share its timeout. They do not start separate background polls. Assigning and managing templates requires administrator access and Monitoring Edit.
 

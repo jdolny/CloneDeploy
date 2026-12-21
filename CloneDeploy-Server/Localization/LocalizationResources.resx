@@ -6308,7 +6308,7 @@ Please describe your issue:
   <data name="Monitoring.MetricTriggered" xml:space="preserve"><value>Threshold met</value></data>
   <data name="Monitoring.MetricMissing" xml:space="preserve"><value>Reading unavailable</value></data>
   <data name="Monitoring.TargetProbeUnavailable" xml:space="preserve"><value>The selected monitoring probe is unavailable. Choose another monitoring source.</value></data>
-  <data name="Monitoring.TargetProfileRequired" xml:space="preserve"><value>Select a check or profile, or turn off Enabled.</value></data>
+  <data name="Monitoring.TargetProfileRequired" xml:space="preserve"><value>Select a check, profile or SNMP credential, or turn off Enabled.</value></data>
   <data name="Monitoring.TargetProfileUnavailable" xml:space="preserve"><value>A selected network monitoring profile is unavailable. Remove it and select another profile.</value></data>
   <data name="Monitoring.NetworkProfiles" xml:space="preserve"><value>Network device profile</value></data>
   <data name="Monitoring.CiscoDiscovery" xml:space="preserve"><value>Cisco switch discovery</value></data>
@@ -6392,6 +6392,8 @@ Please describe your issue:
   <data name="Monitoring.RestoreCheck" xml:space="preserve"><value>Restore</value></data>
   <data name="Monitoring.ExcludeCheck" xml:space="preserve"><value>Exclude</value></data>
   <data name="Monitoring.AvailabilityCheck" xml:space="preserve"><value>Availability check</value></data>
+  <data name="Monitoring.AutomaticSnmp" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Monitoring.SnmpInterval" xml:space="preserve"><value>SNMP polling interval (seconds)</value></data>
   <data name="Monitoring.AutomaticPing" xml:space="preserve"><value>Automatic (Ping if assigned)</value></data>
   <data name="Monitoring.NoAvailability" xml:space="preserve"><value>None</value></data>
   <data name="Monitoring.AvailabilityOffline" xml:space="preserve"><value>Offline</value></data>
@@ -6485,4 +6487,48 @@ Please describe your issue:
   <data name="Monitoring.ResolveAfter" xml:space="preserve"><value>Resolve after</value></data>
   <data name="Monitoring.Immediate" xml:space="preserve"><value>Immediately</value></data>
   <data name="Monitoring.DaysLeft" xml:space="preserve"><value>Days remaining</value></data>
+  <data name="Monitoring.MetricTemplate" xml:space="preserve"><value>SNMP template metric</value></data>
+  <data name="Monitoring.MetricKey" xml:space="preserve"><value>Metric key</value></data>
+  <data name="Monitoring.MetricGroup" xml:space="preserve"><value>Display group</value></data>
+  <data name="Monitoring.MetricSource" xml:space="preserve"><value>Data source</value></data>
+  <data name="Monitoring.MetricCalculation" xml:space="preserve"><value>Calculation</value></data>
+  <data name="Monitoring.MetricPrecision" xml:space="preserve"><value>Decimal places</value></data>
+  <data name="Monitoring.MetricHistory" xml:space="preserve"><value>Record history</value></data>
+  <data name="Monitoring.MetricOverview" xml:space="preserve"><value>Show on overview</value></data>
+  <data name="Monitoring.MetricLabels" xml:space="preserve"><value>Value labels</value></data>
+  <data name="Monitoring.MetricLabelColumn" xml:space="preserve"><value>Label column OID</value></data>
+  <data name="Monitoring.MetricColumn" xml:space="preserve"><value>Value column OID</value></data>
+  <data name="Monitoring.MetricIndex" xml:space="preserve"><value>Row index</value></data>
+  <data name="Monitoring.NewMapping" xml:space="preserve"><value>Add metric</value></data>
+  <data name="Monitoring.MappedMetrics" xml:space="preserve"><value>Template metrics</value></data>
+  <data name="Monitoring.TemplateTest" xml:space="preserve"><value>Test template</value></data>
+  <data name="Monitoring.TemplateMatch" xml:space="preserve"><value>Suggested templates</value></data>
+  <data name="Monitoring.MatchDescription" xml:space="preserve"><value>System description contains</value></data>
+  <data name="Monitoring.MatchObject" xml:space="preserve"><value>System object ID prefix</value></data>
+  <data name="Monitoring.MetricLabel" xml:space="preserve"><value>Label</value></data>
+  <data name="Monitoring.MetricCode" xml:space="preserve"><value>Code</value></data>
+  <data name="Monitoring.AddLabel" xml:space="preserve"><value>Add label</value></data>
+  <data name="Monitoring.TemplateTarget" xml:space="preserve"><value>Test device</value></data>
+  <data name="Monitoring.MapMetric" xml:space="preserve"><value>Named metric</value></data>
+  <data name="Monitoring.MapColumn" xml:space="preserve"><value>Table metric</value></data>
+  <data name="Monitoring.MetricCount" xml:space="preserve"><value>Metrics</value></data>
+  <data name="Monitoring.ReviewTemplate" xml:space="preserve"><value>View template</value></data>
+  <data name="Monitoring.TemplateRate" xml:space="preserve"><value>Second reading required</value></data>
+  <data name="Monitoring.TemplateDuplicate" xml:space="preserve"><value>Metric keys must be unique.</value></data>
+  <data name="Monitoring.TemplateMissing" xml:space="preserve"><value>No matching template metrics</value></data>
+  <data name="Monitoring.MappingScalar" xml:space="preserve"><value>Single OID</value></data>
+  <data name="Monitoring.MappingColumn" xml:space="preserve"><value>Table column</value></data>
+  <data name="Monitoring.MappingCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Monitoring.MappingMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Monitoring.MappingTemperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="Monitoring.MappingPower" xml:space="preserve"><value>PoE usage</value></data>
+  <data name="Monitoring.MappingBudget" xml:space="preserve"><value>PoE budget</value></data>
+  <data name="Monitoring.MappingRaw" xml:space="preserve"><value>Value</value></data>
+  <data name="Monitoring.MappingPercentage" xml:space="preserve"><value>Value / total (%)</value></data>
+  <data name="Monitoring.MappingRemaining" xml:space="preserve"><value>100 − value / total (%)</value></data>
+  <data name="Monitoring.MappingUsedFree" xml:space="preserve"><value>Used / (used + free) (%)</value></data>
+  <data name="Monitoring.MappingRate" xml:space="preserve"><value>Counter per second</value></data>
+  <data name="Monitoring.MappingMinimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="Monitoring.MappingMaximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="Monitoring.MappingAverage" xml:space="preserve"><value>Average</value></data>
 </root>

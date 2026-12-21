@@ -14,10 +14,10 @@ Set **Alert after failing for (seconds)** to require consecutive failed checks f
 
 ## Network checks
 
-For switch thresholds, add **SNMP system** and assign a hardware template. Then select **Add check**, choose **SNMP value** and select an SNMP system **Reading preset** for CPU, memory, temperature or PoE budget used. Set the comparison, threshold and severity. The server uses the latest successful inventory reading without another SNMP request. A missing or stale reading has no threshold result. Match the check interval to the SNMP system interval for a fresh reading on each evaluation.
+For switch thresholds, assign an **SNMP credential** and a hardware template to the device. Then select **Add check**, choose **SNMP value** and select an SNMP system **Reading preset** for CPU, memory, temperature or PoE budget used. Set the comparison, threshold and severity. The server uses the latest successful inventory reading without another SNMP request. A missing or stale reading has no threshold result. Match the check interval to the SNMP system interval for a fresh reading on each evaluation.
 
 
-For **SNMP system**, select a check interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The check also collects [interface status and speed](target-interfaces.md) within its timeout.
+An assigned credential starts [automatic collection](targets.md) every five minutes by default. Add **SNMP system** for failure alerts or custom timeout and retry settings. This check takes over collection. Select a check interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The check also collects [interface status and speed](target-interfaces.md) within its timeout.
 
 Set **Timeout (seconds)** between 1 and 30 within the check interval. For HTTP / HTTPS and DNS services, enable **Record response time history**. For ping and internet checks, use **Record latency and packet loss history**. For NTP, enable **Record clock offset history**. The **Performance** tab appears only when the service records history. TCP, HTTP and certificate checks use the specified **Port**.
 
@@ -32,7 +32,7 @@ For web checks, choose **HTTPS** for TLS, set **Request path** starting with a s
 
 ## SNMP values
 
-Choose **Network** and **SNMP value**. Creating or changing an OID check requires administrator access and Monitoring Edit. Pick a **Reading preset** or **Custom**, then assign the check directly or through a network profile. Assign a read-only SNMP credential to the target. Each check makes one GET per attempt using the target's source and port. The default interval is five minutes. SNMP system inventory is optional.
+Choose **Network** and **SNMP value**. Creating or changing an OID check requires administrator access and Monitoring Edit. Pick a **Reading preset** or **Custom**, then assign the check directly or through a network profile. Assign a read-only SNMP credential to the target. Direct OID checks make one GET per attempt using the target's source and port. The default interval is five minutes. Hardware presets and **SNMP template metric** checks reuse the latest fresh **SNMP system** inventory. Choose a [template metric](templates.md) from the assigned template and enter the exact **Row index** for an indexed metric. Use the underlying numeric value for thresholds even when the overview shows a status label.
 
 | Preset | Starting configuration |
 |---|---|

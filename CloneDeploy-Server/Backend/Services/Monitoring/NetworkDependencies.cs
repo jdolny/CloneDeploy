@@ -23,7 +23,7 @@ internal static class NetworkDependencies
     internal static IQueryable<ParentCheck> Options(CloneDeployDbContext db, int subject) =>
         (from a in NetworkAssignments.Targets(db)
          join m in db.Set<MonitorDefinition>() on a.MonitorId equals m.Id
-         where a.DeviceId != subject && Availability.Contains(m.Type)
+         where a.DeviceId != subject && !m.AutomaticSnmp && Availability.Contains(m.Type)
          orderby a.DeviceName, m.Name
          select new ParentCheck(-a.DeviceId, m.Id, a.DeviceName, m.Name));
 

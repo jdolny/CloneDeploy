@@ -6,6 +6,15 @@ public sealed record SnmpBrowse(string Root, string? After = null)
     public const int Limit = 128;
     public static readonly IReadOnlyDictionary<string, string> Branches = new Dictionary<string, string>
     {
+        ["1.3.6.1.4.1.12325.1.200.1"] = "BEGEMOT-PF-MIB · packet filter and states",
+        ["1.3.6.1.4.1.2021.10.1.5"] = "UCD-SNMP-MIB · load average",
+        ["1.3.6.1.4.1.12356.101.4.1"] = "FortiGate · system",
+        ["1.3.6.1.4.1.8741.1.3.1"] = "SonicWall · firewall",
+        ["1.3.6.1.4.1.9.9.147.1.2.2.2.1.5"] = "Cisco ASA · connection statistics",
+        ["1.3.6.1.4.1.318.1.1.1.2"] = "APC · battery",
+        ["1.3.6.1.4.1.3808.1.1.1.2"] = "CyberPower · battery",
+        ["1.3.6.1.4.1.6574.1"] = "Synology · system",
+        ["1.3.6.1.4.1.24681.1.3"] = "QNAP · system",
         ["1.3.6.1.4.1.2021.4"] = "UCD-SNMP-MIB · memory",
         ["1.3.6.1.4.1.2021.11"] = "UCD-SNMP-MIB · CPU",
         ["1.3.6.1.4.1.2021.13.16.2.1.3"] = "LM-SENSORS-MIB · lmTempSensorsValue",

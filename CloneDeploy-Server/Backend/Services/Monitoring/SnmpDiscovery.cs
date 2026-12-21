@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CloneDeploy_Server.Backend.Services;
 
-internal sealed record DiscoveryReading(string Label, string? Value, string Source, string? Error = null);
+internal sealed record DiscoveryReading(string Label, string? Value, string Source, string? Error = null, string? Name = null);
 internal sealed record DiscoveryReport(DateTime AtUtc, List<DiscoveryReading> Readings, bool Truncated, SnmpPage? Page = null);
 
 // Read-only diagnostics. Never claim monitoring leases or submit samples to the alert pipeline.
@@ -18,10 +18,12 @@ internal sealed class SnmpDiscovery(ICloneDeployDbFactory factory, MonitoringAdm
     private static readonly SemaphoreSlim Slots = new(4);
     private static readonly ConcurrentDictionary<int, byte> Running = new();
 
-    internal Task<ServiceResult<DiscoveryReport>> RunAsync(int id, Guid revision, SnmpMetric? test, CancellationToken ct, SnmpBrowse? browse = null) =>
+    internal Task<ServiceResult<DiscoveryReport>> RunAsync(int id, Guid revision, SnmpMetric? test, CancellationToken ct, SnmpBrowse? browse = null, SnmpHardwarePlan? preview = null) =>
         ServiceOperations.RunAsync(async () =>
     {
         if (!await admin.CanBindSnmpAsync()) return ServiceResult<DiscoveryReport>.Fail("SharedResource.Forbidden");
+        if (preview != null && (!preview.Valid() || browse != null || test != null))
+            return ServiceResult<DiscoveryReport>.Fail("Monitoring.InvalidTemplate");
         if (browse != null && (test != null || !browse.Valid())) return ServiceResult<DiscoveryReport>.Fail("Monitoring.InvalidBranch");
         if (test != null && (test.FromInventory || !test.Valid())) return ServiceResult<DiscoveryReport>.Fail("Monitoring.InvalidMetric");
         if (!Running.TryAdd(id, 0)) return ServiceResult<DiscoveryReport>.Fail("Monitoring.DiscoveryBusy");
@@ -32,7 +34,7 @@ internal sealed class SnmpDiscovery(ICloneDeployDbFactory factory, MonitoringAdm
             if (!entered) return ServiceResult<DiscoveryReport>.Fail("Monitoring.DiscoveryBusy");
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromSeconds(35));
-            return await CollectAsync(id, revision, test, deadline.Token, browse);
+            return await CollectAsync(id, revision, test, deadline.Token, browse, preview);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -45,7 +47,7 @@ internal sealed class SnmpDiscovery(ICloneDeployDbFactory factory, MonitoringAdm
         }
     }, logger);
 
-    private async Task<ServiceResult<DiscoveryReport>> CollectAsync(int id, Guid revision, SnmpMetric? test, CancellationToken ct, SnmpBrowse? browse)
+    private async Task<ServiceResult<DiscoveryReport>> CollectAsync(int id, Guid revision, SnmpMetric? test, CancellationToken ct, SnmpBrowse? browse, SnmpHardwarePlan? preview)
     {
         // Only the saved target can determine the credential, destination and probe.
         NetworkRequest request;
@@ -66,7 +68,8 @@ internal sealed class SnmpDiscovery(ICloneDeployDbFactory factory, MonitoringAdm
             var access = ManagedCredentialAdministration.ReadSnmp(row.Credential, secrets);
             if (access?.Valid() != true) return ServiceResult<DiscoveryReport>.Fail("Monitoring.SnmpNotConfigured");
             plan = row.Template == null ? new() : JsonSerializer.Deserialize<SnmpHardwarePlan>(row.Template)!;
-            plan.HostResources = plan.Sensors = plan.Vlans = plan.Power = true;
+            if (preview == null) plan.HostResources = plan.Sensors = plan.Vlans = plan.Power = true;
+            else plan = JsonSerializer.Deserialize<SnmpHardwarePlan>(JsonSerializer.Serialize(preview))!;
             if (!plan.Valid()) return ServiceResult<DiscoveryReport>.Fail("Monitoring.InvalidTemplate");
             request = new(Guid.NewGuid(), row.Device ?? Guid.Empty, DateTimeOffset.UtcNow.AddSeconds(19),
                 row.Address, MonitorType.SnmpSystem, new NetworkSettings { Port = row.SnmpPort, TimeoutSeconds = 15 },
@@ -120,6 +123,39 @@ internal sealed class SnmpDiscovery(ICloneDeployDbFactory factory, MonitoringAdm
         rows.Add(new("SnmpObjectId", info.ObjectId, "SNMPv2-MIB"));
         rows.Add(new("Interfaces", Count(ports.Length), "IF-MIB"));
 
+        foreach (var metric in plan.Metrics)
+        {
+            var samples = hw?.Readings.Where(r => r.Key == metric.Key).ToList() ?? [];
+            var origin = string.IsNullOrEmpty(metric.Oid) ? metric.Source.ToString() : metric.Oid;
+            if (samples.Count == 0) rows.Add(new("", null, origin, Name: metric.Name));
+            foreach (var sample in samples)
+            {
+                var oid = sample.Index == null ? origin : $"{origin}.{sample.Index}";
+                rows.Add(new("", sample.Value != null ? metric.Format(sample.Value) : null, oid,
+                    metric.Calculation == MetricCalculation.Rate ? "Monitoring.TemplateRate" : null, sample.Title(metric)));
+            }
+        }
+        if (preview != null)
+        {
+            rows.Add(new("HwCpu", Format(hw?.Cpu, "%"), Origin(plan.CpuOid, "CPU")));
+            rows.Add(new("HwMemory", Format(hw?.Memory, "%"), Origin(plan.MemoryOid, "RAM")));
+            rows.Add(new("HwTemperature", Format(hw?.Celsius, "°C"), Origin(plan.TemperatureOid, "Sensors")));
+            if (plan.Power)
+            {
+                rows.Add(new("HwPower", Format(hw?.Watts, "W"), "POWER-ETHERNET-MIB"));
+                rows.Add(new("HwBudget", Format(hw?.Budget, "W"), "POWER-ETHERNET-MIB"));
+            }
+            if (plan.Vlans || plan.VlanColumn != null) rows.Add(new("DiscoveryVlanPorts", Count(ports.Count(p => p.Pvid != null)), "ifIndex"));
+            return ServiceResult<DiscoveryReport>.Ok(new(DateTime.UtcNow, rows, snapshot?.Truncated == true || hw?.Truncated == true));
+        }
+
+        var candidates = await admin.TemplatesAsync();
+        if (candidates.HasData)
+        {
+            var names = candidates.Data.Where(t => JsonSerializer.Deserialize<SnmpHardwarePlan>(t.PlanJson)!.Matches(info)).Select(t => t.Name).ToList();
+            if (names.Count > 0) rows.Add(new("TemplateMatch", string.Join(", ", names), "sysObjectID / sysDescr"));
+        }
+
         // Test a small set of Net-SNMP alternatives only for readings absent from the system poll.
         const string ucd = "1.3.6.1.4.1.2021.";
         async Task Reading(string label, double? value, string unit, string origin, SnmpMetric fallback, bool invert)
@@ -171,7 +207,7 @@ internal sealed class SnmpDiscovery(ICloneDeployDbFactory factory, MonitoringAdm
         if (!string.IsNullOrEmpty(plan.PortPowerColumn))
             rows.Add(new("DiscoveryPoePorts", Count(ports.Count(p => p.PoeWatts.HasValue)), plan.PortPowerColumn));
         if (plan.Cisco) rows.Add(new("DiscoveryStack", Count(snapshot?.MemberMacs?.Count ?? 0), "CISCO-STACKWISE-MIB"));
-        return ServiceResult<DiscoveryReport>.Ok(new(DateTime.UtcNow, rows, snapshot?.Truncated == true));
+        return ServiceResult<DiscoveryReport>.Ok(new(DateTime.UtcNow, rows, snapshot?.Truncated == true || hw?.Truncated == true));
     }
 
     private static string Origin(string? oid, string standard) => string.IsNullOrEmpty(oid) ? standard : oid;

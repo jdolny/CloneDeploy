@@ -23,7 +23,7 @@
                                 <tr>
                                     <td>
                                         @check.Name
-                                        @if (check.Settings is { } settings)
+                                        @if (!check.AutomaticSnmp && check.Settings is { } settings)
                                         {
                                             <MudText Typo="Typo.caption">
                                                 @if (settings.Metric is { } metric)
@@ -38,7 +38,7 @@
                                             </MudText>
                                         }
                                     </td>
-                                    <td>@string.Join(", ", check.Sources.Select(s => s ?? Loc["Monitoring.Direct"].Value))</td><td>@(check.Interval) s</td>
+                                    <td>@(check.AutomaticSnmp ? Loc["Monitoring.AutomaticSnmp"].Value : string.Join(", ", check.Sources.Select(s => s ?? Loc["Monitoring.Direct"].Value)))</td><td>@(check.Interval) s</td>
                                     <td>
                                         <span class="destination-status" data-outcome="@(check.Healthy switch { true => "Available", false => "NoResponse", _ => "" })">@Status(check.Detail)</span>
                                         @if (check.PacketLoss is double loss)

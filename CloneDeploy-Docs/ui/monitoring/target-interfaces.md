@@ -1,6 +1,6 @@
 # Network target interfaces
 
-Open **Monitoring > Network Devices**, select an SNMP target and choose **Interfaces**. The [SNMP system check](targets.md) collects interface information automatically as part of its scheduled poll. Refresh the target to display the latest saved result.
+Open **Monitoring > Network Devices**, select an SNMP target and choose **Interfaces**. Assigning an SNMP credential enables [scheduled collection](targets.md) of interface information. An explicit SNMP system check takes over that schedule. Refresh the target to display the latest saved result.
 
 ## Port diagram
 

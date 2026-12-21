@@ -34,10 +34,20 @@
             @if (Row.Target.SnmpTemplateId != null && latest != null)
             {
                 var h = latest.Hardware;
-                @Metric("HwCpu", h?.Cpu, "%")
-                @Metric("HwMemory", h?.Memory, "%")
-                @Metric("HwTemperature", h?.Celsius, "°C")
-                @if (Row.Target.SnmpTemplateId != SnmpTemplate.GenericSnmpId)
+                var hardware = Row.Target.Plan;
+                @if (hardware?.HostResources == true || !string.IsNullOrEmpty(hardware?.CpuOid) || h?.Cpu != null)
+                {
+                    @Metric("HwCpu", h?.Cpu, "%")
+                }
+                @if (hardware?.HostResources == true || !string.IsNullOrEmpty(hardware?.MemoryOid) || h?.Memory != null)
+                {
+                    @Metric("HwMemory", h?.Memory, "%")
+                }
+                @if (hardware?.Sensors == true || !string.IsNullOrEmpty(hardware?.TemperatureOid) || h?.Celsius != null)
+                {
+                    @Metric("HwTemperature", h?.Celsius, "°C")
+                }
+                @if (hardware?.Power == true || h?.Watts != null || h?.Budget != null)
                 {
                     @Metric("HwPower", h?.Watts, "W")
                     @Metric("HwBudget", h?.Budget, "W")
@@ -62,6 +72,35 @@
             }
         }
     </dl>
+
+    @if (Row.Target.Plan is { } plan)
+    {
+        @if (latest?.Hardware?.Truncated == true)
+        {
+            <MudChip T="string" Color="Color.Warning" Size="Size.Small">@Loc["Monitoring.PartialSnapshot"]</MudChip>
+        }
+        @foreach (var group in plan.Metrics.Where(m => m.Overview).GroupBy(m => m.Group))
+        {
+            <h3 class="mt-4 mb-2">@group.Key</h3>
+            <dl class="readings">
+                @foreach (var metric in group)
+                {
+                    var points = latest?.Hardware?.Readings.Where(r => r.Key == metric.Key).ToArray() ?? [];
+                    @if (points.Length == 0)
+                    {
+                        <div class="reading"><dt>@metric.Name</dt><dd>—</dd></div>
+                    }
+                    @foreach (var point in points)
+                    {
+                        <div class="reading">
+                            <dt>@point.Title(metric)@if (point.Label != null) { <span> (#@point.Index)</span> }</dt>
+                            <dd>@metric.Format(point.Value)</dd>
+                        </div>
+                    }
+                }
+            </dl>
+        }
+    }
 
     @ChildContent
 

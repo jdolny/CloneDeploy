@@ -22,6 +22,6 @@ Monitoring View allows inspection of profiles and assignments. Changes require b
 
 ## Network device defaults
 
-For a fleet of switches, create a **Network device profile**, choose **Switch** as the **Device type** and select Ping and SNMP system. Administrators can select a managed **SNMP credential**, **SNMP template** and **SNMP port**. The template defines how to read hardware values. The checks set polling intervals, alert conditions and thresholds. Save and enable the profile.
+For a fleet of switches, create a **Network device profile**, choose **Switch** as the **Device type** and add Ping if you want availability alerts. Administrators can select a managed **SNMP credential**, **SNMP template** and **SNMP port**. The template defines how to read hardware values. A device that inherits the credential starts collecting SNMP data when enabled. Add **SNMP system** to the profile to set a common polling interval and receive failure alerts. The checks set polling intervals, alert conditions and thresholds. Save and enable the profile.
 
 Select this profile when creating each switch. Each device has its own address and monitoring source. Inherited settings follow profile changes. Clear a setting under **Use profile defaults** to keep a local override. Managed devices can use multiple profiles, while a new network device has one optional primary profile.

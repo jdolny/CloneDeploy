@@ -29,7 +29,8 @@ public sealed partial class MonitoringAdministration
         if (profile.Id == 0) return ServiceResult.Ok();
 
         var devices = await db.Set<NetworkTarget>().Where(n => n.Profiles.Any(p => p.Id == profile.Id) &&
-            (n.Inherit != NetworkInheritance.None || n.ExcludedChecks.Length > 0 || n.AvailabilityCheckId > 0)).OrderBy(n => n.Id).ToListAsync();
+            (n.SnmpCredentialId != null || n.Inherit != NetworkInheritance.None || n.ExcludedChecks.Length > 0 || n.AvailabilityCheckId > 0))
+            .AsSplitQuery().Include(n => n.Profiles).ThenInclude(p => p.Monitors).OrderBy(n => n.Id).ToListAsync();
         foreach (var n in devices)
         {
             var before = (n.DeviceType, n.SnmpTemplateId, n.SnmpCredentialId, n.SnmpPort);
@@ -41,7 +42,9 @@ public sealed partial class MonitoringAdministration
             if (previousGate is > 0 && replacements.TryGetValue(previousGate.Value, out var replacement))
                 n.AvailabilityCheckId = replacement;
             var excluded = n.ExcludedChecks.Select(id => replacements.GetValueOrDefault(id, id)).Intersect(profile.Monitors.Select(m => m.Id)).ToArray();
-            if (before == (n.DeviceType, n.SnmpTemplateId, n.SnmpCredentialId, n.SnmpPort) && previousGate == n.AvailabilityCheckId && excluded.SequenceEqual(n.ExcludedChecks)) continue;
+            var sameExclusions = excluded.SequenceEqual(n.ExcludedChecks);
+            n.ExcludedChecks = excluded;
+            if (!SyncSnmp(n) && before == (n.DeviceType, n.SnmpTemplateId, n.SnmpCredentialId, n.SnmpPort) && previousGate == n.AvailabilityCheckId && sameExclusions) continue;
             if (n.SnmpCredentialId == null && (n.SnmpTemplateId != null || n.Enabled &&
                 profile.Monitors.Any(m => !excluded.Contains(m.Id) && m.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue)))
                 return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
@@ -49,7 +52,6 @@ public sealed partial class MonitoringAdministration
             if (profile.DefaultTemplateId == null) n.Inherit &= ~NetworkInheritance.Template;
             if (profile.DefaultCredentialId == null) n.Inherit &= ~NetworkInheritance.Credential;
             if (profile.DefaultPort == null) n.Inherit &= ~NetworkInheritance.Port;
-            n.ExcludedChecks = excluded;
             n.Revision = Guid.NewGuid();
             if (before.SnmpCredentialId != n.SnmpCredentialId || before.SnmpPort != n.SnmpPort)
                 n.CheckRevision = Guid.NewGuid();

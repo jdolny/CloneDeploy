@@ -95,8 +95,23 @@ internal static partial class SnmpRunner
                 if (request.Hardware?.Valid() == true && !ct.IsCancellationRequested)
                     result = result with { Hardware = await HardwareAsync(request.Hardware, snapshot, endpoint, response, query.Privacy, ct),
                         HostFallbacks = request.Hardware.HostResources };
-                try { return result with { InterfacePayload = snapshot?.Pack() }; }
-                catch (Exception) { return result; }
+                try { result = result with { InterfacePayload = snapshot?.Pack() }; }
+                catch (Exception) { /* Retain independent hardware readings. */ }
+                // Leave room for SignalR framing below the server's 64 KiB receive limit.
+                if (request.DeviceGuid != Guid.Empty && result.Hardware is { Readings.Length: > 0 } hw)
+                {
+                    var size = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(result with { Hardware = hw with { Readings = [] } }).Length;
+                    var count = 0;
+                    foreach (var point in hw.Readings)
+                    {
+                        size += System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(point).Length + 1;
+                        if (size > 60 * 1024) break;
+                        count++;
+                    }
+                    if (count < hw.Readings.Length)
+                        result = result with { Hardware = hw with { Readings = hw.Readings[..count], Truncated = true } };
+                }
+                return result;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
             catch (OperationCanceledException) { throw; }

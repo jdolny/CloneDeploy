@@ -1,0 +1,91 @@
+<MudGrid Spacing="2" Class="mt-2">
+    <MudItem xs="12" md="4"><MudTextField @bind-Value="Plan.Category" Required="true" MaxLength="48" Variant="Variant.Outlined" Label="@Loc["Monitoring.Category"]" /></MudItem>
+    <MudItem xs="12" md="4"><MudTextField @bind-Value="Plan.MatchDescription" MaxLength="100" Variant="Variant.Outlined" Label="@Loc["Monitoring.MatchDescription"]" /></MudItem>
+    <MudItem xs="12" md="4"><MudTextField @bind-Value="Plan.MatchObjectId" MaxLength="128" Variant="Variant.Outlined" Label="@Loc["Monitoring.MatchObject"]" /></MudItem>
+</MudGrid>
+<div class="d-flex align-center mt-4">
+    <MudText Typo="Typo.subtitle1">@Loc["Monitoring.MappedMetrics"] (@Plan.Metrics.Count)</MudText>
+    <MudSpacer />
+    <MudButton Color="Color.Primary" Disabled="@(Plan.Metrics.Count >= 48)" StartIcon="@Icons.Material.Filled.Add" OnClick="Add">@Loc["Monitoring.NewMapping"]</MudButton>
+</div>
+@if (Plan.Metrics.Select(m => m.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Plan.Metrics.Count)
+{
+    <MudText Color="Color.Error">@Loc["Monitoring.TemplateDuplicate"]</MudText>
+}
+<MudExpansionPanels Elevation="0" Outlined="true">
+    @foreach (var m in Plan.Metrics)
+    {
+        <MudExpansionPanel @key="m" Text="@($"{m.Group} · {m.Name} ({m.Key})")">
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="m.Name" Required="true" MaxLength="80" Label="@Loc[LocKeys.Common.Name]" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="m.Key" Required="true" MaxLength="48" Label="@Loc["Monitoring.MetricKey"]" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="m.Group" Required="true" MaxLength="48" Label="@Loc["Monitoring.MetricGroup"]" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect T="MetricSource" @bind-Value="m.Source" @bind-Value:after="@(() => Normalize(m))" Label="@Loc["Monitoring.MetricSource"]" Variant="Variant.Outlined">
+                        @foreach (var source in System.Enum.GetValues<MetricSource>())
+                        {
+                            <MudSelectItem Value="source">@Loc["Monitoring.Mapping" + source]</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                @if (m.Source is MetricSource.Column or MetricSource.Scalar)
+                {
+                    <MudItem xs="12" md="6">
+                        <MudSelect T="MetricCalculation" @bind-Value="m.Calculation" @bind-Value:after="@(() => Normalize(m))" Label="@Loc["Monitoring.MetricCalculation"]" Variant="Variant.Outlined">
+                            @foreach (var calc in System.Enum.GetValues<MetricCalculation>())
+                            {
+                                if (m.Source != MetricSource.Column && calc is MetricCalculation.Minimum or MetricCalculation.Maximum or MetricCalculation.Average) continue;
+                                <MudSelectItem Value="calc">@Loc["Monitoring.Mapping" + calc]</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" md="6"><MudTextField @bind-Value="m.Oid" Required="true" MaxLength="128" Variant="Variant.Outlined" Label="@Loc[m.Source == MetricSource.Column ? "Monitoring.MetricColumn" : "Monitoring.MetricOid"]" /></MudItem>
+                    @if (m.Ratio)
+                    {
+                        <MudItem xs="12" md="6"><MudTextField @bind-Value="m.CapacityOid" Required="true" MaxLength="128" Variant="Variant.Outlined" Label="@Loc["Monitoring.CapacityOid"]" /></MudItem>
+                    }
+                    @if (m.Indexed)
+                    {
+                        <MudItem xs="12" md="6"><MudTextField @bind-Value="m.LabelOid" MaxLength="128" Variant="Variant.Outlined" Label="@Loc["Monitoring.MetricLabelColumn"]" /></MudItem>
+                    }
+                }
+                <MudItem xs="12" md="4"><MudTextField T="string" Value="m.Unit" ValueChanged="@(s => m.Unit = s ?? string.Empty)" MaxLength="16" Variant="Variant.Outlined" Label="@Loc["Monitoring.MetricUnit"]" /></MudItem>
+                <MudItem xs="6" md="4"><MudNumericField @bind-Value="m.Multiplier" Min="1e-9" Max="1e9" Variant="Variant.Outlined" Label="@Loc["Monitoring.MetricFactor"]" /></MudItem>
+                <MudItem xs="6" md="4"><MudNumericField @bind-Value="m.Precision" Min="0" Max="6" Variant="Variant.Outlined" Label="@Loc["Monitoring.MetricPrecision"]" /></MudItem>
+                <MudItem xs="12" Class="d-flex flex-wrap gap-3">
+                    <MudSwitch @bind-Value="m.Overview" Color="Color.Primary" Label="@Loc["Monitoring.MetricOverview"]" />
+                    <MudSwitch @bind-Value="m.History" Color="Color.Primary" Label="@Loc["Monitoring.MetricHistory"]" />
+                    <MudSpacer />
+                    <MudButton Disabled="@(m.Labels.Count >= 32)" OnClick="@(() => AddLabel(m))">@Loc["Monitoring.AddLabel"]</MudButton>
+                    <MudButton Color="Color.Error" OnClick="@(() => Plan.Metrics.Remove(m))">@Loc[LocKeys.Common.Delete]</MudButton>
+                </MudItem>
+                @foreach (var label in m.Labels.ToArray())
+                {
+                    <MudItem xs="4"><MudNumericField T="int" Value="label.Key" ValueChanged="@(v => Move(m, label.Key, v))" Variant="Variant.Outlined" Label="@Loc["Monitoring.MetricCode"]" /></MudItem>
+                    <MudItem xs="8"><MudTextField T="string" Value="label.Value" ValueChanged="@(v => m.Labels[label.Key] = v ?? string.Empty)" MaxLength="64" Required="true" Variant="Variant.Outlined" Label="@Loc["Monitoring.MetricLabel"]" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Close" OnAdornmentClick="@(() => m.Labels.Remove(label.Key))" /></MudItem>
+                }
+            </MudGrid>
+        </MudExpansionPanel>
+    }
+</MudExpansionPanels>
+@code {
+    [Parameter, EditorRequired] public SnmpHardwarePlan Plan { get; set; } = null!;
+    private void Add()
+    {
+        var i = 1;
+        while (Plan.Metrics.Any(m => m.Key == $"metric{i}")) i++;
+        Plan.Metrics.Add(new() { Key = $"metric{i}" });
+    }
+    private static void Normalize(TemplateMetric m)
+    {
+        if (m.Source is not (MetricSource.Column or MetricSource.Scalar)) { m.Oid = ""; m.Calculation = MetricCalculation.Raw; }
+        if (m.Source != MetricSource.Column && m.Aggregate) m.Calculation = MetricCalculation.Raw;
+        if (!m.Indexed) m.LabelOid = null;
+        if (!m.Ratio) m.CapacityOid = null;
+    }
+    private static void AddLabel(TemplateMetric m) => m.Labels.Add(Enumerable.Range(0, 33).First(i => !m.Labels.ContainsKey(i)), "");
+    private static void Move(TemplateMetric m, int old, int code)
+    {
+        if (!m.Labels.ContainsKey(code) && m.Labels.Remove(old, out var label)) m.Labels.Add(code, label);
+    }
+}

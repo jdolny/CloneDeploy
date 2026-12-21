@@ -19,6 +19,7 @@ public sealed class MonitorDefinition
     public MonitorReporting Reporting { get; set; }
     public int HistoryMinutes { get; set; } = 5;
 
+    public bool AutomaticSnmp { get; set; }
     public bool Local { get; set; }
     public bool ServiceOnly { get; set; }
     public string? BuiltInKey { get; set; }
@@ -41,6 +42,7 @@ public sealed class MonitoringProfile
     public int? DefaultTemplateId { get; set; }
     public int? DefaultCredentialId { get; set; }
     public int? DefaultPort { get; set; }
+    public MonitorDefinition? DirectCheck { get; set; }
     public int? DirectCheckId { get; set; }
     public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
     public List<MonitorDefinition> Monitors { get; set; } = [];
@@ -69,7 +71,7 @@ public sealed class MonitoringModel : IEntityTypeConfiguration<MonitorDefinition
         b.HasOne<SnmpTemplate>().WithMany().HasForeignKey(p => p.DefaultTemplateId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ManagedCredential>().WithMany().HasForeignKey(p => p.DefaultCredentialId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(p => p.DirectCheckId).IsUnique();
-        b.HasOne<MonitorDefinition>().WithMany().HasForeignKey(p => p.DirectCheckId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(p => p.DirectCheck).WithMany().HasForeignKey(p => p.DirectCheckId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Name).HasColumnType("citext");
         b.HasIndex(x => x.Name).IsUnique();
         b.Property(x => x.Revision).IsConcurrencyToken();

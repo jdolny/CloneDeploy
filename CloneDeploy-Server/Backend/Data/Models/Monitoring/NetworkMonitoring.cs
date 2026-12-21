@@ -91,6 +91,9 @@ public sealed class NetworkInterfaceSnapshot
 
 public sealed class NetworkSample
 {
+    public string? TemplateMetric { get; set; }
+    public string? MetricName { get; set; }
+    public string? MetricUnit { get; set; }
     public long Id { get; set; }
     public int TargetId { get; set; }
     public int MonitorId { get; set; }

@@ -46,7 +46,7 @@
                             }
                         </MudPaper>
                     }
-                    @if (_submitted && _edit.Enabled && _edit.Profiles.Count + _edit.Checks.Count == 0)
+                    @if (_submitted && _edit.Enabled && _edit.Profiles.Count + _edit.Checks.Count == 0 && Credential == 0)
                     {
                         <MudText Color="Color.Error">@Loc["Monitoring.TargetProfileRequired"]</MudText>
                     }
@@ -71,7 +71,7 @@
                             }
                         </MudSelect>
                     }
-                    @if (_bindSnmp && (Credential != 0 || _edit.Checks.Concat(_edit.Profiles).Any(x => x.Snmp) || _profile?.DefaultTemplateId != null || !_edit.Enabled))
+                    @if (_bindSnmp)
                     {
                         @if (!Inherited(NetworkInheritance.Credential))
                         {
@@ -85,6 +85,10 @@
                         }
                         @if (Credential != 0)
                         {
+                            @if (!EffectiveChecks.Any(c => (c.Draft ?? c.Definition)?.Type == MonitorType.SnmpSystem))
+                            {
+                                <MudNumericField T="int" @bind-Value="_edit.SnmpIntervalSeconds" Label="@Loc["Monitoring.SnmpInterval"]" Min="30" Max="3600" Variant="Variant.Outlined" />
+                            }
                             @if (!Inherited(NetworkInheritance.Port))
                             {
                                 <MudNumericField T="int" @bind-Value="_edit.SnmpPort" Disabled="Inherited(NetworkInheritance.Port)" Label="@Loc["Monitoring.SnmpPort"]" Min="1" Max="65535" Variant="Variant.Outlined" />
@@ -238,7 +242,7 @@
             Name = duplicate ? "" : source.Name, Address = duplicate ? "" : source.Address,
             DeviceType = source.DeviceType, Description = source.Description, Enabled = source.Enabled,
             ProbeId = source.ProbeId, SnmpTemplateId = source.SnmpTemplateId,
-            SnmpCredentialId = source.SnmpCredentialId, SnmpPort = source.SnmpPort,
+            SnmpCredentialId = source.SnmpCredentialId, SnmpPort = source.SnmpPort, SnmpIntervalSeconds = source.SnmpIntervalSeconds,
             Inherit = source.Inherit, ExcludedChecks = [.. source.ExcludedChecks],
             AvailabilityCheckId = source.AvailabilityCheckId, Profiles = [.. source.Profiles], Checks = [.. source.Checks]
         };
@@ -319,8 +323,10 @@
     private void Include(int id, bool enabled) => _edit.ExcludedChecks = enabled
         ? _edit.ExcludedChecks.Where(x => x != id).ToArray() : [.. _edit.ExcludedChecks, id];
 
-    private IEnumerable<MonitoringOption> AvailabilityChoices => _edit.Checks
-        .Concat(_profile is { Enabled: true } ? _profile.Monitors.Where(m => !_edit.ExcludedChecks.Contains(m.Id)) : [])
+    private IEnumerable<MonitoringOption> EffectiveChecks => _edit.Checks
+        .Concat(_profile is { Enabled: true } ? _profile.Monitors.Where(m => !_edit.ExcludedChecks.Contains(m.Id)) : []);
+
+    private IEnumerable<MonitoringOption> AvailabilityChoices => EffectiveChecks
         .Where(c => (c.Draft ?? c.Definition) is { } m && NetworkDependencies.IsAvailability(m.Type))
         .DistinctBy(c => c.Id);
 
@@ -366,7 +372,7 @@
         _error = null;
         _submitted = true;
         await _form.ValidateAsync();
-        if (!_form.IsValid || _edit.Enabled && _edit.Profiles.Count + _edit.Checks.Count == 0) return;
+        if (!_form.IsValid || _edit.Enabled && _edit.Profiles.Count + _edit.Checks.Count == 0 && Credential == 0) return;
         _busy = true;
         if (_edit.SnmpCredentialId == null && !Inherited(NetworkInheritance.Template)) _edit.SnmpTemplateId = null;
         if (Availability == int.MinValue) _edit.AvailabilityCheckId = null;

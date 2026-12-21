@@ -1,0 +1,59 @@
+@inject SnmpDiscovery Discovery
+@implements IDisposable
+<div class="d-flex flex-wrap align-center gap-3">
+    <MudAutocomplete T="NetworkEdit" @bind-Value="_target" SearchFunc="Search" ToStringFunc="@(x => x?.Name ?? string.Empty)"
+        Label="@Loc["Monitoring.TemplateTarget"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Disabled="_busy" />
+    <MudButton OnClick="Test" Color="Color.Primary" Disabled="@(_busy || _target == null)" StartIcon="@Icons.Material.Filled.PlayArrow">
+        @Loc["Monitoring.TemplateTest"]
+    </MudButton>
+</div>
+@if (_busy) { <MudProgressLinear Indeterminate="true" /> }
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_report != null)
+{
+    @if (_report.Truncated) { <MudChip T="string" Color="Color.Warning">@Loc["Monitoring.PartialSnapshot"]</MudChip> }
+    <MudSimpleTable Dense="true" Elevation="0" Outlined="true">
+        <thead><tr><th>@Loc["Monitoring.DiscoveryMetric"]</th><th>@Loc["Monitoring.DiscoveryValue"]</th><th>@Loc["Monitoring.DiscoverySource"]</th></tr></thead>
+        <tbody>
+            @foreach (var row in _report.Readings)
+            {
+                <tr><td>@(row.Name ?? Loc["Monitoring." + row.Label].Value)</td>
+                    <td>@(row.Error != null ? Loc[row.Error].Value : row.Value ?? "—")</td><td>@row.Source</td></tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+@code {
+    [Parameter, EditorRequired] public SnmpHardwarePlan Plan { get; set; } = null!;
+    private NetworkEdit? _target;
+    private bool _busy;
+    private string? _error;
+    private DiscoveryReport? _report;
+    private readonly CancellationTokenSource _stop = new();
+
+    private async Task<IEnumerable<NetworkEdit>> Search(string? query, CancellationToken token)
+    {
+        var result = await Monitoring.TemplateDevicesAsync(query, token);
+        if (result.HasData) return result.Data;
+        _error = Loc[result.Error!.Code, result.Error.Args];
+        return [];
+    }
+
+    private async Task Test()
+    {
+        if (_busy || _target == null) return;
+        _busy = true;
+        _report = null;
+        _error = null;
+        try
+        {
+            var result = await Discovery.RunAsync(_target.Id, _target.Revision, null, _stop.Token, preview: Plan);
+            if (result.HasData) _report = result.Data;
+            else _error = Loc[result.Error!.Code, result.Error.Args];
+        }
+        catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
+        finally { _busy = false; }
+    }
+
+    public void Dispose() { _stop.Cancel(); _stop.Dispose(); }
+}

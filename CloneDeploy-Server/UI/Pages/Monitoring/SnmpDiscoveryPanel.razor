@@ -56,7 +56,7 @@
                 @foreach (var row in report.Readings)
                 {
                     <tr>
-                        <td>@Loc["Monitoring." + row.Label]</td>
+                        <td>@(row.Name ?? Loc["Monitoring." + row.Label].Value)</td>
                         <td><MudText Typo="Typo.body2" Color="@(row.Value == null ? Color.Default : Color.Success)">
                             @Loc[row.Error ?? (row.Value == null ? "Monitoring.DiscoveryEmpty" : "Monitoring.Available")]
                         </MudText></td>
