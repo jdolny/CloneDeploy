@@ -19,6 +19,8 @@ public sealed class MonitorDefinition
     public MonitorReporting Reporting { get; set; }
     public int HistoryMinutes { get; set; } = 5;
 
+    public bool Local { get; set; }
+    public bool ServiceOnly { get; set; }
     public string? BuiltInKey { get; set; }
     public MonitorDefinition Copy() => (MonitorDefinition)MemberwiseClone();
     public MonitorSettings ReadSettings() => MonitorCatalog.Decode(Type, SettingsJson);
@@ -35,6 +37,10 @@ public sealed class MonitoringProfile
     public string? Description { get; set; }
     public bool Enabled { get; set; }
     public bool Network { get; set; }
+    public NetworkDeviceType? DefaultDeviceType { get; set; }
+    public int? DefaultTemplateId { get; set; }
+    public int? DefaultCredentialId { get; set; }
+    public int? DefaultPort { get; set; }
     public int? DirectCheckId { get; set; }
     public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
     public List<MonitorDefinition> Monitors { get; set; } = [];
@@ -53,13 +59,15 @@ public sealed class MonitoringModel : IEntityTypeConfiguration<MonitorDefinition
         b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.LinuxScriptId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.SettingsJson).HasColumnType("jsonb");
         b.Property(x => x.Name).HasColumnType("citext");
-        b.HasIndex(x => x.Name).IsUnique();
+        b.HasIndex(x => x.Name).IsUnique().HasFilter("\"Local\" = FALSE");
         b.Property(x => x.Revision).IsConcurrencyToken();
     }
 
     public void Configure(EntityTypeBuilder<MonitoringProfile> b)
     {
         b.ToTable("MonitoringProfiles");
+        b.HasOne<SnmpTemplate>().WithMany().HasForeignKey(p => p.DefaultTemplateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ManagedCredential>().WithMany().HasForeignKey(p => p.DefaultCredentialId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(p => p.DirectCheckId).IsUnique();
         b.HasOne<MonitorDefinition>().WithMany().HasForeignKey(p => p.DirectCheckId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Name).HasColumnType("citext");

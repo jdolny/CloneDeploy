@@ -7,6 +7,7 @@ public enum PortCondition { Down, Utilization, Speed, Errors }
 
 public sealed class PortWatch
 {
+    public bool AwaitingRecheck { get; set; }
     public int Id { get; set; }
     public int TargetId { get; set; }
     public NetworkTarget Target { get; set; } = null!;

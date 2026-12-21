@@ -23,10 +23,10 @@ internal sealed partial class NetworkScheduler
         where w.Enabled && n.Enabled && n.SnmpCredentialId != null && n.Address == w.Address && n.SnmpPort == w.SnmpPort &&
             s.Healthy == true && s.CheckedUtc >= now.AddSeconds(-2 * m.SampleSeconds - 30) &&
             n.CheckRevision == s.TargetRevision && m.Revision == s.MonitorRevision && m.Type == MonitorType.SnmpSystem &&
-            n.Profiles.Any(p => p.Network && p.Enabled && p.Monitors.Any(d => d.Id == m.Id))
+            n.Profiles.Any(p => p.Network && p.Enabled && (p.DirectCheckId != null || !n.ExcludedChecks.Contains(m.Id)) && p.Monitors.Any(d => d.Id == m.Id))
         select new Poll { Watch = w, Monitor = m, Target = n };
 
-    private static async Task ClaimPortsAsync(CloneDeployDbContext db, List<NetworkJob> jobs, int capacity,
+    private static async Task ClaimPortsAsync(CloneDeployDbContext db, List<NetworkJob> jobs, int capacity, Dictionary<int, int> probeSlots,
         Dictionary<int, Guid> ready, int[] blocked, int[] initial, int[] waiting, DateTime now, CancellationToken ct)
     {
         var local = ready.Keys.ToArray();
@@ -40,7 +40,8 @@ internal sealed partial class NetworkScheduler
             if (jobs.Count >= capacity) break;
             var w = item.Watch;
             var probe = item.Target.ProbeId;
-            if (w.NextUtc > now || probe.HasValue && jobs.Count(j => j.ProbeId == probe) >= 4) continue;
+            if (w.NextUtc > now || probe.HasValue && probeSlots.GetValueOrDefault(probe.Value) >= 4) continue;
+            if (probe is int owner) probeSlots[owner] = probeSlots.GetValueOrDefault(owner) + 1;
             w.Lease = Guid.NewGuid();
             w.NextUtc = now.AddSeconds(45);
             jobs.Add(new(w.TargetId, item.Monitor.Id, w.Lease, probe, probe.HasValue ? ready[probe.Value] : Guid.Empty,
@@ -79,7 +80,7 @@ internal sealed partial class NetworkScheduler
         var w = await db.Set<PortWatch>().Include(w => w.Target).Include(w => w.Rules)
             .SingleOrDefaultAsync(w => w.Id == job.WatchId && w.Lease == job.Lease && w.Enabled &&
                 w.Target.CheckRevision == revision && w.Target.Enabled && w.Target.Profiles.Any(p => p.Enabled && p.Network &&
-                    p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == job.Definition.Revision)), ct);
+                    (p.DirectCheckId != null || !w.Target.ExcludedChecks.Contains(job.MonitorId)) && p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == job.Definition.Revision)), ct);
         if (w == null) return;
         w.Lease = Guid.Empty;
         w.NextUtc = start.UtcDateTime.AddSeconds(w.IntervalSeconds);
@@ -92,7 +93,11 @@ internal sealed partial class NetworkScheduler
             w.InBps = w.OutBps = null;
             foreach (var rule in w.Rules) rule.SinceUtc = rule.CriticalSinceUtc = null;
         }
-        else await RecordAsync(db, w, reading, now, ct);
+        else
+        {
+            w.AwaitingRecheck = false;
+            await RecordAsync(db, w, reading, now, ct);
+        }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
     }

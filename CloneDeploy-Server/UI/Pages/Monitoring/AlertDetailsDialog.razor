@@ -4,6 +4,21 @@
         @if (_alert != null)
         {
             <MudStack Spacing="3">
+                @if (_alert.Impact is { } impact)
+                {
+                    <MudText Typo="Typo.subtitle2">@Loc["Monitoring.AffectedCount", impact.AffectedCount] · @Loc["Monitoring.PausedAlerts", impact.PausedAlerts]</MudText>
+                    <MudDataGrid T="AffectedSubject" Items="impact.Subjects" Dense="true" Elevation="0" RowsPerPage="10">
+                        <Columns>
+                            <PropertyColumn Property="x => x.Name" Title="@Loc["Monitoring.Subject"]">
+                                <CellTemplate>
+                                    <button type="button" class="resource-name-link" @onclick="@(() => OpenSubject(context.Item.Id))">@context.Item.Name</button>
+                                </CellTemplate>
+                            </PropertyColumn>
+                            <PropertyColumn Property="x => x.OpenAlerts" Title="@Loc["Monitoring.OpenDownstream"]" />
+                        </Columns>
+                        <PagerContent><MudDataGridPager T="AffectedSubject" /></PagerContent>
+                    </MudDataGrid>
+                }
                 @if (_alert.AcknowledgedBy != null)
                 {
                     <MudText>@Loc["Monitoring.AckBy", _alert.AcknowledgedBy]</MudText>
@@ -76,6 +91,12 @@
         if (result.HasData) _alert = result.Data;
         else Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
     }
+    private void OpenSubject(int subject)
+    {
+        Instance.Close();
+        Navigation.NavigateTo(subject < 0 ? $"/monitoring/targets/{-subject}?dependencies=true" : $"/devices/manage/{subject}?tab=monitoring");
+    }
+
     private async Task ChangeAsync(AlertEventKind kind)
     {
         if (_busy) return;

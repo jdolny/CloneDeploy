@@ -1,6 +1,6 @@
 namespace CloneDeploy_Agent.Contracts;
 
-public enum SnmpPreset { Custom, UpsCharge, UpsMinutes, UpsSource, PrinterSupply, PrinterCount, UnifiClients, FortiSessions }
+public enum SnmpPreset { Custom, UpsCharge, UpsMinutes, UpsSource, PrinterSupply, PrinterCount, UnifiClients, FortiSessions, HardwareCpu, HardwareMemory, HardwareTemperature, HardwarePower }
 public enum SnmpComparison { Observe, Above, Below, Equal, NotEqual }
 
 public sealed class SnmpMetric
@@ -13,10 +13,16 @@ public sealed class SnmpMetric
     public SnmpComparison Comparison { get; set; }
     public double Threshold { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool FromInventory => Preset is SnmpPreset.HardwareCpu or SnmpPreset.HardwareMemory or SnmpPreset.HardwareTemperature or SnmpPreset.HardwarePower;
+
     public static SnmpMetric Create(SnmpPreset preset)
     {
         var metric = preset switch
         {
+            SnmpPreset.HardwareCpu or SnmpPreset.HardwareMemory or SnmpPreset.HardwarePower =>
+                new SnmpMetric { Unit = "%", Comparison = SnmpComparison.Above, Threshold = 80 },
+            SnmpPreset.HardwareTemperature => new SnmpMetric { Unit = "\u00b0C", Comparison = SnmpComparison.Above, Threshold = 60 },
             SnmpPreset.UpsCharge => new SnmpMetric { Oid = "1.3.6.1.2.1.33.1.2.4.0", Unit = "%", Comparison = SnmpComparison.Below, Threshold = 30 },
             SnmpPreset.UpsMinutes => new SnmpMetric { Oid = "1.3.6.1.2.1.33.1.2.3.0", Unit = "min", Comparison = SnmpComparison.Below, Threshold = 10 },
             SnmpPreset.UpsSource => new SnmpMetric { Oid = "1.3.6.1.2.1.33.1.4.1.0", Comparison = SnmpComparison.Equal, Threshold = 5 },
@@ -31,7 +37,8 @@ public sealed class SnmpMetric
         return metric;
     }
 
-    public bool Valid() => Enum.IsDefined(Preset) && Enum.IsDefined(Comparison) && SnmpHardwarePlan.ValidOid(Oid) &&
+    public bool Valid() => Enum.IsDefined(Preset) && Enum.IsDefined(Comparison) &&
+        (FromInventory ? Oid == "" && string.IsNullOrEmpty(CapacityOid) && Multiplier == 1 : SnmpHardwarePlan.ValidOid(Oid)) &&
         (string.IsNullOrEmpty(CapacityOid) || CapacityOid != Oid && SnmpHardwarePlan.ValidOid(CapacityOid)) &&
         Unit is { Length: <= 16 } && Unit.All(c => char.IsLetterOrDigit(c) || "%°/ ._-".Contains(c)) &&
         Multiplier is >= 1e-9 and <= 1e9 && double.IsFinite(Threshold);

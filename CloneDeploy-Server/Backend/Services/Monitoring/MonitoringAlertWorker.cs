@@ -18,15 +18,12 @@ public sealed class OfflineMonitor(TimeProvider clock)
         if (definitions.Count == 0) { samples.Clear(); return; }
 
         var ids = definitions.Keys.ToArray();
-        var cutoff = now - AgentConnectionService.PresenceLifetime;
-        var certificates = AgentConnectionService.ActiveCertificates(db, now);
-        var online = db.SocketConnections.Where(s => s.LastSeenAtUtc > cutoff &&
-            certificates.Any(c => c.Id == s.AgentCertificateId && c.DeviceId == s.DeviceId));
+        var online = DeviceAvailability.Online(db, now);
         var targets = await (from t in AlertLifecycle.Targets(db)
                              join d in db.Devices on t.DeviceId equals d.Id
                              where ids.Contains(t.MonitorId)
                              select new { t.DeviceId, t.DeviceName, t.MonitorId, t.Revision,
-                                 Online = d.LastCheckinAtUtc > cutoff || online.Any(s => s.DeviceId == d.Id) })
+                                 Online = online.Contains(d.Id) })
             .Distinct().ToListAsync(ct);
         var active = (await db.Set<MonitorIncident>().Where(a => a.ClosedUtc == null && ids.Contains(a.MonitorId))
             .Select(a => new { a.DeviceId, a.MonitorId, a.Revision }).ToListAsync(ct))

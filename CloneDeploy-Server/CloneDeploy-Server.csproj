@@ -67,6 +67,10 @@
 
     <ItemGroup>
       <Compile Include="../CloneDeploy-Agent.Core/Monitoring/NetworkRunner.cs" Link="Backend/Services/Monitoring/NetworkRunner.cs" />
+      <Compile Include="../CloneDeploy-Agent.Core/Monitoring/ServiceRunner.cs" Link="Backend/Services/Monitoring/ServiceRunner.cs" />
+      <Compile Include="../CloneDeploy-Agent.Core/Monitoring/DatagramChecks.cs" Link="Backend/Services/Monitoring/DatagramChecks.cs" />
+      <Compile Include="../CloneDeploy-Agent.Core/Monitoring/DirectoryCheck.cs" Link="Backend/Services/Monitoring/DirectoryCheck.cs" />
+      <Compile Include="../CloneDeploy-Agent.Core/Monitoring/DnsRunner.cs" Link="Backend/Services/Monitoring/DnsRunner.cs" />
       <Compile Include="../CloneDeploy-Agent.Core/Monitoring/SnmpRunner.cs" Link="Backend/Services/Monitoring/SnmpRunner.cs" />
       <Compile Include="../CloneDeploy-Agent.Core/Monitoring/HardwareRunner.cs" Link="Backend/Services/Monitoring/HardwareRunner.cs" />
       <Compile Include="../CloneDeploy-Agent.Linux/Updates/LinuxRelease.cs" Link="Backend/Services/Agents/Installation/LinuxRelease.cs" />
@@ -95,6 +99,9 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="SSH.NET" Version="2026.0.1" />
+      <PackageReference Include="SMBLibrary" Version="1.5.8.1" />
+      <PackageReference Include="DnsClient" Version="1.8.0" />
       <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.11" />
       <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
       <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />

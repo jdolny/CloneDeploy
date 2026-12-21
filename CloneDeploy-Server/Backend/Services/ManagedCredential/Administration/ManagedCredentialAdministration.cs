@@ -128,6 +128,7 @@ public sealed class ManagedCredentialAdministration(
     }
 
     private static async Task<bool> IsInUseAsync(CloneDeployDbContext db, int[] ids) =>
+        await db.Set<NetworkTarget>().AnyAsync(n => n.ServiceCredentialId.HasValue && ids.Contains(n.ServiceCredentialId.Value)) ||
         await db.Set<NetworkTarget>().AnyAsync(n => n.SnmpCredentialId.HasValue && ids.Contains(n.SnmpCredentialId.Value)) ||
         await ImagePrepUsesCredentialsAsync(db, ids) ||
         await db.StorageProviders.AnyAsync(x => x.ManagedCredentialId.HasValue && ids.Contains(x.ManagedCredentialId.Value)) ||

@@ -1,0 +1,123 @@
+@implements IDisposable
+
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_view != null && _view.Nodes.TryGetValue(Subject, out var root) && root.Parents + root.Children > 0)
+{
+    <MudPaper Outlined="true" Class="pa-4 mt-3">
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.AccountTree" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@root.Name</MudText>
+            @Health(root.Status)
+            <MudSpacer />
+            <MudIconButton Icon="@Icons.Material.Filled.Refresh" Disabled="_busy" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
+        </div>
+        @if (root.Parents > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-3">@Loc["Monitoring.Upstream"] (@root.Parents)</MudText>
+            @Branch(Subject, true, "up")
+        }
+        @if (root.Children > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-3">@Loc["Monitoring.Downstream"] (@root.Children)</MudText>
+            @Branch(Subject, false, "down")
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public int Subject { get; set; }
+    private DependencyView? _view;
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(30));
+    private readonly Dictionary<string, int> _expanded = [];
+    private readonly Dictionary<string, int> _limits = [];
+    private ILookup<int, DependencyLink> _parents = null!, _children = null!;
+    private bool _busy, _disposed;
+    private string? _error;
+    private const int PageSize = 10;
+
+    private RenderFragment Health(string status) => @<MudChip T="string" Size="Size.Small" Color="@Tone(status)">@Loc["Monitoring." + status]</MudChip>;
+    private static Color Tone(string status) => status switch
+    {
+        "Healthy" or "AvailabilityOnline" => Color.Success,
+        "Failed" or "AvailabilityOffline" or "HealthCritical" => Color.Error,
+        "Unreachable" or "HealthWarning" => Color.Warning,
+        _ => Color.Default
+    };
+
+    private RenderFragment Branch(int id, bool up, string path) => @<div class="ml-3 pl-3" style="border-left:1px solid var(--mud-palette-lines-default)">
+        @{
+            var links = (up ? _parents : _children)[id];
+            var limit = _limits.GetValueOrDefault(path, PageSize);
+        }
+        @foreach (var link in links.Take(limit))
+        {
+            var node = _view!.Nodes[up ? link.Parent : link.Child];
+            var key = $"{path}/{node.Id}";
+            var count = up ? node.Parents : node.Children;
+            var expanded = _expanded.ContainsKey(key);
+            <div @key="key" class="d-flex align-center gap-2 flex-wrap py-1">
+                @if (count > 0)
+                {
+                    <MudIconButton Icon="@(expanded ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)"
+                        Size="Size.Small" Disabled="_busy" OnClick="@(() => Toggle(key, node.Id))"
+                        aria-label="@Loc[expanded ? "Monitoring.CollapseBranch" : "Monitoring.ExpandBranch", node.Name]" aria-expanded="@expanded" />
+                }
+                <MudLink Href="@(node.Id < 0 ? $"/monitoring/targets/{-node.Id}?dependencies=true" : $"/devices/manage/{node.Id}?tab=monitoring")">@node.Name</MudLink>
+                @if (count > 0) { <MudText Typo="Typo.caption">(@count)</MudText> }
+                @Health(node.Status)
+                <MudText Typo="Typo.caption" Color="@Tone(link.Status)">@link.Monitor · @Loc["Monitoring." + link.Status]</MudText>
+            </div>
+            @if (expanded && count > 0) { @Branch(node.Id, up, key) }
+        }
+        @if (links.Count() > limit)
+        {
+            <MudButton Size="Size.Small" Color="Color.Primary" OnClick="@(() => _limits[path] = limit + PageSize)">@Loc["Monitoring.MoreDependencies", links.Count() - limit]</MudButton>
+        }
+    </div>;
+
+    private async Task Toggle(string key, int id)
+    {
+        if (_busy) return;
+        if (_expanded.Remove(key))
+        {
+            foreach (var child in _expanded.Keys.Where(k => k.StartsWith(key + "/", StringComparison.Ordinal)).ToArray())
+                _expanded.Remove(child);
+            return;
+        }
+        _expanded[key] = id;
+        await Load();
+    }
+
+    protected override Task OnInitializedAsync() => Load();
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = Refresh();
+    }
+
+    private async Task Refresh()
+    {
+        while (await _timer.WaitForNextTickAsync())
+        {
+            await Load();
+            if (!_disposed) StateHasChanged();
+        }
+    }
+
+    private async Task Load()
+    {
+        if (_busy || _disposed) return;
+        _busy = true;
+        int[] Open(string prefix) => _expanded.Where(x => x.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(x => x.Value).Distinct().ToArray();
+        var result = await Monitoring.DependencyViewAsync(Subject, Open("up/"), Open("down/"));
+        _busy = false;
+        _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
+        _view = result.Data;
+        if (_view == null) return;
+        _parents = _view.Links.OrderBy(l => _view.Nodes[l.Parent].Name).ToLookup(l => l.Child);
+        _children = _view.Links.OrderByDescending(l => l.Status == "Unreachable" || _view.Nodes[l.Child].Status == "Unreachable")
+            .ThenBy(l => _view.Nodes[l.Child].Name).ToLookup(l => l.Parent);
+    }
+
+    public void Dispose() { _disposed = true; _timer.Dispose(); }
+}

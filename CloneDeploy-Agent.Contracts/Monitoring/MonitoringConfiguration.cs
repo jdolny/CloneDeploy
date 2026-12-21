@@ -11,7 +11,8 @@ public enum MonitorType
     GroupChanged = 200, FailedLogins = 201, FirewallDisabled = 202, FirewallChanged = 203,
     FileMissing = 300, FileChanged = 301,
     LogPattern = 400, WindowsEvent = 401, JournalPattern = 402, Script = 500,
-    Ping = 600, TcpPort = 601, Http = 602, CertificateExpiry = 603, Dns = 604, Internet = 605, SnmpSystem = 606, SnmpValue = 607
+    Ping = 600, TcpPort = 601, Http = 602, CertificateExpiry = 603, Dns = 604, Internet = 605, SnmpSystem = 606, SnmpValue = 607,
+    Ntp = 608, Ldap = 609, Smtp = 610, Smb = 611, Ssh = 612, Dhcp = 613, Radius = 614, UdpEcho = 615
 }
 public enum MonitorReporting { AlertsOnly = 0, AlertsAndHistory = 1 }
 public enum MonitorSeverity { Warning = 1, Critical = 2 }
@@ -51,8 +52,16 @@ public static class MonitorCatalog
         new(MonitorType.TcpPort, MonitorCategory.Network, () => new NetworkSettings(), []),
         new(MonitorType.Http, MonitorCategory.Network, () => new NetworkSettings(), []),
         new(MonitorType.CertificateExpiry, MonitorCategory.Network, () => new NetworkSettings(), []),
-        new(MonitorType.Dns, MonitorCategory.Network, () => new NetworkSettings(), []),
-        new(MonitorType.Internet, MonitorCategory.Network, () => new NetworkSettings(), []),
+        new(MonitorType.Dns, MonitorCategory.Network, () => new NetworkSettings { Dns = new() }, []),
+        new(MonitorType.Internet, MonitorCategory.Network, () => new NetworkSettings { Internet = new(), TimeoutSeconds = 2, TrackLatency = true }, []),
+        new(MonitorType.Ntp, MonitorCategory.Network, () => new NetworkSettings { Port = 123 }, []),
+        new(MonitorType.Ldap, MonitorCategory.Network, () => new NetworkSettings { Port = 636 }, []),
+        new(MonitorType.Smtp, MonitorCategory.Network, () => new NetworkSettings { Port = 25, UseTls = false }, []),
+        new(MonitorType.Smb, MonitorCategory.Network, () => new NetworkSettings { Port = 445 }, []),
+        new(MonitorType.Ssh, MonitorCategory.Network, () => new NetworkSettings { Port = 22, AlertOnReplacement = true }, []),
+        new(MonitorType.Dhcp, MonitorCategory.Network, () => new NetworkSettings { Port = 67 }, []),
+        new(MonitorType.Radius, MonitorCategory.Network, () => new NetworkSettings { Port = 1812 }, []),
+        new(MonitorType.UdpEcho, MonitorCategory.Network, () => new NetworkSettings { Port = 7 }, []),
         new(MonitorType.SnmpSystem, MonitorCategory.Network, () => new NetworkSettings { Port = 161, Retries = 1 }, []),
         new(MonitorType.SnmpValue, MonitorCategory.Network, () => new NetworkSettings { Port = 161, Retries = 1, Metric = new(), TrackLatency = true }, [])
     ];

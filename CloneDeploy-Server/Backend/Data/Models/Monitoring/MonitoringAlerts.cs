@@ -11,6 +11,9 @@ public enum AlertEventKind
 }
 public enum MaintenanceRepeat { Once, Daily, Weekly }
 
+public sealed record AffectedSubject(int Id, string Name, int OpenAlerts);
+public sealed record OutageImpact(int AffectedCount, int PausedAlerts, List<AffectedSubject> Subjects);
+
 // Names survive deletion or renaming of a monitored resource.
 public sealed class MonitorIncident
 {
@@ -31,6 +34,8 @@ public sealed class MonitorIncident
     public string? AcknowledgedBy { get; set; }
     public bool Muted { get; set; }
     public bool InMaintenance { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public OutageImpact? Impact { get; set; }
     public List<MonitorEvent> Events { get; set; } = [];
 
     public void Record(AlertEventKind kind, DateTime at, string? detail = null, string? actor = null, bool notify = false) =>

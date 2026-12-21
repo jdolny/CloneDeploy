@@ -30,6 +30,7 @@ public sealed partial class MonitoringAdministration
             query.OrderByDescending(x => x.Severity).ThenByDescending(x => x.ChangedUtc);
         size = Math.Clamp(size, 1, 200);
         var items = await ordered.ThenBy(x => x.Id).Skip(Math.Max(0, page) * size).Take(size).ToListAsync();
+        if (!history) await AddImpactAsync(db, items);
         return ServiceResult<AlertPage>.Ok(new(count, items));
     }, logger);
 
@@ -39,6 +40,7 @@ public sealed partial class MonitoringAdministration
         await using var db = await factory.CreateContextAsync();
         var alert = await db.Set<MonitorIncident>().AsNoTracking().Include(x => x.Events.OrderByDescending(e => e.Id))
             .SingleOrDefaultAsync(x => x.Id == id);
+        if (alert != null) await AddImpactAsync(db, [alert], details: true);
         return alert == null ? ServiceResult<MonitorIncident>.Fail(Conflict) : ServiceResult<MonitorIncident>.Ok(alert);
     }, logger);
 

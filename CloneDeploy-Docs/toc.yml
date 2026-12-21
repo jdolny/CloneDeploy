@@ -148,13 +148,15 @@
     items:
     - name: "Dashboard"
       href: ui/monitoring/overview.md
-    - name: "Devices"
+    - name: "Managed Devices"
       href: ui/monitoring/devices.md
     - name: "Active Alerts"
       href: ui/monitoring/alerts.md
     - name: "Alert History"
       href: ui/monitoring/history.md
-    - name: "Network Targets"
+    - name: "Services"
+      href: ui/monitoring/services.md
+    - name: "Network Devices"
       href: ui/monitoring/targets.md
       items:
       - name: "Overview"
@@ -167,8 +169,6 @@
         href: ui/monitoring/target-alerts.md
       - name: "Dependencies"
         href: ui/monitoring/target-dependencies.md
-    - name: "Network Map"
-      href: ui/monitoring/network-map.md
     - name: "Checks"
       href: ui/monitoring/monitors.md
     - name: "SNMP Templates"

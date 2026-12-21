@@ -69,6 +69,8 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         var rules = await db.Set<MonitorNotificationRule>().AsNoTracking().Where(r => r.Enabled).OrderBy(r => r.Id).ToListAsync(ct);
         var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync(ct);
         unavailable.UnionWith((await NetworkDependencies.ReadAsync(db, now, ct)).Blocked);
+        var suppressed = await DeviceAvailability.SuppressedAsync(db, now,
+            events.Select(e => e.Incident.DeviceId).Distinct().ToArray(), ct);
         var queuedIds = events.Select(e => e.IncidentId).Distinct().ToArray();
         var assignments = (await (from a in db.Set<MonitorIncident>()
             where queuedIds.Contains(a.Id)
@@ -79,7 +81,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         {
             ev.Pending = false;
             var alert = ev.Incident;
-            if (alert.Retired || alert.Muted || alert.InMaintenance || unavailable.Contains(alert.DeviceId) || rules.Count == 0) continue;
+            if (alert.Retired || alert.Muted || alert.InMaintenance || unavailable.Contains(alert.DeviceId) || suppressed.Contains((alert.DeviceId, alert.MonitorId)) || rules.Count == 0) continue;
             var profiles = assignments[alert.Id];
             var addresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var rule in rules.Where(r => ev.Id > r.AfterEventId && Matches(r, ev) && r.ProfileIds.Intersect(profiles).Any()))
@@ -104,6 +106,9 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
             .ThenBy(d => d.Id).Select(d => d.Id).Take(100).ToArrayAsync(ct);
         if (ids.Length == 0) return;
         var blocked = (await NetworkDependencies.ReadAsync(db, now, ct)).Blocked;
+        var subjects = await db.Set<MonitorDelivery>().Where(d => ids.Contains(d.Id))
+            .Select(d => d.Event.Incident.DeviceId).Distinct().ToArrayAsync(ct);
+        var suppressed = await DeviceAvailability.SuppressedAsync(db, now, subjects, ct);
         foreach (var id in ids)
         {
             db.ChangeTracker.Clear();
@@ -131,6 +136,11 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 await AlertLifecycle.MaintenanceAsync(db, alert,
                     await db.Set<MonitorMaintenance>().Where(w => w.Enabled).ToArrayAsync(ct), at, ct))
                 db.Remove(mail);
+            else if (suppressed.Contains((alert.DeviceId, alert.MonitorId)))
+            {
+                if (mail.Reminder > 0) mail.DueUtc = at.AddMinutes(1);
+                else db.Remove(mail);
+            }
             else
             {
                 mail.Sending = true;

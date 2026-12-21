@@ -10,7 +10,7 @@ public sealed record MonitoredDevice(int Id, string Name, string Platform, Monit
 {
     public Dictionary<MonitorType, double> Metrics { get; } = [];
 }
-public sealed record NetworkSummary(int Id, string Name, MonitoringHealth Health, int Alerts);
+public sealed record NetworkSummary(int Id, string Name, MonitoringHealth Health, int Alerts, bool IsService, string Availability);
 public sealed record MonitoringOverview(Dictionary<MonitoringHealth, int> Counts, List<MonitoredDevice> Devices,
     int Matching, List<MonitorIncident> Active, List<MonitorIncident> Recoveries, bool CanViewDevices, DateTime AsOfUtc)
 {
@@ -40,13 +40,9 @@ public sealed partial class MonitoringAdministration
         var targets = AlertLifecycle.Targets(db).Where(t => supported.Contains(t.MonitorId)).Select(t => t.DeviceId);
         var incidents = db.Set<MonitorIncident>().AsNoTracking();
         var open = incidents.Where(a => a.ClosedUtc == null);
-        // Only the offline worker evaluates presence and applies the monitor's timing.
-        var offline = from alert in open
-                      join monitor in db.Set<MonitorDefinition>()
-                          on new { Id = alert.MonitorId, alert.Revision } equals new { monitor.Id, monitor.Revision }
-                      where monitor.Type == MonitorType.DeviceOffline
-                      select alert.DeviceId;
-        var blocked = (await NetworkDependencies.ReadAsync(db, now, ct)).Blocked;
+        var online = DeviceAvailability.Online(db, now);
+        var links = await db.Set<NetworkDependency>().AsNoTracking().ToListAsync(ct);
+        var blocked = (await NetworkDependencies.ReadAsync(db, now, ct, links)).Blocked;
         var unreachable = blocked.Where(id => id > 0).ToArray();
         var devices = DeviceGroupMembershipQuery.AllDevices(db).Where(d => targets.Contains(d.Id))
             .Select(d => new
@@ -71,18 +67,19 @@ public sealed partial class MonitoringAdministration
         var rows = await devices.OrderByDescending(d => d.Health).ThenBy(d => d.Name).ThenBy(d => d.Id)
             .Skip(Math.Max(0, page) * size).Take(size)
             .Select(d => new MonitoredDevice(d.Id, d.Name, d.AgentPlatform, d.Health,
-                open.Count(a => a.DeviceId == d.Id), offline.Contains(d.Id))).ToListAsync(ct);
+                open.Count(a => a.DeviceId == d.Id), !online.Contains(d.Id))).ToListAsync(ct);
         var network = new List<NetworkSummary>();
         if (dashboard)
         {
             var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync(ct);
+            var gates = (await DeviceAvailability.GatesAsync(db, now, ct)).ToDictionary(g => g.TargetId);
             var states = await (from a in NetworkAssignments.Targets(db)
                 join n in db.Set<NetworkTarget>() on -a.DeviceId equals n.Id
                 join m in db.Set<MonitorDefinition>() on a.MonitorId equals m.Id
                 join s in db.Set<NetworkCheckState>() on new { TargetId = n.Id, MonitorId = m.Id }
                     equals new { s.TargetId, s.MonitorId } into all
                 from s in all.DefaultIfEmpty()
-                select new { n.Id, n.Name, m.SampleSeconds, s.CheckedUtc,
+                select new { n.Id, n.Name, n.IsService, m.SampleSeconds, s.CheckedUtc,
                     Healthy = s.TargetRevision == n.CheckRevision && s.MonitorRevision == m.Revision ? s.Healthy : null })
                 .ToListAsync(ct);
             var alerts = await open.Where(a => a.DeviceId < 0).GroupBy(a => a.DeviceId)
@@ -91,14 +88,17 @@ public sealed partial class MonitoringAdministration
             foreach (var group in states.GroupBy(s => s.Id))
             {
                 var alert = alerts.GetValueOrDefault(-group.Key);
-                var status = TargetHealth(true, blocked.Contains(-group.Key), group.Select(s =>
-                    !unavailable.Contains(-group.Key) && s.CheckedUtc >= now.AddSeconds(-2 * s.SampleSeconds - 30) ? s.Healthy : null));
+                var results = group.Select(s => !unavailable.Contains(-group.Key) &&
+                    s.CheckedUtc >= now.AddSeconds(-2 * s.SampleSeconds - 30) ? s.Healthy : null).ToArray();
+                var status = TargetHealth(true, blocked.Contains(-group.Key), results);
+                var availability = DeviceAvailability.Status(true, blocked.Contains(-group.Key), unavailable.Contains(-group.Key),
+                    gates.GetValueOrDefault(group.Key), results);
                 var h = status == "Unreachable" ? MonitoringHealth.Unreachable :
                     alert?.Critical == true ? MonitoringHealth.Critical :
                     alert != null || status == "Failed" ? MonitoringHealth.Warning :
                     status == "Unknown" ? MonitoringHealth.Unknown : MonitoringHealth.NoAlerts;
                 counts[h] = counts.GetValueOrDefault(h) + 1;
-                if (health == null || health == h) network.Add(new(group.Key, group.First().Name, h, alert?.Count ?? 0));
+                if (health == null || health == h) network.Add(new(group.Key, group.First().Name, h, alert?.Count ?? 0, group.First().IsService, availability));
             }
         }
         else if (rows.Count != 0)
@@ -119,6 +119,7 @@ public sealed partial class MonitoringAdministration
         var active = await open.OrderByDescending(a => a.Severity).ThenByDescending(a => a.ChangedUtc).Take(5).ToListAsync(ct);
         var recovered = await incidents.Where(a => a.ClosedUtc != null && !a.Retired)
             .OrderByDescending(a => a.ClosedUtc).Take(5).ToListAsync(ct);
+        await AddImpactAsync(db, active, links: links, blocked: blocked, ct: ct);
         return ServiceResult<MonitoringOverview>.Ok(new(counts, rows, total, active, recovered, canView, now) { Network = network });
     }, logger);
 

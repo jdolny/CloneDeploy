@@ -4,7 +4,6 @@
     <MudPaper Outlined="true" Class="pa-4">
         <MudStack Row="true" AlignItems="AlignItems.Center">
             <MudText Typo="Typo.h6">@Loc["Monitoring.Dependencies"]</MudText>
-            @if (data.Unreachable) { <MudChip T="string" Size="Size.Small">@Loc["Monitoring.Unreachable"]</MudChip> }
             <MudSpacer />
             @if (CanEdit)
             {
@@ -30,6 +29,7 @@
         }
         @if (!CanEdit && _parents.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
     </MudPaper>
+    <DependencyTree Subject="Subject" @key="data" />
 }
 
 @code {

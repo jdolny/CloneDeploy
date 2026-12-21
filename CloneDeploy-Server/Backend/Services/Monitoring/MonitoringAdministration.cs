@@ -13,14 +13,20 @@ namespace CloneDeploy_Server.Backend.Services;
 public enum MonitoringTarget { Monitor, Group, Device, Profile, RecipientGroup, NetworkMonitor, NetworkProfile, DeviceProfile }
 public sealed record MonitoringOption(int Id, string Name)
 {
+    public string? Source { get; init; }
+    public MonitorDefinition? Definition { get; init; }
+    public MonitorDefinition? Draft { get; init; }
     public bool Snmp { get; init; }
-    public int? TcpPort { get; init; }
 }
 public sealed record ProfileSummary(int Id, Guid Revision, string Name, bool Enabled, PolicyPlatforms Platforms,
     int Monitors, int Groups, int Devices, bool Network);
 
 public sealed class ProfileEdit
 {
+    public NetworkDeviceType? DefaultDeviceType { get; set; }
+    public int? DefaultTemplateId { get; set; }
+    public int? DefaultCredentialId { get; set; }
+    public int? DefaultPort { get; set; }
     public int Id { get; init; }
     public Guid Revision { get; init; }
     public string Name { get; set; } = "";
@@ -45,7 +51,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
     {
         if (!await ViewAsync()) return ServiceResult<List<MonitorDefinition>>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
-        return ServiceResult<List<MonitorDefinition>>.Ok(await db.Set<MonitorDefinition>().AsNoTracking().OrderBy(m => m.Name).ToListAsync());
+        return ServiceResult<List<MonitorDefinition>>.Ok(await db.Set<MonitorDefinition>().AsNoTracking().Where(m => !m.ServiceOnly).OrderBy(m => m.Name).ToListAsync());
     }, logger);
 
     public Task<ServiceResult<List<ProfileSummary>>> ProfilesAsync() => ServiceOperations.RunAsync(async () =>
@@ -64,7 +70,8 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         var edit = await db.Set<MonitoringProfile>().AsSplitQuery().Where(p => p.DirectCheckId == null && p.Id == id).Select(p => new ProfileEdit
         {
             Id = p.Id, Revision = p.Revision, Name = p.Name, Description = p.Description, Platforms = p.Platforms, Enabled = p.Enabled, Network = p.Network,
-            Monitors = p.Monitors.OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name)).ToList(),
+            DefaultDeviceType = p.DefaultDeviceType, DefaultTemplateId = p.DefaultTemplateId, DefaultCredentialId = p.DefaultCredentialId, DefaultPort = p.DefaultPort,
+            Monitors = p.Monitors.OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name) { Definition = m }).ToList(),
             Groups = p.Groups.OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)).ToList(),
             Devices = p.Devices.OrderBy(d => d.Name).Select(d => new MonitoringOption(d.Id, d.Name)).ToList()
         }).SingleOrDefaultAsync();
@@ -85,9 +92,10 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
                 .OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name)),
             MonitoringTarget.NetworkProfile => db.Set<MonitoringProfile>().Where(p => p.Network && p.DirectCheckId == null && EF.Functions.ILike(p.Name, pattern))
                 .OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name) { Snmp = p.Monitors.Any(m => m.Type == MonitorType.SnmpSystem || m.Type == MonitorType.SnmpValue) }),
-            MonitoringTarget.NetworkMonitor => db.Set<MonitorDefinition>().Where(m => NetworkAssignments.Types.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
+            MonitoringTarget.NetworkMonitor => db.Set<MonitorDefinition>().Where(m => !m.Local && !m.ServiceOnly && NetworkAssignments.Types.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
                 .OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name) { Snmp = m.Type == MonitorType.SnmpSystem || m.Type == MonitorType.SnmpValue }),
-            MonitoringTarget.Profile => db.Set<MonitoringProfile>().Where(p => EF.Functions.ILike(p.Name, pattern))
+            MonitoringTarget.Profile => db.Set<MonitoringProfile>().Where(p => EF.Functions.ILike(p.Name, pattern) &&
+                    (p.DirectCheckId == null || p.Devices.Any() || p.Groups.Any() || db.Set<NetworkTarget>().Any(t => t.Profiles.Contains(p))))
                 .OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name)),
             MonitoringTarget.RecipientGroup => db.AppUserGroups.Where(g => EF.Functions.ILike(g.Name, pattern))
                 .OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)),
@@ -95,7 +103,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
                 .OrderBy(d => d.Name).ThenBy(d => d.Id).Select(d => new MonitoringOption(d.Id, d.Name)),
             MonitoringTarget.Group => db.DeviceGroups.Where(g => EF.Functions.ILike(g.Name, pattern))
                 .OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)),
-            _ => db.Set<MonitorDefinition>().ForPlatforms(platforms).Where(m => supported.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
+            _ => db.Set<MonitorDefinition>().ForPlatforms(platforms).Where(m => !m.Local && supported.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
                 .OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name))
         };
         return ServiceResult<List<MonitoringOption>>.Ok(await query.Take(50).ToListAsync(ct));
@@ -107,6 +115,12 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
     public Task<ServiceResult> SaveAsync(MonitorDefinition input) => ServiceOperations.RunAsync(async () =>
     {
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        return input.Local ? ServiceResult.Fail(Forbidden) : await SaveCheckAsync(db, input, false);
+    }, logger, mapError: MapError);
+
+    private async Task<ServiceResult> SaveCheckAsync(CloneDeployDbContext db, MonitorDefinition input, bool service)
+    {
         if (!ValidText(input.Name, input.Description) || !System.Enum.IsDefined(input.Type) ||
             !System.Enum.IsDefined(input.Reporting) || input.SettingsJson is not { Length: > 0 and <= 16384 })
             return ServiceResult.Fail("Monitoring.Invalid");
@@ -121,15 +135,24 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         catch (JsonException) { return ServiceResult.Fail("Monitoring.Invalid"); }
         if (settings.Validate() is { } error) return ServiceResult.Fail(error);
 
-        await using var db = await factory.CreateContextAsync();
         var item = input.Id == 0 ? new MonitorDefinition() : await db.Set<MonitorDefinition>().FindAsync(input.Id);
         if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
-        if (item.BuiltInKey != null || input.BuiltInKey != null) return ServiceResult.Fail(Forbidden);
+        if (input.Id != 0 && item.Local != input.Local || input.ServiceOnly != service || input.Id != 0 && item.ServiceOnly != service || item.BuiltInKey != null || input.BuiltInKey != null) return ServiceResult.Fail(Forbidden);
         if (item.Type == MonitorType.Script && !await CanDeployAsync()) return ServiceResult.Fail(Forbidden);
         if ((input.Type == MonitorType.SnmpValue || item.Type == MonitorType.SnmpValue) && !await CanBindSnmpAsync())
             return ServiceResult.Fail(Forbidden);
+        if (settings is NetworkSettings options && (!options.ValidFor(input.Type) ||
+            !service && (NetworkSettings.ServiceOnly(input.Type) || options.NeedsAccess(input.Type)) ||
+            input.Type == MonitorType.Ping && options.MaxLossPercent != null &&
+                (options.TimeoutSeconds > 10 || input.SampleSeconds < options.TimeoutSeconds * InternetSettings.Attempts)))
+            return ServiceResult.Fail("Monitoring.InvalidServiceOptions");
         if (settings is NetworkSettings net && (net.Metric != null) != (input.Type == MonitorType.SnmpValue))
             return ServiceResult.Fail("Monitoring.InvalidMetric");
+        if (settings is NetworkSettings { Dns: not null } && input.Type != MonitorType.Dns)
+            return ServiceResult.Fail("Monitoring.InvalidDns");
+        if (settings is NetworkSettings internet && ((internet.Internet != null) != (input.Type == MonitorType.Internet) ||
+            internet.Internet != null && input.SampleSeconds < internet.TimeoutSeconds * InternetSettings.Attempts))
+            return ServiceResult.Fail("Monitoring.InvalidInternet");
         if (settings is NetworkSettings network && input.SampleSeconds < network.TimeoutSeconds)
             return ServiceResult.Fail("Monitoring.InvalidNetwork");
         if (settings is ScriptCheckSettings script)
@@ -154,8 +177,60 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
             direct.Name = DirectName(item);
         item.Revision = Guid.NewGuid();
         if (input.Id == 0) db.Add(item);
-        return await CommitAsync(db, item, item.Name, input.Id == 0 ? AuditType.Create : AuditType.Update, input);
-    }, logger, mapError: MapError);
+        var saved = await CommitAsync(db, item, item.Name, input.Id == 0 ? AuditType.Create : AuditType.Update, input);
+        if (saved.Success && db.Database.CurrentTransaction != null) input.Id = item.Id;
+        return saved;
+    }
+
+    private async Task<ServiceResult> ResolveChecksAsync(CloneDeployDbContext db, IEnumerable<MonitoringOption> options, HashSet<int> ids,
+        int[] owners, int? targetId = null, Dictionary<int, int>? replacements = null)
+    {
+        var assigned = await db.Set<MonitoringProfile>().Where(p => owners.Contains(p.Id))
+            .SelectMany(p => p.Monitors).Select(m => m.Id).ToListAsync();
+        var foreign = options.Where(o => o.Id > 0 && !assigned.Contains(o.Id)).Select(o => o.Id).ToArray();
+        if (foreign.Length > 0 && await db.Set<MonitorDefinition>().AnyAsync(m => foreign.Contains(m.Id) && m.Local))
+            return ServiceResult.Fail(Conflict);
+        foreach (var option in options)
+        {
+            if (option.Draft == null) { ids.Add(option.Id); continue; }
+            var check = option.Draft.Copy();
+            if (check.Id == 0)
+            {
+                if (check.Revision != Guid.Empty || option.Id > 0) return ServiceResult.Fail(Conflict);
+            }
+            else
+            {
+                if (option.Id != check.Id || !assigned.Contains(check.Id)) return ServiceResult.Fail(Conflict);
+                var previous = await db.Set<MonitorDefinition>().FindAsync(check.Id);
+                if (previous == null || previous.Revision != check.Revision || previous.ServiceOnly) return ServiceResult.Fail(Conflict);
+                if (previous.Type == MonitorType.Script && !await CanDeployAsync() ||
+                    previous.Type == MonitorType.SnmpValue && !await CanBindSnmpAsync()) return ServiceResult.Fail(Forbidden);
+                if (targetId != null && previous.Type != check.Type && await db.Set<NetworkDependency>()
+                    .AnyAsync(l => l.ParentId == targetId && l.MonitorId == previous.Id))
+                    return ServiceResult.Fail("Monitoring.ParentInUse");
+                // Legacy definitions and bulk assignments may still be shared.
+                var soleOwner = previous.Local && await db.Set<MonitoringProfile>()
+                    .Where(p => p.Monitors.Any(m => m.Id == previous.Id))
+                    .AllAsync(p => owners.Contains(p.Id) && (p.DirectCheckId == null ||
+                        p.Devices.Count + p.Groups.Count + db.Set<NetworkTarget>().Count(t => t.Profiles.Any(x => x.Id == p.Id)) == 1));
+                if (!soleOwner)
+                {
+                    check.Id = 0;
+                    check.Revision = Guid.Empty;
+                    check.BuiltInKey = null;
+                }
+            }
+            check.Local = true;
+            var saved = await SaveCheckAsync(db, check, false);
+            if (!saved.Success) return saved;
+            if (replacements != null && option.Id != 0 && option.Id != check.Id) replacements[option.Id] = check.Id;
+            if (targetId != null && option.Id > 0 && option.Id != check.Id)
+                await db.Set<NetworkDependency>().Where(l => l.ParentId == targetId && l.MonitorId == option.Id)
+                    .ExecuteUpdateAsync(u => u.SetProperty(l => l.MonitorId, check.Id));
+            ids.Add(check.Id);
+        }
+        return ServiceResult.Ok();
+    }
 
     private static bool Compatible(MonitorType type, PolicyPlatforms mask) =>
         MonitorCatalog.Get(type).Platforms.Any(os => (PolicyPlatformRules.Parse(os) & mask) != 0);
@@ -165,13 +240,18 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
         if (!ValidText(input.Name, input.Description) || !PolicyPlatformRules.Valid(input.Platforms))
             return ServiceResult.Fail("Monitoring.Invalid");
-        if (input.Enabled && (input.Monitors.Count == 0 || !input.Network && input.Groups.Count + input.Devices.Count == 0))
+        if (input.Enabled && input.Monitors.Count == 0)
             return ServiceResult.Fail("Monitoring.MissingTargets");
         await using var db = await factory.CreateContextAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
         var item = input.Id == 0 ? new MonitoringProfile() : await db.Set<MonitoringProfile>().AsSplitQuery()
             .Include(p => p.Monitors).Include(p => p.Groups).Include(p => p.Devices).SingleOrDefaultAsync(p => p.Id == input.Id);
         if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
         if (item.DirectCheckId != null) return ServiceResult.Fail(Forbidden);
+        var selected = new HashSet<int>();
+        var replacements = new Dictionary<int, int>();
+        var resolved = await ResolveChecksAsync(db, input.Monitors, selected, [item.Id], replacements: replacements);
+        if (!resolved.Success) return resolved;
         if (input.Id == 0) db.Add(item);
         item.Name = input.Name.Trim();
         item.Description = input.Description;
@@ -181,11 +261,11 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         item.Platforms = input.Platforms;
         item.Enabled = input.Enabled;
         item.Revision = Guid.NewGuid();
-        var monitors = input.Monitors.Select(x => x.Id).Distinct().ToArray();
+        var monitors = selected.ToArray();
         var groups = input.Groups.Select(x => x.Id).Distinct().ToArray();
         var devices = input.Devices.Select(x => x.Id).Distinct().ToArray();
         var hadScripts = item.Monitors.Any(m => m.Type == MonitorType.Script);
-        item.Monitors = await db.Set<MonitorDefinition>().Where(m => monitors.Contains(m.Id)).ToListAsync();
+        item.Monitors = await db.Set<MonitorDefinition>().Where(m => !m.ServiceOnly && monitors.Contains(m.Id)).ToListAsync();
         if ((hadScripts || item.Monitors.Any(m => m.Type == MonitorType.Script)) && !await CanDeployAsync())
             return ServiceResult.Fail(Forbidden);
         if (item.Monitors.Any(m => input.Network ? !NetworkAssignments.Types.Contains(m.Type) :
@@ -194,8 +274,13 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         item.Devices = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => devices.Contains(d.Id)).ToListAsync();
         if (item.Monitors.Count != monitors.Length || item.Groups.Count != groups.Length || item.Devices.Count != devices.Length)
             return ServiceResult.Fail("Monitoring.InvalidTargets");
-        return await CommitAsync(db, item, item.Name, input.Id == 0 ? AuditType.Create : AuditType.Update,
-            new { item.Name, item.Description, item.Enabled, item.Network, item.Platforms, monitors, groups, devices });
+        var defaults = await ApplyDefaultsAsync(db, item, input, replacements);
+        if (!defaults.Success) return defaults;
+        var saved = await CommitAsync(db, item, item.Name, input.Id == 0 ? AuditType.Create : AuditType.Update,
+            new { item.Name, item.Description, item.Enabled, item.Network, item.Platforms, monitors, groups, devices,
+                item.DefaultDeviceType, item.DefaultTemplateId, item.DefaultCredentialId, item.DefaultPort });
+        if (saved.Success) await tx.CommitAsync();
+        return saved;
     }, logger, mapError: MapError);
 
     public Task<ServiceResult> DeleteAsync(bool profile, int id, Guid revision) => ServiceOperations.RunAsync(async () =>
@@ -205,7 +290,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         object? item = profile ? await db.Set<MonitoringProfile>().FindAsync(id) : await db.Set<MonitorDefinition>().FindAsync(id);
         if (item == null || (Guid)db.Entry(item).Property("Revision").CurrentValue! != revision)
             return ServiceResult.Fail(Conflict);
-        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { BuiltInKey: not null })
+        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { BuiltInKey: not null } or MonitorDefinition { ServiceOnly: true })
             return ServiceResult.Fail(Forbidden);
         if (!profile && await db.Set<MonitoringProfile>().SingleOrDefaultAsync(p => p.DirectCheckId == id) is { } direct)
         {
@@ -223,23 +308,8 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
     {
         var user = await access.CurrentUserAsync();
         await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync() : null;
-        if (item is NetworkTarget edited && type == AuditType.Update &&
-            db.Entry(edited).Property(t => t.SnmpTemplateId).OriginalValue != edited.SnmpTemplateId)
-        {
-            // Refresh inventory without retiring existing availability and port incidents.
-            await AlertLifecycle.LockAsync(db, -edited.Id, default);
-            await db.Set<NetworkInterfaceSnapshot>().Where(x => x.TargetId == edited.Id).ExecuteDeleteAsync();
-            await db.Set<NetworkCheckState>().Where(x => x.TargetId == edited.Id && x.SnmpSystemJson != null)
-                .ExecuteUpdateAsync(u => u.SetProperty(x => x.HardwareJson, (string?)null)
-                    .SetProperty(x => x.NextUtc, DateTime.UtcNow).SetProperty(x => x.Lease, Guid.Empty));
-        }
-        if (item is NetworkTarget target && type != AuditType.Create &&
-            (type == AuditType.Delete || db.Entry(target).Property(t => t.CheckRevision).OriginalValue != target.CheckRevision))
-        {
-            await AlertLifecycle.LockAsync(db, -target.Id, default);
-            var alerts = await db.Set<MonitorIncident>().Where(a => a.DeviceId == -target.Id && a.ClosedUtc == null).ToListAsync();
-            foreach (var alert in alerts) await AlertLifecycle.RetireAsync(db, alert, DateTime.UtcNow, default);
-        }
+        if (item is NetworkTarget target && type != AuditType.Create)
+            await InvalidateAsync(db, target, type == AuditType.Delete);
         await db.SaveChangesAsync();
         db.AuditLogs.Add(new AuditLog { AppUserId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!),
             UserName = user.Identity?.Name ?? "", ObjectType = item.GetType().Name,
@@ -248,6 +318,25 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         await db.SaveChangesAsync();
         if (tx != null) await tx.CommitAsync();
         return ServiceResult.Ok();
+    }
+
+    private static async Task InvalidateAsync(CloneDeployDbContext db, NetworkTarget target, bool deleting)
+    {
+        if (!deleting && db.Entry(target).Property(t => t.SnmpTemplateId).OriginalValue != target.SnmpTemplateId)
+        {
+            // Refresh inventory without retiring existing availability and port incidents.
+            await AlertLifecycle.LockAsync(db, -target.Id, default);
+            await db.Set<NetworkInterfaceSnapshot>().Where(x => x.TargetId == target.Id).ExecuteDeleteAsync();
+            await db.Set<NetworkCheckState>().Where(x => x.TargetId == target.Id && x.SnmpSystemJson != null)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.HardwareJson, (string?)null)
+                    .SetProperty(x => x.NextUtc, DateTime.UtcNow).SetProperty(x => x.Lease, Guid.Empty));
+        }
+        if (deleting || db.Entry(target).Property(t => t.CheckRevision).OriginalValue != target.CheckRevision)
+        {
+            await AlertLifecycle.LockAsync(db, -target.Id, default);
+            var alerts = await db.Set<MonitorIncident>().Where(a => a.DeviceId == -target.Id && a.ClosedUtc == null).ToListAsync();
+            foreach (var alert in alerts) await AlertLifecycle.RetireAsync(db, alert, DateTime.UtcNow, default);
+        }
     }
 
     private static ServiceError? MapError(Exception ex) => ex switch

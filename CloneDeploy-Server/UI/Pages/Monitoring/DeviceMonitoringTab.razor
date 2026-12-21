@@ -47,6 +47,15 @@ else if (_data is { } data)
             {
                 <div class="d-flex gap-2 align-center flex-wrap py-1">
                     <MudText Typo="Typo.body2">@m.Name · @(m.SampleSeconds)s</MudText>
+                    @{ var checkSettings = m.ReadSettings(); }
+                    @if (checkSettings is UsageSettings thresholds)
+                    {
+                        <MudText Typo="Typo.caption">@Loc["Monitoring.SeverityWarning"] @thresholds.WarningPercent% · @Loc["Monitoring.SeverityCritical"] @thresholds.CriticalPercent%</MudText>
+                    }
+                    else if (checkSettings is ConditionSettings condition)
+                    {
+                        <MudText Typo="Typo.caption">@Loc["Monitoring.Severity" + condition.Severity] · @(condition.DurationSeconds)s</MudText>
+                    }
                     @foreach (var source in data.Sources.GetValueOrDefault(m.Id) ?? [])
                     {
                         <MudChip T="string" Size="Size.Small">@(source ?? Loc["Monitoring.Direct"].Value)</MudChip>

@@ -30,10 +30,14 @@ internal sealed class NetworkRunner(Guid device)
 
     internal static async Task<NetworkReply> RunAsync(NetworkRequest request, CancellationToken ct)
     {
+        if (request is { Type: MonitorType.Dns, Settings.Dns: not null, Host: "", DnsQueryName: { } queryName })
+            request = request with { Host = queryName };
+        if (request is { Host: "", ServiceHost: { } serviceHost }) request = request with { Host = serviceHost };
         var s = request.Settings;
         var watch = Stopwatch.StartNew();
         NetworkReply Reply(NetworkOutcome outcome, int? value = null) => new(request.Id, outcome, watch.Elapsed.TotalMilliseconds, value);
-        if (s == null || s.Validate() != null || !NetworkSettings.ValidHost(request.Host) ||
+        if (s == null || s.Validate() != null || !s.ValidFor(request.Type) ||
+            (request.Access == null ? s.NeedsAccess(request.Type) : !s.CanUseAccess(request.Type) || string.IsNullOrEmpty(request.Access.Secret)) || (request.Type == MonitorType.Dns && s.Dns != null ? !s.Dns.ValidName(request.Host) : !NetworkSettings.ValidHost(request.Host)) ||
             !Enum.IsDefined(request.Type) || MonitorCatalog.Get(request.Type).Category != MonitorCategory.Network)
             return Reply(NetworkOutcome.Blocked);
 
@@ -42,12 +46,15 @@ internal sealed class NetworkRunner(Guid device)
         var token = timeout.Token;
         try
         {
+            if (request.Type == MonitorType.Dns && s.Dns != null)
+                return await DnsRunner.QueryAsync(request, s.Dns, watch, token);
             var addresses = await Dns.GetHostAddressesAsync(request.Host, token);
             if (addresses.Length == 0) return Reply(NetworkOutcome.ResolutionFailed);
             if (request.Type == MonitorType.Dns)
             {
                 bool match = string.IsNullOrWhiteSpace(s.ExpectedAddress) || addresses.Contains(IPAddress.Parse(s.ExpectedAddress));
-                return Reply(match ? NetworkOutcome.Available : NetworkOutcome.AddressMismatch);
+                return Reply(match ? NetworkOutcome.Available : NetworkOutcome.AddressMismatch) with
+                    { DnsAnswers = addresses.Select(a => a.ToString()).Distinct().Order().ToArray() };
             }
             // Pin the validated address through connection establishment, including HTTPS.
             var ip = addresses.Where(NetworkSettings.Allowed)
@@ -55,6 +62,8 @@ internal sealed class NetworkRunner(Guid device)
             if (ip == null) return Reply(NetworkOutcome.Blocked);
             if (request.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue)
                 return await SnmpRunner.PollAsync(request, new IPEndPoint(ip, s.Port), watch, token);
+            if (NetworkSettings.ServiceOnly(request.Type))
+                return await ServiceRunner.RunAsync(request, ip, watch, token);
             if (request.Type == MonitorType.Ping)
             {
                 using var ping = new Ping();
@@ -65,13 +74,13 @@ internal sealed class NetworkRunner(Guid device)
             {
                 using var tcp = new TcpClient(ip.AddressFamily);
                 await tcp.ConnectAsync(ip, s.Port, token);
-                if (request.Type == MonitorType.TcpPort) return Reply(NetworkOutcome.Available);
-                using var tls = new SslStream(tcp.GetStream());
-                await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = request.Host }, token);
-                if (tls.RemoteCertificate == null) return Reply(NetworkOutcome.InvalidCertificate);
-                using var cert = new X509Certificate2(tls.RemoteCertificate);
-                var days = (int)Math.Floor((cert.NotAfter.ToUniversalTime() - DateTime.UtcNow).TotalDays);
-                return Reply(days <= s.CertificateDays ? NetworkOutcome.CertificateExpiring : NetworkOutcome.Available, days);
+                if (request.Type == MonitorType.TcpPort)
+                {
+                    if (string.IsNullOrEmpty(s.Banner)) return Reply(NetworkOutcome.Available);
+                    return Reply(await ServiceRunner.ContainsAsync(tcp.GetStream(), s.Banner, token)
+                        ? NetworkOutcome.Available : NetworkOutcome.BannerMismatch);
+                }
+                return await CheckCertificateAsync(tcp.GetStream(), request, watch, token);
             }
 
             var internet = request.Type == MonitorType.Internet;
@@ -93,16 +102,28 @@ internal sealed class NetworkRunner(Guid device)
                 }
             };
             using var client = new HttpClient(handler);
-            using var response = await client.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead, token);
+            foreach (var (name, value) in s.HeaderPairs())
+                if (!client.DefaultRequestHeaders.TryAddWithoutValidation(name, value)) return Reply(NetworkOutcome.Blocked);
+            if (request.Access is { } access)
+            {
+                if (access.Secret.Any(char.IsControl)) return Reply(NetworkOutcome.Blocked);
+                client.DefaultRequestHeaders.Authorization = s.Authentication == WebAuthentication.Basic
+                    ? new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{access.Username}:{access.Secret}")))
+                    : new("Bearer", access.Secret);
+            }
+            using var response = await ServiceRunner.GetAsync(client, endpoint, s.FollowRedirects, token);
+            if (response == null) return Reply(NetworkOutcome.RedirectRejected);
             var status = (int)response.StatusCode;
             if (internet ? status is < 200 or >= 400 : status != s.ExpectedStatus)
                 return Reply(NetworkOutcome.UnexpectedStatus, status);
-            if (!internet && !string.IsNullOrEmpty(s.ExpectedContent))
+            if (!internet && (!string.IsNullOrEmpty(s.ExpectedContent) || !string.IsNullOrEmpty(s.JsonPath)))
             {
                 await using var stream = await response.Content.ReadAsStreamAsync(token);
-                var bytes = new byte[65536];
+                var bytes = new byte[string.IsNullOrEmpty(s.JsonPath) ? 65536 : 65537];
                 int used = await stream.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false, cancellationToken: token);
-                if (!Encoding.UTF8.GetString(bytes, 0, used).Contains(s.ExpectedContent, StringComparison.Ordinal))
+                if (!string.IsNullOrEmpty(s.JsonPath) && (used > 65536 || !ServiceRunner.Matches(bytes.AsMemory(0, used), s)))
+                    return Reply(NetworkOutcome.JsonMismatch);
+                if (!string.IsNullOrEmpty(s.ExpectedContent) && !Encoding.UTF8.GetString(bytes, 0, used).Contains(s.ExpectedContent, StringComparison.Ordinal))
                     return Reply(NetworkOutcome.ContentMissing);
             }
             return Reply(NetworkOutcome.Available);
@@ -115,7 +136,41 @@ internal sealed class NetworkRunner(Guid device)
         { return Reply(NetworkOutcome.ResolutionFailed); }
         catch (Exception e) when (e is SocketException or HttpRequestException or IOException)
         { return Reply(NetworkOutcome.ConnectionFailed); }
-        catch (Exception e) when (e is PingException or NotSupportedException or UnauthorizedAccessException)
+        catch (Exception e) when (e is FormatException or PingException or NotSupportedException or UnauthorizedAccessException)
         { return Reply(NetworkOutcome.Unavailable); }
+    }
+
+    internal static async Task<NetworkReply> CheckCertificateAsync(Stream stream, NetworkRequest request,
+        Stopwatch watch, CancellationToken token)
+    {
+        ServiceInfo? info = null;
+        string? subject = null;
+        DateTimeOffset? expires = null;
+        int? days = null;
+        NetworkReply Result(NetworkOutcome outcome) => new(request.Id, outcome, watch.Elapsed.TotalMilliseconds,
+            days, CertificateSubject: subject, CertificateExpiresUtc: expires, Info: info);
+
+        // Record the presented leaf even when validation fails. Never accept a TLS policy error.
+        using var tls = new SslStream(stream, leaveInnerStreamOpen: true, (_, certificate, _, errors) =>
+        {
+            if (certificate == null) return false;
+            using var leaf = new X509Certificate2(certificate);
+            info = new(leaf.GetCertHashString(System.Security.Cryptography.HashAlgorithmName.SHA256),
+                new string(leaf.Issuer.Where(c => !char.IsControl(c)).Take(1024).ToArray()),
+                !errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch));
+            expires = leaf.NotAfter.ToUniversalTime();
+            days = (int)Math.Floor((expires.Value - DateTimeOffset.UtcNow).TotalDays);
+            var name = leaf.Subject;
+            if (string.IsNullOrWhiteSpace(name)) name = leaf.GetNameInfo(X509NameType.DnsName, false);
+            subject = new string(name.Where(c => !char.IsControl(c)).Take(1024).ToArray());
+            return errors == SslPolicyErrors.None;
+        });
+        try
+        {
+            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = request.Host }, token);
+        }
+        catch (AuthenticationException) { return Result(NetworkOutcome.InvalidCertificate); }
+        if (days == null) return Result(NetworkOutcome.InvalidCertificate);
+        return Result(days <= request.Settings!.CertificateDays ? NetworkOutcome.CertificateExpiring : NetworkOutcome.Available);
     }
 }

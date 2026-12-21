@@ -23,10 +23,19 @@ public sealed class NetworkDependency
     public int? DeviceId { get; set; }
 }
 
+[Flags]
+public enum NetworkInheritance { None = 0, DeviceType = 1, Template = 2, Credential = 4, Port = 8, All = 15 }
+
 public sealed class NetworkTarget
 {
+    // Null selects Ping automatically. Zero disables same-device suppression.
+    public int? AvailabilityCheckId { get; set; }
+    public bool IsService { get; set; }
+    public NetworkInheritance Inherit { get; set; }
+    public int[] ExcludedChecks { get; set; } = [];
     public int? SnmpTemplateId { get; set; }
     public SnmpTemplate? SnmpTemplate { get; set; }
+    public int? ServiceCredentialId { get; set; }
     public int? SnmpCredentialId { get; set; }
     public int SnmpPort { get; set; } = 161;
     public NetworkDeviceType DeviceType { get; set; }
@@ -50,12 +59,22 @@ public sealed class NetworkCheckState
     public Guid MonitorRevision { get; set; }
     public DateTime NextUtc { get; set; }
     public Guid Lease { get; set; }
+    public bool AwaitingRecheck { get; set; }
     public bool? Healthy { get; set; }
     public DateTime? SinceUtc { get; set; }
     public DateTime? CheckedUtc { get; set; }
     public string? HardwareJson { get; set; }
     public string? SnmpSystemJson { get; set; }
     public DateTime? SnmpCollectedUtc { get; set; }
+    public int? CertificateDaysRemaining { get; set; }
+    public string? CertificateSubject { get; set; }
+    public DateTime? CertificateExpiresUtc { get; set; }
+    public string? ServiceInfoJson { get; set; }
+    public string? FingerprintBaseline { get; set; }
+    public double? PacketLoss { get; set; }
+    public string[]? DnsAnswers { get; set; }
+    public string[]? DnsBaseline { get; set; }
+    public string? InternetJson { get; set; }
     public string? Detail { get; set; }
     public double? Milliseconds { get; set; }
 }
@@ -79,6 +98,7 @@ public sealed class NetworkSample
     public Guid MonitorRevision { get; set; }
     public DateTime AtUtc { get; set; }
     public double Milliseconds { get; set; }
+    public double? PacketLoss { get; set; }
     public double? Reading { get; set; }
 }
 
@@ -116,8 +136,10 @@ public sealed class NetworkModel : IEntityTypeConfiguration<NetworkProbe>, IEnti
     public void Configure(EntityTypeBuilder<NetworkTarget> b)
     {
         b.ToTable("NetworkTargets");
+        b.Property(n => n.ExcludedChecks).HasDefaultValueSql("ARRAY[]::integer[]");
         b.HasOne(x => x.SnmpTemplate).WithMany().HasForeignKey(x => x.SnmpTemplateId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.SnmpPort).HasDefaultValue(161);
+        b.HasOne<ManagedCredential>().WithMany().HasForeignKey(x => x.ServiceCredentialId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ManagedCredential>().WithMany().HasForeignKey(x => x.SnmpCredentialId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Name).HasColumnType("citext");
         b.HasIndex(x => x.Name).IsUnique();

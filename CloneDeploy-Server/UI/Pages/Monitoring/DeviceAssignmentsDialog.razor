@@ -3,28 +3,81 @@
     <DialogContent>
         <MudStack Spacing="3">
             @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
-            <MudRadioGroup T="bool" @bind-Value="_edit.Remove" Disabled="_busy">
-                <MudRadio T="bool" Value="false">@Loc["Monitoring.Assign"]</MudRadio>
-                <MudRadio T="bool" Value="true">@Loc["Monitoring.Unassign"]</MudRadio>
-            </MudRadioGroup>
-            <MonitoringPicker Label="@Loc["Monitoring.Devices"]" Target="MonitoringTarget.Device" Selected="_edit.Devices" Disabled="_busy" />
-            <MonitoringPicker Label="@Loc["Monitoring.Groups"]" Target="MonitoringTarget.Group" Selected="_edit.Groups" Disabled="_busy" />
-            <DirectChecks Selected="_edit.Checks" Disabled="_busy" />
-            <MonitoringPicker Label="@Loc["Monitoring.Profiles"]" Target="MonitoringTarget.DeviceProfile" Selected="_edit.Profiles" Disabled="_busy" />
+            <MonitoringPicker Label="@Loc["Monitoring.Devices"]" Target="MonitoringTarget.Device" Selected="_edit.Devices" Disabled="@(_busy || _dirty || Device != null)" Changed="Load" />
+            @if (Device == null)
+            {
+                <MonitoringPicker Label="@Loc["Monitoring.Groups"]" Target="MonitoringTarget.Group" Selected="_edit.Groups" Disabled="@(_busy || _dirty)" Changed="Load" />
+            }
+            @if (_edit.Devices.Count + _edit.Groups.Count > 0 && !_failed)
+            {
+                <MonitoringPicker Label="@Loc["Monitoring.Profiles"]" Target="MonitoringTarget.DeviceProfile" Selected="_edit.Profiles" Disabled="_busy" Changed="ProfilesChanged" />
+                @foreach (var source in _inherited.GroupBy(c => c.Source ?? Loc["Monitoring.Groups"].Value))
+                {
+                    <DirectChecks Source="@source.Key" Selected="@source.DistinctBy(c => c.Id).ToList()" />
+                }
+                <DirectChecks Selected="_edit.Checks" Disabled="_busy" Changed="@(() => _dirty = true)" />
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Instance.Cancel" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="Save">@Loc[_edit.Remove ? "Monitoring.Unassign" : "Monitoring.Assign"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || _failed || !_dirty)" OnClick="Save">@Loc[LocKeys.Common.Save]</MudButton>
     </DialogActions>
 </MudDialog>
 @code {
     [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
     [Parameter] public MonitoringOption? Device { get; set; }
-    private readonly DeviceAssignments _edit = new();
+    private DeviceAssignments _edit = new();
     private bool _busy;
     private string? _error;
-    protected override void OnInitialized() { if (Device != null) _edit.Devices.Add(Device); }
+    private bool _dirty, _failed;
+    private List<MonitoringOption> _inherited = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Device == null) return;
+        _edit.Devices.Add(Device);
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _busy = true;
+        _failed = false;
+        _error = null;
+        var previous = _edit;
+        _edit = new();
+        if (previous.Devices.Count + previous.Groups.Count == 1)
+        {
+            var result = await Monitoring.AssignmentsAsync(previous.Devices.FirstOrDefault()?.Id, previous.Groups.FirstOrDefault()?.Id);
+            if (result.HasData) _edit = result.Data;
+            else { _failed = true; _error = Loc[result.Error!.Code, result.Error.Args]; }
+        }
+        _edit.Devices.AddRange(previous.Devices);
+        _edit.Groups.AddRange(previous.Groups);
+        await LoadProfiles();
+    }
+
+    private Task ProfilesChanged()
+    {
+        _dirty = true;
+        return LoadProfiles();
+    }
+
+    private async Task LoadProfiles()
+    {
+        _busy = true;
+        _inherited = [.. _edit.Inherited];
+        foreach (var profile in _edit.Profiles)
+        {
+            var result = await Monitoring.ProfileAsync(profile.Id);
+            if (!result.HasData) { _failed = true; _error = Loc[result.Error!.Code, result.Error.Args]; break; }
+            var name = profile.Name + (result.Data.Enabled ? "" : $" ({Loc["Monitoring.Disabled"]})");
+            _inherited.AddRange(result.Data.Monitors.Select(c => c with { Source = name }));
+        }
+        _busy = false;
+    }
+
     private async Task Save()
     {
         _busy = true;

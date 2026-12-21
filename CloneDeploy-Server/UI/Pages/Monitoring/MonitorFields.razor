@@ -1,26 +1,28 @@
 <MudGrid Spacing="3">
+    @if (!Service && Network != true)
+    {
     <MudItem xs="12" sm="6">
         <MudSelect T="MonitorCategory" Value="Spec.Category" ValueChanged="ChangeCategory" Label="@Loc["Monitoring.Category"]" Variant="Variant.Outlined">
-            @foreach (var category in MonitorCatalog.Entries.Select(s => s.Category).Distinct())
+            @foreach (var category in MonitorCatalog.Entries.Where(s => Network == null || s.Category != MonitorCategory.Network).Select(s => s.Category).Distinct())
             {
                 <MudSelectItem Value="@category">@Loc["Monitoring." + category]</MudSelectItem>
             }
         </MudSelect>
     </MudItem>
+    }
     <MudItem xs="12" sm="6">
         <MudSelect @key="Spec.Category" T="MonitorType" Value="Definition.Type" ValueChanged="ChangeType" Label="@Loc["Monitoring.Type"]" Variant="Variant.Outlined">
-            @foreach (var spec in MonitorCatalog.Entries.Where(s => s.Category == Spec.Category))
+            @foreach (var spec in MonitorCatalog.Entries.Where(s => s.Category == Spec.Category && (Service ? s.Type is not (MonitorType.SnmpSystem or MonitorType.SnmpValue) : !NetworkSettings.ServiceOnly(s.Type))))
             {
                 <MudSelectItem Value="@spec.Type">@Loc["Monitoring." + spec.Type]</MudSelectItem>
             }
         </MudSelect>
     </MudItem>
-    <MudItem xs="12" sm="8">
-        <MudTextField T="string" ReadOnly="true" Value="@(Spec.Category == MonitorCategory.Network ? Loc["Monitoring.Network"].Value : Definition.Type == MonitorType.Script ? PolicyPlatformRules.Labels(Definition.Platforms()) : string.Join(", ", Spec.Platforms))" Label="@Loc["Monitoring.Platforms"]" Variant="Variant.Outlined" />
-    </MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="Definition.SampleSeconds" Label="@Loc["Monitoring.Sample"]" Min="@(Definition.Type == MonitorType.Script ? 60 : 10)" Max="3600" Variant="Variant.Outlined" /></MudItem>
-</MudGrid>
-<MudGrid Spacing="3" @key="Definition.Type">
+    @if (_settings is UsageSettings)
+    {
+        <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.Collection"]</MudText></MudItem>
+    }
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="Definition.SampleSeconds" Label="@Loc["Monitoring.Sample"]" Min="@(Definition.Type == MonitorType.Script ? 60 : 10)" Max="3600" Variant="Variant.Outlined" /></MudItem>
 @if (_settings is ScriptCheckSettings script)
 {
     @foreach (var platform in PolicyPlatformRules.Choices)
@@ -50,12 +52,7 @@
 }
 @if (_settings is UsageSettings usage)
 {
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.WarningPercent" Label="@Loc["Monitoring.Warning"]" Min="1" Max="99" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.CriticalPercent" Label="@Loc["Monitoring.Critical"]" Min="2" Max="100" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.RecoveryPercent" Label="@Loc["Monitoring.Recovery"]" Min="0" Max="98" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.DurationSeconds" Label="@Loc["Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="usage.RecoverySeconds" Label="@Loc["Monitoring.RecoveryTime"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="4">
+    <MudItem xs="12" sm="6">
         <MudSelect T="MonitorReporting" @bind-Value="Definition.Reporting" Label="@Loc["Monitoring.Reporting"]" Variant="Variant.Outlined">
             @foreach (var mode in System.Enum.GetValues<MonitorReporting>())
             {
@@ -65,20 +62,60 @@
     </MudItem>
     @if (Definition.Reporting == MonitorReporting.AlertsAndHistory)
     {
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="Definition.HistoryMinutes" Label="@Loc["Monitoring.History"]" Min="1" Max="1440" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12"><MudNumericField T="int" @bind-Value="Definition.HistoryMinutes" Label="@Loc["Monitoring.History"]" Min="1" Max="1440" Variant="Variant.Outlined" /></MudItem>
     }
+    <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.AlertConditions"]</MudText></MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="usage.WarningPercent" Label="@Loc["Monitoring.Warning"]" Min="1" Max="99" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="usage.CriticalPercent" Label="@Loc["Monitoring.Critical"]" Min="2" Max="100" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12"><MudNumericField T="int" @bind-Value="usage.DurationSeconds" Label="@Loc["Monitoring.AboveThreshold"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.RecoveryConditions"]</MudText></MudItem>
+    <MudItem xs="12" sm="5"><MudNumericField T="int" @bind-Value="usage.RecoveryPercent" Label="@Loc["Monitoring.Recovery"]" Min="0" Max="98" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="7"><MudNumericField T="int" @bind-Value="usage.RecoverySeconds" Label="@Loc["Monitoring.BelowRecovery"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
 }
+</MudGrid>
 @if (_settings is ConditionSettings condition)
 {
+<MudGrid Spacing="3" @key="Definition.Type">
     @if (condition is NetworkSettings network)
     {
-        <MudItem xs="12" sm="6">
-            <MudNumericField T="int" @bind-Value="network.TimeoutSeconds" Label="@Loc["Monitoring.Timeout"]" Min="1"
-                             Max="@Math.Min(30, Definition.SampleSeconds)" Variant="Variant.Outlined" />
-        </MudItem>
-        @if (Definition.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue)
+        @if (network.Internet is { } internet)
         {
-            <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.Retries" Label="@Loc["Monitoring.SnmpRetries"]" Min="0" Max="2" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12">
+                <div class="d-flex align-center">
+                    <MudText Typo="Typo.subtitle2">@Loc["Monitoring.Destinations"]</MudText>
+                    <MudSpacer />
+                    <MudButton Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                               Disabled="@(internet.Destinations.Length >= InternetSettings.Limit)"
+                               OnClick="@(() => internet.Destinations = [.. internet.Destinations, ""])">@Loc["Monitoring.AddDestination"]</MudButton>
+                </div>
+            </MudItem>
+            @for (int i = 0; i < internet.Destinations.Length; i++)
+            {
+                var index = i;
+                <MudItem xs="12">
+                    <div class="d-flex align-center gap-2">
+                        <MudTextField @bind-Value="internet.Destinations[index]" Required="true" MaxLength="253"
+                                      Label="@Loc["Monitoring.Address"]" Variant="Variant.Outlined" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" aria-label="@Loc[LocKeys.Common.Delete]"
+                            Disabled="@(internet.Destinations.Length <= 2)" OnClick="@(() => RemoveDestination(internet, index))" />
+                    </div>
+                </MudItem>
+            }
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="int" @bind-Value="internet.MinimumSuccessful" Min="1" Max="@internet.Destinations.Length"
+                                 Label="@Loc["Monitoring.MinimumSuccessful"]" Variant="Variant.Outlined" />
+            </MudItem>
+        }
+        @if (network.Metric?.FromInventory != true)
+        {
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="int" @bind-Value="network.TimeoutSeconds" Label="@Loc["Monitoring.Timeout"]" Min="1"
+                                 Max="@(network.Internet == null ? Math.Min(30, Definition.SampleSeconds) : Math.Min(10, Definition.SampleSeconds / InternetSettings.Attempts))" Variant="Variant.Outlined" />
+            </MudItem>
+            @if (Definition.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue)
+            {
+                <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.Retries" Label="@Loc["Monitoring.SnmpRetries"]" Min="0" Max="2" Variant="Variant.Outlined" /></MudItem>
+            }
         }
         @if (network.Metric is { } metric)
         {
@@ -91,10 +128,13 @@
                     }
                 </MudSelect>
             </MudItem>
+            @if (!metric.FromInventory)
+            {
             <MudItem xs="12"><MudTextField @bind-Value="metric.Oid" Required="true" MaxLength="128" Label="@Loc["Monitoring.MetricOid"]" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12"><MudTextField @bind-Value="metric.CapacityOid" MaxLength="128" Label="@Loc["Monitoring.CapacityOid"]" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12" sm="6"><MudNumericField T="double" @bind-Value="metric.Multiplier" Min="1e-9" Max="1e9" Label="@Loc["Monitoring.MetricFactor"]" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12" sm="6"><MudTextField Value="metric.Unit" ValueChanged="@((string? unit) => metric.Unit = unit ?? string.Empty)" T="string" MaxLength="16" Label="@Loc["Monitoring.MetricUnit"]" Variant="Variant.Outlined" /></MudItem>
+            }
             <MudItem xs="12" sm="6">
                 <MudSelect T="SnmpComparison" @bind-Value="metric.Comparison" Label="@Loc["Monitoring.MetricRule"]" Variant="Variant.Outlined">
                     @foreach (var rule in System.Enum.GetValues<SnmpComparison>())
@@ -108,29 +148,116 @@
                 <MudItem xs="12" sm="6"><MudNumericField T="double" @bind-Value="metric.Threshold" Label="@Loc["Monitoring.MetricThreshold"]" Variant="Variant.Outlined" /></MudItem>
             }
         }
-        @if (Definition.Type is MonitorType.TcpPort or MonitorType.Http or MonitorType.CertificateExpiry)
+        @if (Definition.Type is MonitorType.TcpPort or MonitorType.Http or MonitorType.CertificateExpiry or
+            MonitorType.Ntp or MonitorType.Smtp or MonitorType.Ldap or MonitorType.Ssh or MonitorType.Radius or MonitorType.UdpEcho)
         {
             <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.Port" Label="@Loc["Monitoring.Port"]" Min="1" Max="65535" Variant="Variant.Outlined" /></MudItem>
         }
         @if (Definition.Type == MonitorType.Http)
         {
             <MudItem xs="12" sm="6">
-                <MudSwitch T="bool" Value="network.UseTls" ValueChanged="@(on => { network.UseTls = on; if (network.Port is 80 or 443) network.Port = on ? 443 : 80; })"
+                <MudSwitch T="bool" Value="network.UseTls" ValueChanged="@(on => { network.UseTls = on; if (!on) network.Authentication = WebAuthentication.None; if (network.Port is 80 or 443) network.Port = on ? 443 : 80; })"
                            Label="HTTPS" Color="Color.Primary" />
             </MudItem>
             <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.ExpectedStatus" Label="@Loc["Monitoring.ExpectedStatus"]" Min="200" Max="599" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12"><MudTextField @bind-Value="network.Path" Label="@Loc["Monitoring.HttpPath"]" MaxLength="1024" Required="true" Variant="Variant.Outlined" /></MudItem>
             <MudItem xs="12"><MudTextField @bind-Value="network.ExpectedContent" Label="@Loc["Monitoring.ExpectedContent"]" MaxLength="512" Variant="Variant.Outlined" /></MudItem>
         }
+        @if (Definition.Type == MonitorType.Http)
+        {
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="network.JsonPath" MaxLength="256" Label="@Loc["Monitoring.JsonPath"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="network.JsonExpected" MaxLength="512" Label="@Loc["Monitoring.JsonExpected"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="network.Headers" Lines="2" MaxLength="2048" Label="@Loc["Monitoring.WebHeaders"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="6"><MudSwitch @bind-Value="network.FollowRedirects" Label="@Loc["Monitoring.SameOrigin"]" Color="Color.Primary" /></MudItem>
+            @if (Service && network.UseTls)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="WebAuthentication" @bind-Value="network.Authentication" Label="@Loc["Monitoring.WebAuth"]" Variant="Variant.Outlined">
+                        @foreach (var auth in System.Enum.GetValues<WebAuthentication>())
+                        {
+                            <MudSelectItem Value="@auth">@Loc["Monitoring.Web" + auth]</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            }
+        }
+        @if (Definition.Type is MonitorType.Smtp or MonitorType.Ldap)
+        {
+            var ldap = Definition.Type == MonitorType.Ldap;
+            <MudItem xs="12" sm="6"><MudSwitch T="bool" Value="network.UseTls"
+                ValueChanged="@(on => { network.UseTls = on; network.Port = ldap ? (on ? 636 : 389) : (on ? 465 : 25); })"
+                Label="@(ldap ? "LDAPS" : "SMTPS")" Color="Color.Primary" /></MudItem>
+        }
+        @if (Definition.Type == MonitorType.Smb)
+        {
+            <MudItem xs="12"><MudTextField @bind-Value="network.Share" Required="true" MaxLength="80" Label="@Loc["Monitoring.ShareName"]" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (Service && network.CanUseAccess(Definition.Type))
+        {
+            <MudItem xs="12">
+                <MudSelect T="int?" Value="CredentialId" ValueChanged="CredentialIdChanged" Clearable="true"
+                    Required="@network.NeedsAccess(Definition.Type)" Label="@Loc["Monitoring.ServiceCredential"]" Variant="Variant.Outlined">
+                    @foreach (var credential in Credentials)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)credential.Id)">@credential.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+        @if (Definition.Type == MonitorType.TcpPort)
+        {
+            <MudItem xs="12"><MudTextField @bind-Value="network.Banner" MaxLength="256" Label="@Loc["Monitoring.Banner"]" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (Definition.Type == MonitorType.Ntp)
+        {
+            <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="network.MaxOffsetMilliseconds" Min="1" Max="86400000" Label="@Loc["Monitoring.MaxOffset"]" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (Definition.Type is MonitorType.CertificateExpiry or MonitorType.Ssh)
+        {
+            <MudItem xs="12"><MudSwitch @bind-Value="network.AlertOnReplacement" Label="@Loc[Definition.Type == MonitorType.Ssh ? "Monitoring.KeyChange" : "Monitoring.CertChange"]" Color="Color.Primary" /></MudItem>
+        }
+        @if (Definition.Type is MonitorType.Http or MonitorType.Ping or MonitorType.Internet or MonitorType.Dns or MonitorType.TcpPort)
+        {
+            <MudItem xs="12" sm="6"><MudNumericField T="int?" @bind-Value="network.MaxMilliseconds" Min="1" Max="60000" Label="@Loc["Monitoring.MaxLatency"]" Variant="Variant.Outlined" /></MudItem>
+        }
+        @if (Definition.Type is MonitorType.Ping or MonitorType.Internet)
+        {
+            <MudItem xs="12" sm="6"><MudNumericField T="int?" @bind-Value="network.MaxLossPercent" Min="0" Max="99" Label="@Loc["Monitoring.MaxLoss"]" Variant="Variant.Outlined" /></MudItem>
+        }
         @if (Definition.Type == MonitorType.CertificateExpiry)
         {
             <MudItem xs="12"><MudNumericField T="int" @bind-Value="network.CertificateDays" Label="@Loc["Monitoring.CertificateDays"]" Min="1" Max="3650" Variant="Variant.Outlined" /></MudItem>
         }
-        @if (Definition.Type == MonitorType.Dns)
+        @if (network.Dns is { } dns)
         {
-            <MudItem xs="12" sm="6"><MudTextField @bind-Value="network.ExpectedAddress" Label="@Loc["Monitoring.ExpectedAddress"]" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="DnsRecordKind" @bind-Value="dns.RecordType" Label="@Loc["Monitoring.DnsRecordType"]" Variant="Variant.Outlined">
+                    @foreach (var kind in System.Enum.GetValues<DnsRecordKind>())
+                    {
+                        <MudSelectItem Value="@kind">@kind</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="dns.Server" Label="@Loc["Monitoring.DnsServer"]" Placeholder="@Loc["Monitoring.DefaultResolver"]"
+                              MaxLength="45" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="8">
+                <MudTextField @bind-Value="dns.Expected" Label="@Loc["Monitoring.DnsExpected"]" MaxLength="1024" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect T="DnsMatch" @bind-Value="dns.Match" Label="@Loc["Monitoring.DnsMatch"]" Variant="Variant.Outlined">
+                    @foreach (var mode in System.Enum.GetValues<DnsMatch>())
+                    {
+                        <MudSelectItem Value="@mode">@Loc["Monitoring.Dns" + mode]</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudSwitch @bind-Value="dns.AlertOnChange" Color="Color.Primary" Label="@Loc["Monitoring.DnsAlertChanges"]" />
+            </MudItem>
         }
-        <MudItem xs="12"><MudSwitch @bind-Value="network.TrackLatency" Color="Color.Primary" Label="@Loc[network.Metric == null ? "Monitoring.TrackLatency" : "Monitoring.RecordMetric"]" /></MudItem>
+        <MudItem xs="12"><MudSwitch @bind-Value="network.TrackLatency" Color="Color.Primary" Label="@Loc[network.Internet != null || network.MaxLossPercent != null ? "Monitoring.InternetHistory" : network.Metric == null ? "Monitoring.TrackLatency" : "Monitoring.RecordMetric"]" /></MudItem>
     }
     @if (condition is NamedCheckSettings named)
     {
@@ -167,7 +294,8 @@
     }
     @if (condition is not NetworkSettings { Metric.Comparison: SnmpComparison.Observe })
     {
-    <MudItem xs="12" sm="4">
+    <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.AlertConditions"]</MudText></MudItem>
+    <MudItem xs="12" sm="6">
         <MudSelect T="MonitorSeverity" @bind-Value="condition.Severity" Label="@Loc["Monitoring.Severity"]" Variant="Variant.Outlined">
             @foreach (var severity in System.Enum.GetValues<MonitorSeverity>())
             {
@@ -175,14 +303,21 @@
             }
         </MudSelect>
     </MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.DurationSeconds" Label="@Loc[Definition.Type == MonitorType.DeviceOffline ? "Monitoring.OfflineDuration" : "Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="4"><MudNumericField T="int" @bind-Value="condition.RecoverySeconds" Label="@Loc["Monitoring.RecoveryTime"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="condition.DurationSeconds" Label="@Loc[Service ? "Monitoring.ServiceFailureTime" : Definition.Type == MonitorType.DeviceOffline ? "Monitoring.OfflineDuration" : "Monitoring.Duration"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.RecoveryConditions"]</MudText></MudItem>
+    <MudItem xs="12"><MudNumericField T="int" @bind-Value="condition.RecoverySeconds" Label="@Loc[Service ? "Monitoring.ServiceRecoveryTime" : "Monitoring.RecoveryTime"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
     }
-}
 </MudGrid>
+}
 
 @code {
     [Parameter, EditorRequired] public MonitorDefinition Definition { get; set; } = null!;
+    [Parameter] public int? CredentialId { get; set; }
+    [Parameter] public EventCallback<int?> CredentialIdChanged { get; set; }
+    [Parameter] public List<MonitoringOption> Credentials { get; set; } = [];
+    [Parameter] public bool Service { get; set; }
+    [Parameter] public bool? Network { get; set; }
+    [Parameter] public EventCallback<MonitorType> TypeChanged { get; set; }
     private MonitorSpec Spec => MonitorCatalog.Get(Definition.Type);
     private MonitorSettings _settings = null!;
 
@@ -190,6 +325,14 @@
     protected override async Task OnInitializedAsync()
     {
         _settings = Definition.ReadSettings();
+        if (Definition.Type == MonitorType.Dns && _settings is NetworkSettings { Dns: null } legacy)
+        {
+            legacy.Dns = new DnsSettings { Expected = legacy.ExpectedAddress,
+                RecordType = legacy.ExpectedAddress?.Contains(':') == true ? DnsRecordKind.AAAA : DnsRecordKind.A };
+            legacy.ExpectedAddress = null;
+        }
+        if (Definition.Type == MonitorType.Internet && _settings is NetworkSettings network)
+            network.Internet ??= new InternetSettings();
         if (_settings is ScriptCheckSettings) await LoadScripts();
     }
 
@@ -207,7 +350,23 @@
         else Definition.LinuxScriptId = id;
     }
 
-    public void Apply() => Definition.SettingsJson = MonitorCatalog.Encode(_settings);
+    private static void RemoveDestination(InternetSettings settings, int index)
+    {
+        settings.Destinations = settings.Destinations.Where((_, i) => i != index).ToArray();
+        settings.MinimumSuccessful = Math.Min(settings.MinimumSuccessful, settings.Destinations.Length);
+    }
+
+    public void Apply()
+    {
+        if (_settings is NetworkSettings { Dns: { } dns })
+        {
+            dns.Server = dns.Server?.Trim();
+            if (dns.RecordType != DnsRecordKind.TXT) dns.Expected = dns.Expected?.Trim();
+        }
+        if (_settings is NetworkSettings { Internet: { } internet })
+            internet.Destinations = internet.Destinations.Select(host => host?.Trim() ?? "").ToArray();
+        Definition.SettingsJson = MonitorCatalog.Encode(_settings);
+    }
 
     private async Task ChangeCategory(MonitorCategory category)
     {
@@ -218,8 +377,11 @@
     {
         if (type == Definition.Type) return;
         if (Definition.Type == MonitorType.Script || Spec.Category is MonitorCategory.Security or MonitorCategory.Network) Definition.SampleSeconds = 30;
+        if (Service) await CredentialIdChanged.InvokeAsync(null);
         Definition.Type = type;
         _settings = Spec.Create();
+        if (Service && _settings is NetworkSettings network) network.TrackLatency = true;
+        await TypeChanged.InvokeAsync(type);
         if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type switch { MonitorType.CertificateExpiry => 3600, MonitorType.SnmpSystem or MonitorType.SnmpValue => 300, _ => 60 };
         if (Spec.Category == MonitorCategory.Security)
             Definition.SampleSeconds = type == MonitorType.FirewallChanged ? 300 : 60;

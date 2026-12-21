@@ -13,56 +13,13 @@ public sealed class DeviceAssignments
     public List<MonitoringOption> Groups { get; } = [];
     public List<MonitoringOption> Checks { get; } = [];
     public List<MonitoringOption> Profiles { get; } = [];
+    public List<MonitoringOption> Inherited { get; } = [];
+    internal int[] OriginalAssignments { get; init; } = [];
     public bool Remove { get; set; }
 }
 
 public sealed partial class MonitoringAdministration
 {
-    public Task<ServiceResult<List<MonitoringOption>>> QuickChecksAsync(bool network) => ServiceOperations.RunAsync(async () =>
-    {
-        if (!await ViewAsync()) return ServiceResult<List<MonitoringOption>>.Fail(Forbidden);
-        await using var db = await factory.CreateContextAsync();
-        return ServiceResult<List<MonitoringOption>>.Ok(await db.Set<MonitorDefinition>()
-            .Where(m => m.BuiltInKey != null && m.Type != MonitorType.TcpPort && NetworkAssignments.Types.Contains(m.Type) == network)
-            .OrderBy(m => m.Type).ThenBy(m => m.Name)
-            .Select(m => new MonitoringOption(m.Id, m.Name) { Snmp = m.Type == MonitorType.SnmpSystem }).ToListAsync());
-    }, logger);
-
-    internal static async Task SeedChecksAsync(CloneDeployDbContext db, CancellationToken ct)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(682947235, 0)", ct);
-        var existing = await db.Set<MonitorDefinition>().Select(m => new { m.Name, m.BuiltInKey }).ToListAsync(ct);
-        var names = existing.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        void Add(string name, MonitorType type, MonitorSettings? settings = null)
-        {
-            if (existing.Any(m => m.BuiltInKey == name)) return;
-            var label = name;
-            for (int i = 1; !names.Add(label); i++) label = $"{name} (Built-in {i})";
-            var spec = MonitorCatalog.Get(type);
-            settings ??= spec.Create();
-            if (settings is NetworkSettings net) net.TrackLatency = type != MonitorType.SnmpSystem;
-            if (settings.Validate() != null) throw new InvalidOperationException(name);
-            db.Add(new MonitorDefinition { Name = label, BuiltInKey = name, Revision = Guid.NewGuid(), Type = type,
-                SettingsJson = MonitorCatalog.Encode(settings), SampleSeconds = type == MonitorType.SnmpSystem ? 300 : 60,
-                Reporting = spec.SupportsHistory ? MonitorReporting.AlertsAndHistory : MonitorReporting.AlertsOnly });
-        }
-        Add("Ping", MonitorType.Ping);
-        Add("HTTP", MonitorType.Http, new NetworkSettings { Port = 80, UseTls = false });
-        Add("HTTPS", MonitorType.Http);
-        Add("DNS", MonitorType.Dns);
-        Add("TCP 443", MonitorType.TcpPort);
-        Add("SNMP system", MonitorType.SnmpSystem);
-        Add("CPU usage", MonitorType.CpuUsage);
-        Add("Memory usage", MonitorType.MemoryUsage);
-        Add("Disk usage", MonitorType.DiskUsage);
-        Add("Device offline", MonitorType.DeviceOffline);
-        Add("Firewall disabled", MonitorType.FirewallDisabled);
-        Add("Firewall changed", MonitorType.FirewallChanged);
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-    }
-
     private static string DirectName(MonitorDefinition check)
     {
         var name = $"Direct · {check.Id} · {check.Name}";
@@ -89,16 +46,56 @@ public sealed partial class MonitoringAdministration
         return rows;
     }
 
+    public Task<ServiceResult<DeviceAssignments>> AssignmentsAsync(int? deviceId, int? groupId) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanEditAsync()) return ServiceResult<DeviceAssignments>.Fail(Forbidden);
+        if (deviceId.HasValue == groupId.HasValue) return ServiceResult<DeviceAssignments>.Fail("Monitoring.InvalidTargets");
+        await using var db = await factory.CreateContextAsync();
+        var memberships = DeviceGroupMembershipQuery.ForDevice(db, deviceId ?? 0).Select(g => g.Id);
+        var rows = await db.Set<MonitoringProfile>().AsNoTracking().Where(p => !p.Network &&
+                (p.Devices.Any(d => d.Id == deviceId) || p.Groups.Any(g => g.Id == groupId || deviceId != null && memberships.Contains(g.Id))))
+            .OrderBy(p => p.Name).Select(p => new
+            {
+                Profile = p, Groups = p.Groups.Where(g => memberships.Contains(g.Id)).Select(g => g.Name).ToList(),
+                Direct = p.Devices.Any(d => d.Id == deviceId) || p.Groups.Any(g => g.Id == groupId),
+                Checks = p.Monitors.OrderBy(m => m.Name).ToList()
+            }).ToListAsync();
+        var edit = new DeviceAssignments { OriginalAssignments = rows.Where(r => r.Direct).Select(r => r.Profile.Id).ToArray() };
+        foreach (var row in rows)
+        {
+            var p = row.Profile;
+            if (row.Direct && p.DirectCheckId != null)
+                edit.Checks.AddRange(row.Checks.Select(m => new MonitoringOption(m.Id, m.Name) { Definition = m }));
+            else if (row.Direct) edit.Profiles.Add(new(p.Id, p.Name));
+            if (p.Enabled && deviceId != null && row.Groups.Count > 0)
+            {
+                var source = string.Join(", ", row.Groups);
+                if (p.DirectCheckId == null) source += $" · {p.Name}";
+                edit.Inherited.AddRange(row.Checks.Select(m => new MonitoringOption(m.Id, m.Name) { Definition = m, Source = source }));
+            }
+        }
+        return ServiceResult<DeviceAssignments>.Ok(edit);
+    }, logger);
+
     public Task<ServiceResult> AssignDevicesAsync(DeviceAssignments edit) => ServiceOperations.RunAsync(async () =>
     {
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
         var devices = edit.Devices.Select(x => x.Id).Distinct().ToArray();
         var groups = edit.Groups.Select(x => x.Id).Distinct().ToArray();
-        var checks = edit.Checks.Select(x => x.Id).Distinct().ToArray();
-        var profiles = edit.Profiles.Select(x => x.Id).Distinct().ToArray();
-        if (devices.Length + groups.Length == 0 || profiles.Length + checks.Length == 0)
-            return ServiceResult.Fail("Monitoring.MissingTargets");
+        if (edit.Remove && edit.Checks.Any(c => c.Draft != null)) return ServiceResult.Fail("Monitoring.InvalidTargets");
         await using var db = await factory.CreateContextAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var prior = await db.Set<MonitoringProfile>().Where(p => !p.Network &&
+            (p.Devices.Any(d => devices.Contains(d.Id)) || p.Groups.Any(g => groups.Contains(g.Id))))
+            .Include(p => p.Monitors).ToListAsync();
+        var owners = prior.Where(p => p.DirectCheckId != null).Select(p => p.Id).ToArray();
+        var checkIds = new HashSet<int>();
+        var resolved = await ResolveChecksAsync(db, edit.Checks, checkIds, owners);
+        if (!resolved.Success) return resolved;
+        var checks = checkIds.ToArray();
+        var profiles = edit.Profiles.Select(x => x.Id).Distinct().ToArray();
+        if (devices.Length + groups.Length == 0 || profiles.Length + checks.Length + edit.OriginalAssignments.Length == 0)
+            return ServiceResult.Fail("Monitoring.MissingTargets");
         var selected = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => devices.Contains(d.Id)).ToListAsync();
         var selectedGroups = await db.DeviceGroups.Where(g => groups.Contains(g.Id)).ToListAsync();
         var rows = await db.Set<MonitoringProfile>().Where(p => p.DirectCheckId == null && !p.Network && profiles.Contains(p.Id))
@@ -107,6 +104,8 @@ public sealed partial class MonitoringAdministration
         if (selected.Count != devices.Length || selectedGroups.Count != groups.Length || rows.Count != profiles.Length || direct == null)
             return ServiceResult.Fail("Monitoring.InvalidTargets");
         rows.AddRange(direct);
+        var removed = prior.Where(p => edit.OriginalAssignments.Contains(p.Id) && !rows.Contains(p)).ToList();
+        rows.AddRange(removed);
         if (rows.Count == 0) return ServiceResult.Fail("Monitoring.InvalidTargets");
         if (rows.Any(p => p.Monitors.Any(m => m.Type == MonitorType.Script)) && !await CanDeployAsync())
             return ServiceResult.Fail(Forbidden);
@@ -118,24 +117,26 @@ public sealed partial class MonitoringAdministration
         {
             foreach (var device in selected)
             {
-                if (edit.Remove) row.Devices.Remove(device);
-                else if (!row.Devices.Contains(device))
+                if (edit.Remove || removed.Contains(row)) row.Devices.Remove(device);
+                else if (!row.Devices.Contains(device) || edit.Checks.Any(c => c.Id == row.DirectCheckId && c.Draft != null))
                 {
                     var platform = PolicyPlatformRules.Parse(device.AgentPlatform);
                     if ((row.Platforms & platform) == 0 || !row.Monitors.Any(m => Compatible(m.Type, platform) &&
                         (m.Type != MonitorType.Script || (m.Platforms() & platform) != 0)))
                         return ServiceResult.Fail("Monitoring.PlatformMismatch");
-                    row.Devices.Add(device);
+                    if (!row.Devices.Contains(device)) row.Devices.Add(device);
                 }
             }
             foreach (var group in selectedGroups)
             {
-                if (edit.Remove) row.Groups.Remove(group);
+                if (edit.Remove || removed.Contains(row)) row.Groups.Remove(group);
                 else if (!row.Groups.Contains(group)) row.Groups.Add(group);
             }
             row.Revision = Guid.NewGuid();
         }
-        return await CommitAsync(db, rows[0], "Device assignments", AuditType.Update,
-            new { devices, groups, checks, profiles, edit.Remove });
+        var saved = await CommitAsync(db, rows[0], "Device assignments", AuditType.Update,
+            new { devices, groups, checks, profiles, edit.Remove, removed = removed.Select(p => p.Id).ToArray() });
+        if (saved.Success) await tx.CommitAsync();
+        return saved;
     }, logger, mapError: MapError);
 }

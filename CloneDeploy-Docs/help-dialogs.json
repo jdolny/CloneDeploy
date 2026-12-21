@@ -1,17 +1,24 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/ServiceDialog.razor",
+    "href": "ui/monitoring/monitors.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Alert after failing for (seconds)", "Resolve after healthy for (seconds)", "Maximum packet loss (%)", "Maximum response time (ms)", "Maximum clock offset (ms)", "TCP banner contains", "Share name", "Managed credential", "JSON field path", "Expected JSON value", "Follow same-origin redirects", "Public request headers", "HTTPS authentication", "Alert on host key changes", "Alert on certificate replacement", "DNS server", "Record type", "Expected value", "Alert on record changes", "Test destinations", "Minimum successful destinations", "Record latency and packet loss history", "Cancel", "Create", "Save", "Host or URL", "Monitoring source", "Check type"]
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceAssignmentsDialog.razor",
     "href": "ui/monitoring/devices.html",
     "kind": "configuration",
     "dialogs": 1,
-    "requiredText": ["Assign", "Remove", "Cancel", "Devices", "Device Groups", "Checks", "Profiles"]
+    "requiredText": ["Add check", "Save", "Cancel", "Devices", "Device Groups", "Checks", "Profiles"]
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkTargetDialog.razor",
     "href": "ui/monitoring/targets.html",
     "kind": "configuration",
     "dialogs": 1,
-    "requiredText": ["Cancel", "Create", "Save", "Enabled"]
+    "requiredText": ["Availability check", "Cancel", "Create", "Save", "Enabled"]
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/LinuxUpdateActionDialog.razor",
@@ -29,6 +36,7 @@
   "kind": "configuration",
   "dialogs": 1,
   "requiredText": [
+    "Downstream affected", "Alerts with notifications paused", "Open alerts",
     "Acknowledge",
     "Suppress notifications",
     "Add note",
@@ -55,7 +63,7 @@
   "href": "ui/monitoring/monitors.html",
   "kind": "configuration",
   "dialogs": 1,
-  "requiredText": ["Cancel", "Create", "Save", "Sample interval", "Reporting", "Device Groups", "Enabled", "Category", "Check type", "Severity", "Occurrence count"]
+  "requiredText": ["Cancel", "Create", "Save", "Check interval", "Reporting", "History reporting interval", "Time above threshold", "Time below recovery threshold", "Failure duration", "Healthy duration", "Device Groups", "Enabled", "Category", "Check type", "Severity", "Occurrence count"]
 },
 {
   "source": "CloneDeploy-Server/UI/Pages/SharedResources/RebootCoordination/RebootCoordinationDialog.razor",

@@ -1,16 +1,34 @@
 # Checks
 
-Open **Monitoring > Configuration > Checks** to view built-in checks or select **New Check** to define custom settings. Built-in checks are read-only. Assign checks directly from [Devices](devices.md) or [Network Targets](targets.md), or combine several checks in a [profile](profiles.md).
+Choose **Add check** on [Managed Devices](devices.md), [Network Devices](targets.md) or a [monitoring profile](profiles.md). Choose the check type and adjust the defaults. Leave the name blank to use the check type as its name. You can use the same name on different devices. The table shows each interval and any percentage thresholds. Use the edit or delete button on a row, then save the device or profile to apply your changes. To reuse a configuration, add checks to a profile and assign it to multiple devices.
 
-When creating a profile, choose **Network monitoring profile** to group network checks. For agent checks, select **Devices** or **Device Groups** when assigning the profile.
+When creating a **Network device profile**, choose the **Device type** and optional **SNMP credential**, **SNMP port** and **SNMP template**. For agent checks, select **Devices** or **Device Groups** when assigning the profile.
+
+## Service checks
+
+For **Internet connectivity**, enter two to four **Test destinations**. Choose **Add destination** to add another host. Set **Minimum successful destinations** and choose whether to **Record latency and packet loss history**. See [Internet connectivity](services.md#internet-connectivity) for timing and results.
+
+Choose [Services](services.md) and select **New Service**. Enter a **Name**, **IP address or hostname** (or **Host or URL** for HTTP) and **Monitoring source**. Choose a **Check type** and configure its settings below. Select **Enabled** and **Create**. Use **Save** on an existing service or **Cancel** to discard changes.
+
+Set **Alert after failing for (seconds)** to require consecutive failed checks for that long before opening an alert. Set **Resolve after healthy for (seconds)** to require consecutive successful checks for that long before clearing it. A value of zero acts on the first qualifying result.
 
 ## Network checks
 
-For **SNMP system**, select a sample interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The check also collects [interface status and speed](target-interfaces.md) within its timeout.
+For switch thresholds, add **SNMP system** and assign a hardware template. Then select **Add check**, choose **SNMP value** and select an SNMP system **Reading preset** for CPU, memory, temperature or PoE budget used. Set the comparison, threshold and severity. The server uses the latest successful inventory reading without another SNMP request. A missing or stale reading has no threshold result. Match the check interval to the SNMP system interval for a fresh reading on each evaluation.
 
-Set **Timeout (seconds)** between 1 and 30 within the sample interval. Enable **Record response time history** to graph successful checks. TCP, HTTP and certificate checks use the specified **Port**.
 
-For web checks, choose **HTTPS** for TLS, set **Request path** starting with a slash, and specify **Expected HTTP status**. Optionally enter **Expected response text**. For certificate checks, set **Alert when days remaining are at or below** to the renewal threshold. For DNS checks, leave **Expected IP address** empty to accept any successful resolution.
+For **SNMP system**, select a check interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The check also collects [interface status and speed](target-interfaces.md) within its timeout.
+
+Set **Timeout (seconds)** between 1 and 30 within the check interval. Enable **Record response time history** to graph successful checks. TCP, HTTP and certificate checks use the specified **Port**.
+
+For [Services](services.md), the check type determines which fields appear.
+
+- Set **Maximum response time (ms)** and **Maximum packet loss (%)** for latency and loss alerts. For NTP, set **Maximum clock offset (ms)**.
+- Set **TCP banner contains** for a text match. For an API, use **JSON field path** with **Expected JSON value**. Use **Public request headers** for nonsecret metadata and **Follow same-origin redirects** for redirects within the endpoint.
+- Choose **HTTPS authentication** and select a **Managed credential** to test a protected API. SMB requires a credential and **Share name**. RADIUS uses the credential password as its shared secret. LDAPS accepts an optional credential.
+- Enable **Alert on host key changes** for SSH or **Alert on certificate replacement** for TLS. Review changed fingerprints on the overview.
+
+For web checks, choose **HTTPS** for TLS, set **Request path** starting with a slash, and specify **Expected HTTP status**. In **Response contains (case-sensitive)**, enter text to find anywhere in the first 64 KB of the response body. Leave it blank to skip the text check. For certificate checks, set **Alert when days remaining are at or below** to the renewal threshold. For [DNS resolution](services.md#dns-resolution), choose **Record type** and optionally specify the **DNS server** IP address. Under **Match**, choose **Exact** or **Contains**. Leave **Expected value** empty to accept any answer of the selected type. Enable **Alert on record changes** to compare the complete set of answers with the first successful result.
 
 ## SNMP values
 
@@ -28,19 +46,19 @@ Use **Test OID** on the [target overview](target-overview.md) to check the OID i
 
 An optional **Capacity OID** converts the value to a percentage of capacity. The **Multiplier** applies after conversion. Set **Unit** for display. For example, a temperature in tenths of degrees uses a multiplier of 0.1 and °C.
 
-Choose **Alert when** and set the **Threshold**, severity, duration and recovery time. **Above** and **Below** are strict comparisons. **Equal to** and **Not equal to** work well for numeric states. Choose **No threshold** for observation alone. Enable **Record value history** for a [performance chart](target-performance.md).
+Choose **Alert when** and set the **Threshold**, severity, failure duration and healthy duration. **Above** and **Below** are strict comparisons. **Equal to** and **Not equal to** work well for numeric states. Choose **No threshold** for observation alone. Enable **Record value history** for a [performance chart](target-performance.md).
 
 Missing or nonnumeric readings and invalid capacity ratios interrupt the threshold timer and leave an existing alert open. Pair the check with a ping or SNMP system check for availability alerts.
 
 ## Create a check
 
-Choose **New Check**. Enter a unique **Name** and an optional **Description**. Choose a **Category** and **Check type**. The editor shows the supported platforms and the settings for that check. Changing the type resets its specific settings. Review them before saving.
+Choose **Add check**. Optionally enter a **Name** and **Description**. Choose a **Category** and **Check type**. The editor shows the settings for that check. Profile platform selections and check compatibility determine which agents receive it. Changing the type resets its specific settings. Review them before saving.
 
 | Category | Checks | Settings |
 |---|---|---|
 | Network | SNMP system, SNMP value, ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
 | Performance | CPU utilization, memory utilization, disk space used, network utilization | Warning, critical and recovery percentages, optional history |
-| Availability | Device offline | Offline duration (seconds), recovery duration, severity and sample interval |
+| Availability | Device offline | Offline duration (seconds), healthy duration, severity and check interval |
 | Availability | Service stopped, process missing | Service name or process name |
 | Custom | Script | Monitoring script per platform, timeout, consecutive failures and successes, **Unknown and execution error severity** |
 | Security | Local group membership changed | Local group name, members added, members removed |
@@ -52,7 +70,7 @@ Choose **New Check**. Enter a unique **Name** and an optional **Description**. C
 
 For example, choose **Security** and **Local group membership changed**. Enter the local group name, such as **Administrators** on an English Windows installation. Select **Members added**, **Members removed**, or both. Choose **Critical** for severity. Assign this check through a profile targeting machines that use that group name.
 
-Log patterns use literal text by default. Select **Regular expression** for a non-backtracking pattern of up to 512 characters. For counted events, the occurrence count is the number of matches required within the time window. Set the alert duration to zero to trigger at the first qualifying sample.
+Log patterns use literal text by default. Select **Regular expression** for a non-backtracking pattern of up to 512 characters. For counted events, the occurrence count is the number of matches required within the time window. Set the failure duration to zero to trigger at the first qualifying sample.
 
 ## Performance collection
 
@@ -69,9 +87,9 @@ CPU and network checks need two readings to establish a rate. A disconnected int
 
 ## Log monitoring
 
-Under **Monitoring > Configuration > Checks**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the check from [Devices](devices.md) or through an enabled [profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
+Under **Monitoring > Managed Devices > Add Devices > Add check**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the check from [Managed Devices](devices.md) or through an enabled [profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
 
-A count of 10 and a window of 5 minutes triggers when the agent observes at least 10 matching entries in the last five minutes. Several matches within one entry count once. Set the sample interval shorter than the window. Use an alert duration of zero for the first qualifying sample, or a longer duration to require sustained activity. Recovery starts when the count falls below the threshold. An unreadable source interrupts timing and leaves an existing alert open. Check the agent log for collection errors.
+A count of 10 and a window of 5 minutes triggers when the agent observes at least 10 matching entries in the last five minutes. Several matches within one entry count once. Set the check interval shorter than the window. Use a failure duration of zero for the first qualifying sample, or a longer duration to require sustained activity. Recovery starts when the count falls below the threshold. An unreadable source interrupts timing and leaves an existing alert open. Check the agent log for collection errors.
 
 ### Log file pattern
 
@@ -104,7 +122,7 @@ On Linux the agent checks the systemd journal MESSAGE field. For example, enter 
 
 ## Security checks
 
-Select **Security** in **Monitoring > Configuration > Checks** and assign the check from [Devices](devices.md) or through an enabled [profile](profiles.md). Set a severity, sample interval, alert duration and recovery duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
+Select **Security** in **Monitoring > Managed Devices > Add Devices > Add check** and assign the check from [Managed Devices](devices.md) or through an enabled [profile](profiles.md). Set a severity, check interval, failure duration and healthy duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
 
 ### Local group membership changed
 
@@ -154,13 +172,13 @@ For **Process missing**, enter the process name without a directory. The Windows
 
 Use an absolute local file path. **File missing** checks for the presence of the file. **File changed** saves a SHA-256 baseline on the device at the first successful read and compares subsequent reads with it. Changing the timing or severity preserves the baseline. A different path has its own baseline. A missing file also raises an alert. Choose a longer interval for large files because the agent reads the file at each check.
 
-Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept baseline**. The server records who approved the hash. Only that device and check receive the approved hash at the next check-in. The alert clears after the file matches for the recovery duration. A different hash needs separate review.
+Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept baseline**. The server records who approved the hash. Only that device and check receive the approved hash at the next check-in. The alert clears after the file matches for the healthy duration. A different hash needs separate review.
 
 ## Custom scripts
 
 1. Create a [script action](../policies-actions/script-actions-configuration.md) with **Purpose** set to **Monitoring**.
 2. Under **Custom**, choose **Script** and select an action for each applicable platform. Windows accepts Windows PowerShell, PowerShell 7 and Batch. Linux and macOS accept Bash or Zsh. The interpreter must be installed on the endpoint.
-3. Choose the sample interval, timeout, consecutive failures and consecutive successes. The default interval is 900 seconds and the minimum is 60. The timeout defaults to 60 seconds and cannot exceed 300 seconds or the sample interval.
+3. Choose the check interval, timeout, consecutive failures and consecutive successes. The default interval is 900 seconds and the minimum is 60. The timeout defaults to 60 seconds and cannot exceed 300 seconds or the check interval.
 4. Assign the check through a profile. Configuring a script check or targeting it requires Monitoring View, Monitoring Edit and Deploy actions permissions. Platforms with no selected script skip this check.
 
 | Exit code | Result |
@@ -179,7 +197,7 @@ The agent downloads its assigned script over the authenticated connection and re
 
 Under **Availability**, select **Device offline**. Assign it to an enabled [monitoring profile](profiles.md) for devices expected to stay online. Only devices assigned this check can trigger a Device offline alert on the [overview](overview.md). The server uses the existing agent connection heartbeat and recent check-ins. It does not ping devices or require an extra agent request.
 
-The default severity is Critical. The **Offline duration (seconds)** defaults to 300. The absence timer starts when the server first observes no current connection or recent check-in, allowing 90 seconds for presence to expire. A server restart restarts the absence timer for devices without an open alert. Set a recovery duration if a device must stay online before the alert clears. An open alert remains visible under [Active Alerts](alerts.md).
+The default severity is Critical. The **Offline duration (seconds)** defaults to 300. The absence timer starts when the server first observes no current connection or recent check-in, allowing 90 seconds for presence to expire. A server restart restarts the absence timer for devices without an open alert. Set a healthy duration if a device must stay online before the alert clears. An open alert remains visible under [Active Alerts](alerts.md).
 
 ## Timing and reporting
 
@@ -187,14 +205,16 @@ Performance checks use percentages. For example, a disk warning at 90% used corr
 
 | Setting | Purpose | Default |
 |---|---|---|
-| Sample interval (seconds) | Time between measurements, from 10 to 3600 seconds | 30 |
-| Warning (%) | Lower alert threshold | 85 |
-| Critical (%) | Higher alert threshold | 95 |
-| Alert duration (seconds) | How long a threshold must be reached before alerting | 300 |
-| Recovery (%) | Utilization must fall to this level or lower to recover | 75 |
-| Recovery duration (seconds) | How long recovery must last before clearing an alert | 120 |
+| Check interval (seconds) | Time between local measurements, from 10 to 3600 seconds | 30 |
 | Reporting | **Alerts only** omits scheduled history. **Alerts and history** includes periodic summaries. | Alerts only |
-| Reporting interval (minutes) | Summary interval, from 1 to 1440 minutes and at least as long as the sample interval | 5 |
+| History reporting interval (minutes) | Time between summaries sent to the server, from 1 to 1440 minutes and at least as long as the check interval | 5 |
+| Warning threshold (%) | Lower alert threshold | 85 |
+| Critical threshold (%) | Higher alert threshold | 95 |
+| Time above threshold (seconds) | How long readings must stay at or above the warning or critical threshold | 300 |
+| Recovery threshold (%) | Utilization must fall to this level or lower to recover | 75 |
+| Time below recovery threshold (seconds) | How long readings must stay at or below the recovery threshold to clear the alert | 120 |
+
+Under **Collection**, set how often the agent measures usage and sends history. Under **Alert Conditions** and **Recovery Conditions**, set the thresholds and timers. The agent evaluates each reading and sends alert changes without waiting for a history report.
 
 For performance checks, choose recovery below warning and warning below critical. An alert can escalate from warning to critical. It retains the highest severity until the recovery condition is sustained. An unavailable sample interrupts timing without clearing an active alert. Both durations accept 0 to 86400 seconds. Zero requests immediate evaluation at the next sample.
 
@@ -208,4 +228,4 @@ An agent can queue up to 512 unsent reports in memory. During an outage it retri
 
 ## Assignments and permissions
 
-In **Profiles**, choose the platforms, checks, device groups and devices. Leave **Enabled** off while preparing a profile. Monitoring View allows inspection of checks and assignments. Monitoring Edit also allows changes when combined with View.
+In **Monitoring Profiles**, choose the platforms, checks, device groups and devices. Leave **Enabled** off while preparing a profile. Monitoring View allows inspection of checks and assignments. Monitoring Edit also allows changes when combined with View.

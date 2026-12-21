@@ -9,7 +9,7 @@
 @code {
     [Parameter] public bool Alerts { get; set; }
     private bool _templates;
-    private static readonly (string, string)[] Settings = [("monitors","Monitors"), ("profiles","Profiles"), ("templates","Templates"), ("notifications","Rules")];
+    private static readonly (string, string)[] Settings = [("profiles","Profiles"), ("templates","Templates"), ("notifications","Rules")];
     private static readonly (string, string)[] AlertLinks = [("alerts","Alerts"), ("history","AlertHistory")];
     protected override async Task OnInitializedAsync() => _templates = !Alerts && await Monitoring.CanBindSnmpAsync();
 }

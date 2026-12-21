@@ -2,6 +2,14 @@
 
 Open a [network target](targets.md) and select **Dependencies**, or open the **Monitoring** tab of a managed device. Monitoring Edit is required to change dependencies.
 
+## Trace a dependency
+
+**Upstream dependencies** shows the saved parent paths. **Downstream dependents** shows the children that rely on this device or service. Select the arrow beside a name to expand or collapse that branch. Each branch shows ten entries at a time. Select **Show more** to reveal the next ten. Select a name to open its monitoring details.
+
+The status beside each name describes the device or service. The check name and status describe the parent check that controls that path. A device can remain healthy when one of its two parent paths fails. The view refreshes every 30 seconds without discarding unsaved edits. Managed devices appear only with Device View permission.
+
+## Configure parents
+
 1. On each parent target, assign a ping, TCP port, HTTP, SNMP system or internet connectivity check directly or through an enabled network profile. Choose a check that reflects whether the path to the child is working.
 2. On the child, search **Parent and availability check** and select a target and check together.
 3. Add a second parent only for a redundant path. Select **Save**. To remove a parent, select the close icon beside it and save.

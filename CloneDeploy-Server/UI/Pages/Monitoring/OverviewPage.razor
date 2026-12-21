@@ -3,7 +3,7 @@
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 @implements IDisposable
 
-<AppPageTitle Text="@Loc[_devices ? "Monitoring.Devices" : "Monitoring.Dashboard"]" />
+<AppPageTitle Text="@Loc[_devices ? "Monitoring.ManagedDevices" : "Monitoring.Dashboard"]" />
 <div class="d-flex align-center flex-wrap mb-3 gap-2">
     <MudText Typo="Typo.h6">@Loc[_devices ? "Monitoring.Monitored" : "Monitoring.Dashboard"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
     <MudSpacer />
@@ -39,17 +39,31 @@
     </MudGrid>
     @if (!_devices)
     {
-        <MudDataGrid T="NetworkSummary" Items="data.Network.OrderByDescending(n => n.Alerts).ThenBy(n => n.Name)" Dense="true" Outlined="true" Elevation="0" Class="mt-4" RowsPerPage="10">
-            <ToolBarContent><MudLink Href="/monitoring/targets" Typo="Typo.h6">@Loc["Monitoring.NetworkTargets"] (@data.Network.Count)</MudLink></ToolBarContent>
+        <MudGrid Spacing="3">
+        @foreach (var services in new[] { false, true })
+        {
+            var rows = data.Network.Where(n => n.IsService == services).ToList();
+            <MudItem xs="12" lg="6">
+        <MudDataGrid T="NetworkSummary" Items="rows.OrderByDescending(n => n.Alerts).ThenBy(n => n.Name)" Dense="true" Outlined="true" Elevation="0" Class="mt-4" RowsPerPage="10">
+            <ToolBarContent><MudLink Href="@(services ? "/monitoring/services" : "/monitoring/targets")" Typo="Typo.h6">@Loc[services ? "Monitoring.Services" : "Monitoring.NetworkTargets"] (@rows.Count)</MudLink></ToolBarContent>
             <Columns>
                 <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
                     <CellTemplate><MudLink Href="@($"/monitoring/targets/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
                 </PropertyColumn>
+                @if (!services)
+                {
+                    <TemplateColumn Title="@Loc["Monitoring.Availability"]">
+                        <CellTemplate>@Loc["Monitoring." + context.Item.Availability]</CellTemplate>
+                    </TemplateColumn>
+                }
                 <TemplateColumn Title="@Loc["Monitoring.Status"]"><CellTemplate><MudText Typo="Typo.body2" Color="@Tint(context.Item.Health)">@Loc["Monitoring.Health" + context.Item.Health]</MudText></CellTemplate></TemplateColumn>
                 <PropertyColumn Property="x => x.Alerts" Title="@Loc["Monitoring.Alerts"]" />
             </Columns>
             <PagerContent><MudDataGridPager T="NetworkSummary" /></PagerContent>
         </MudDataGrid>
+            </MudItem>
+        }
+        </MudGrid>
     }
     @if (_ports.Count != 0)
     {
@@ -68,7 +82,7 @@
         </MudDataGrid>
     }
     <div class="d-flex align-center mt-4 mb-2 gap-3 flex-wrap">
-        <MudText Typo="Typo.h6">@Loc["Monitoring.Devices"] (@data.Matching)</MudText>
+        <MudText Typo="Typo.h6">@Loc["Monitoring.ManagedDevices"] (@data.Matching)</MudText>
         <MudSpacer />
         <MudTextField T="string" @bind-Value="_search" @bind-Value:after="Search" Clearable="true"
                       DebounceInterval="350" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -78,6 +92,7 @@
     <MudSimpleTable Dense="true" Outlined="true" Hover="true" Elevation="0">
         <thead><tr>
             <th>@Loc["Monitoring.Device"]</th><th>@Loc["Monitoring.Platforms"]</th>
+            <th>@Loc["Monitoring.Availability"]</th>
             <th>@Loc["Monitoring.Status"]</th>
             @if (_devices) { @foreach (var type in Metrics) { <th>@Loc["Monitoring." + type]</th> } }
             <th>@Loc["Monitoring.Alerts"]</th>
@@ -93,9 +108,13 @@
                     </td>
                     <td>@row.Platform</td>
                     <td>
+                        <MudText Typo="Typo.body2" Color="@(row.Health == MonitoringHealth.Unreachable ? Color.Warning : row.Offline ? Color.Error : Color.Success)">
+                            @Loc[row.Health == MonitoringHealth.Unreachable ? "Monitoring.Unreachable" : row.Offline ? "Monitoring.AvailabilityOffline" : "Monitoring.AvailabilityOnline"]
+                        </MudText>
+                    </td>
+                    <td>
                         <MudText Color="@Tint(row.Health)" Typo="Typo.body2">
                             @Loc["Monitoring.Health" + row.Health]
-                            @if (row.Offline) { <span> (@Loc["Monitoring.DeviceOffline"])</span> }
                         </MudText>
                     </td>
                     @if (_devices)
@@ -112,7 +131,7 @@
                     }
                 </tr>
             }
-            @if (data.Devices.Count == 0) { <tr><td colspan="@(_devices ? (_canEdit ? 8 : 7) : 4)">@Loc["Monitoring.Empty"]</td></tr> }
+            @if (data.Devices.Count == 0) { <tr><td colspan="@(_devices ? (_canEdit ? 9 : 8) : 5)">@Loc["Monitoring.Empty"]</td></tr> }
         </tbody>
     </MudSimpleTable>
     @if (data.Matching > SizePerPage)

@@ -23,7 +23,7 @@ internal sealed class SnmpDiscovery(ICloneDeployDbFactory factory, MonitoringAdm
     {
         if (!await admin.CanBindSnmpAsync()) return ServiceResult<DiscoveryReport>.Fail("SharedResource.Forbidden");
         if (browse != null && (test != null || !browse.Valid())) return ServiceResult<DiscoveryReport>.Fail("Monitoring.InvalidBranch");
-        if (test != null && !test.Valid()) return ServiceResult<DiscoveryReport>.Fail("Monitoring.InvalidMetric");
+        if (test != null && (test.FromInventory || !test.Valid())) return ServiceResult<DiscoveryReport>.Fail("Monitoring.InvalidMetric");
         if (!Running.TryAdd(id, 0)) return ServiceResult<DiscoveryReport>.Fail("Monitoring.DiscoveryBusy");
         var entered = false;
         try

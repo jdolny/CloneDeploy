@@ -14,4 +14,4 @@ For a current reading without a profile, open [Connect > Performance](device-con
 
 Use [Dependencies](../monitoring/target-dependencies.md) to assign upstream network targets.
 
-Enable **Allow this device to act as a monitoring probe** to make the device available as a source for [Network Targets](../monitoring/targets.md). Reassign or remove its targets before disabling this option.
+Enable **Allow this device to act as a monitoring probe** to make the device available as a source for [Network Devices](../monitoring/targets.md). Reassign or remove its targets before disabling this option.

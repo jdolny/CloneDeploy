@@ -7,7 +7,7 @@
         @if (_loading) { <MudProgressLinear Indeterminate="true" /> }
         <MudForm @ref="_form" Disabled="Locked">
             <MudStack Class="pt-3" Spacing="3">
-                <MudTextField @bind-Value="Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="IsProfile" Variant="Variant.Outlined" />
                 <MudTextField @bind-Value="Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Lines="2" Variant="Variant.Outlined" />
                 @if (IsProfile)
                 {
@@ -16,7 +16,8 @@
                                Label="@Loc["Monitoring.NetworkProfile"]" Disabled="@(Locked || !New)" />
                     @if (_profile.Network)
                     {
-                        <MonitoringPicker Target="MonitoringTarget.NetworkMonitor" Label="@Loc["Monitoring.Monitors"]" Selected="_profile.Monitors" Disabled="Locked" />
+                        <ProfileDefaults Profile="_profile" Disabled="Locked" />
+                        <DirectChecks Network="true" Selected="_profile.Monitors" Disabled="Locked" />
                     }
                     else
                     {
@@ -28,14 +29,14 @@
                                 ValueChanged="@(on => SetPlatform(os, on))" Color="Color.Primary" Disabled="Locked" />
                         }
                     </MudStack>
-                    <MonitoringPicker @key="_profile.Platforms" Platforms="_profile.Platforms" Target="MonitoringTarget.Monitor" Label="@Loc["Monitoring.Monitors"]" Selected="_profile.Monitors" Disabled="Locked" />
+                    <DirectChecks Selected="_profile.Monitors" Disabled="Locked" />
                     <MonitoringPicker Target="MonitoringTarget.Group" Label="@Loc["Monitoring.Groups"]" Selected="_profile.Groups" Disabled="Locked" />
                     <MonitoringPicker Target="MonitoringTarget.Device" Label="@Loc["Monitoring.Devices"]" Selected="_profile.Devices" Disabled="Locked" />
                     }
                 }
                 else
                 {
-                    <MonitorFields Definition="_monitor" @ref="_fields" />
+                    <MonitorFields Network="Network" Definition="_monitor" @ref="_fields" />
                 }
             </MudStack>
         </MudForm>
@@ -52,6 +53,7 @@
     [Parameter] public int ProfileId { get; set; }
     [Parameter] public MonitorDefinition? Definition { get; set; }
     [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public bool? Network { get; set; }
     private ProfileEdit _profile = new();
     private void ChangeScope(bool network) => _profile = new ProfileEdit
     {
@@ -78,6 +80,8 @@
     protected override async Task OnInitializedAsync()
     {
         if (Definition != null) _monitor = Definition.Copy();
+        else if (Network == true) _monitor = new MonitorDefinition { Type = MonitorType.Ping, SampleSeconds = 60,
+            SettingsJson = MonitorCatalog.Encode(new NetworkSettings { TrackLatency = true }) };
         if (ProfileId == 0) return;
         _loading = true;
         var result = await Monitoring.ProfileAsync(ProfileId);
@@ -98,7 +102,14 @@
         try
         {
             _fields?.Apply();
-            var result = IsProfile ? await Monitoring.SaveAsync(_profile) : await Monitoring.SaveAsync(_monitor);
+            if (!IsProfile)
+            {
+                if (_monitor.ReadSettings().Validate() is { } error) { _error = Loc[error]; return; }
+                if (string.IsNullOrWhiteSpace(Name)) Name = Loc["Monitoring." + _monitor.Type];
+                DialogInstance.Close(DialogResult.Ok(_monitor));
+                return;
+            }
+            var result = await Monitoring.SaveAsync(_profile);
             if (!result.Success) { _error = Loc[result.Error.Code, result.Error.Args]; return; }
             Snackbar.Add(Loc[New ? LocKeys.Common.Created : LocKeys.Common.Updated, Name], Severity.Success);
             DialogInstance.Close(DialogResult.Ok(true));

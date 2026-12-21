@@ -3980,6 +3980,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<int?>("LinuxScriptId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Local")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("MacScriptId")
                         .HasColumnType("integer");
 
@@ -3996,6 +3999,9 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<int>("SampleSeconds")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("ServiceOnly")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("SettingsJson")
                         .IsRequired()
@@ -4017,7 +4023,8 @@ namespace CloneDeploy_Server.Migrations
                     b.HasIndex("MacScriptId");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Local\" = FALSE");
 
                     b.HasIndex("WindowsScriptId");
 
@@ -4343,6 +4350,18 @@ namespace CloneDeploy_Server.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("DefaultCredentialId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DefaultDeviceType")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DefaultPort")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DefaultTemplateId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -4367,6 +4386,10 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DefaultCredentialId");
+
+                    b.HasIndex("DefaultTemplateId");
 
                     b.HasIndex("DirectCheckId")
                         .IsUnique();
@@ -4475,10 +4498,31 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<int>("MonitorId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("AwaitingRecheck")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("CertificateDaysRemaining")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CertificateExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CertificateSubject")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("CheckedUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Detail")
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("DnsAnswers")
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("DnsBaseline")
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("FingerprintBaseline")
                         .HasColumnType("text");
 
                     b.Property<string>("HardwareJson")
@@ -4486,6 +4530,9 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<bool?>("Healthy")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("InternetJson")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("Lease")
                         .IsConcurrencyToken()
@@ -4499,6 +4546,12 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<DateTime>("NextUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("PacketLoss")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ServiceInfoJson")
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("SinceUtc")
                         .HasColumnType("timestamp with time zone");
@@ -4625,6 +4678,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<Guid>("MonitorRevision")
                         .HasColumnType("uuid");
 
+                    b.Property<double?>("PacketLoss")
+                        .HasColumnType("double precision");
+
                     b.Property<double?>("Reading")
                         .HasColumnType("double precision");
 
@@ -4657,6 +4713,9 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("AvailabilityCheckId")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("CheckRevision")
                         .HasColumnType("uuid");
 
@@ -4669,6 +4728,18 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
 
+                    b.PrimitiveCollection<int[]>("ExcludedChecks")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer[]")
+                        .HasDefaultValueSql("ARRAY[]::integer[]");
+
+                    b.Property<int>("Inherit")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsService")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("citext");
@@ -4679,6 +4750,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<Guid>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("ServiceCredentialId")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("SnmpCredentialId")
                         .HasColumnType("integer");
@@ -4697,6 +4771,8 @@ namespace CloneDeploy_Server.Migrations
                         .IsUnique();
 
                     b.HasIndex("ProbeId");
+
+                    b.HasIndex("ServiceCredentialId");
 
                     b.HasIndex("SnmpCredentialId");
 
@@ -5196,6 +5272,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<string>("Address")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("AwaitingRecheck")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
@@ -8631,6 +8710,16 @@ namespace CloneDeploy_Server.Migrations
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.MonitoringProfile", b =>
                 {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.ManagedCredential", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultCredentialId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.SnmpTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
                         .WithMany()
                         .HasForeignKey("DirectCheckId")
@@ -8732,6 +8821,11 @@ namespace CloneDeploy_Server.Migrations
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.NetworkProbe", "Probe")
                         .WithMany()
                         .HasForeignKey("ProbeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.ManagedCredential", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceCredentialId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CloneDeploy_Server.Backend.Data.Models.ManagedCredential", null)

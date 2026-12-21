@@ -13,6 +13,10 @@
                      Title="@Loc["Monitoring." + (row.Retired ? "Retired" : row.ClosedUtc != null ? "Recovered" : "Severity" + row.Severity)]" />
             <button type="button" class="resource-name-link" @onclick="@(() => Details(row.Id))">@row.MonitorName</button>
             @if (ShowDevice) { <MudText Typo="Typo.body2">@row.DeviceName</MudText> }
+            @if (row.Impact is { } impact)
+            {
+                <button type="button" class="resource-name-link" @onclick="@(() => Details(row.Id))">@Loc["Monitoring.AffectedCount", impact.AffectedCount] · @Loc["Monitoring.PausedAlerts", impact.PausedAlerts]</button>
+            }
             @if (row.AcknowledgedBy != null) { <MudIcon Icon="@Icons.Material.Filled.Done" Title="@Loc["Monitoring.Acknowledged"]" Size="Size.Small" /> }
             @if (row.Muted) { <MudIcon Icon="@Icons.Material.Filled.NotificationsOff" Title="@Loc["Monitoring.Muted"]" Size="Size.Small" /> }
             @if (row.InMaintenance) { <MudIcon Icon="@Icons.Material.Filled.Build" Title="@Loc["Monitoring.Maintenance"]" Size="Size.Small" /> }

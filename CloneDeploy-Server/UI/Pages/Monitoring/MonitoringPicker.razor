@@ -1,6 +1,9 @@
+@if (!Single || Selected.Count == 0)
+{
 <MudAutocomplete T="MonitoringOption" @key="_version" Label="@(Required ? Label + " *" : Label)" SearchFunc="SearchAsync" ValueChanged="Add"
     ToStringFunc="@(x => x?.Name ?? string.Empty)" Variant="Variant.Outlined" Margin="Margin.Dense"
     Disabled="Disabled" MaxItems="50" Clearable="true" />
+}
 @if (Required && ShowValidation && Selected.Count == 0)
 {
     <MudText Color="Color.Error" Typo="Typo.caption">@Loc["Monitoring.TargetProfileRequired"]</MudText>
@@ -24,6 +27,7 @@
     [Parameter] public MonitoringTarget Target { get; set; }
     [Parameter, EditorRequired] public List<MonitoringOption> Selected { get; set; } = [];
     [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Single { get; set; }
     [Parameter] public bool Required { get; set; }
     [Parameter] public bool ShowValidation { get; set; }
     [Parameter] public bool Disabled { get; set; }

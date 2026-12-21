@@ -38,6 +38,21 @@
         <TemplateColumn Title="@Loc["Monitoring.EditMonitor"]">
             <CellTemplate><button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item.Id))">@context.Item.MonitorName</button></CellTemplate>
         </TemplateColumn>
+        @if (!_history)
+        {
+            <TemplateColumn Title="@Loc["Monitoring.Impact"]">
+                <CellTemplate>
+                    @if (context.Item.Impact is { } impact)
+                    {
+                        <button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item.Id))">
+                            @Loc["Monitoring.AffectedCount", impact.AffectedCount]
+                        </button>
+                        <MudText Typo="Typo.caption">@Loc["Monitoring.PausedAlerts", impact.PausedAlerts]</MudText>
+                    }
+                    else { <span>—</span> }
+                </CellTemplate>
+            </TemplateColumn>
+        }
         <TemplateColumn Title="@Loc["Monitoring.Value"]">
             <CellTemplate>@(context.Item.Value is double v ? $"{v:0.##}%" : "—")</CellTemplate>
         </TemplateColumn>

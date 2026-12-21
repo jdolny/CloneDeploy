@@ -5956,10 +5956,10 @@ Please describe your issue:
   <data name="Policy.NoPlatformWork" xml:space="preserve"><value>No applicable work on this platform.</value></data>
   <data name="Monitoring.Title" xml:space="preserve"><value>Monitoring</value></data>
   <data name="Monitoring.Monitors" xml:space="preserve"><value>Checks</value></data>
-  <data name="Monitoring.Profiles" xml:space="preserve"><value>Profiles</value></data>
+  <data name="Monitoring.Profiles" xml:space="preserve"><value>Monitoring Profiles</value></data>
   <data name="Monitoring.NewMonitor" xml:space="preserve"><value>New Check</value></data>
   <data name="Monitoring.NewProfile" xml:space="preserve"><value>New Monitoring Profile</value></data>
-  <data name="Monitoring.EditMonitor" xml:space="preserve"><value>Check</value></data>
+  <data name="Monitoring.EditMonitor" xml:space="preserve"><value>Edit check</value></data>
   <data name="Monitoring.EditProfile" xml:space="preserve"><value>Monitoring Profile</value></data>
   <data name="Monitoring.Search" xml:space="preserve"><value>Search by name</value></data>
   <data name="Monitoring.Enabled" xml:space="preserve"><value>Enabled</value></data>
@@ -6004,13 +6004,20 @@ Please describe your issue:
   <data name="Monitoring.InvalidPattern" xml:space="preserve"><value>Enter a valid pattern of up to 512 characters. Regular expressions must support non-backtracking matching.</value></data>
   <data name="Monitoring.PlatformMismatch" xml:space="preserve"><value>Each check must support a selected platform.</value></data>
   <data name="Monitoring.Reporting" xml:space="preserve"><value>Reporting</value></data>
-  <data name="Monitoring.Sample" xml:space="preserve"><value>Sample interval (seconds)</value></data>
-  <data name="Monitoring.History" xml:space="preserve"><value>Reporting interval (minutes)</value></data>
-  <data name="Monitoring.Warning" xml:space="preserve"><value>Warning (%)</value></data>
-  <data name="Monitoring.Critical" xml:space="preserve"><value>Critical (%)</value></data>
-  <data name="Monitoring.Recovery" xml:space="preserve"><value>Recovery (%)</value></data>
-  <data name="Monitoring.Duration" xml:space="preserve"><value>Alert duration (seconds)</value></data>
-  <data name="Monitoring.RecoveryTime" xml:space="preserve"><value>Recovery duration (seconds)</value></data>
+  <data name="Monitoring.Collection" xml:space="preserve"><value>Collection</value></data>
+  <data name="Monitoring.AlertConditions" xml:space="preserve"><value>Alert Conditions</value></data>
+  <data name="Monitoring.RecoveryConditions" xml:space="preserve"><value>Recovery Conditions</value></data>
+  <data name="Monitoring.AboveThreshold" xml:space="preserve"><value>Time above threshold (seconds)</value></data>
+  <data name="Monitoring.BelowRecovery" xml:space="preserve"><value>Time below recovery threshold (seconds)</value></data>
+  <data name="Monitoring.Sample" xml:space="preserve"><value>Check interval (seconds)</value></data>
+  <data name="Monitoring.History" xml:space="preserve"><value>History reporting interval (minutes)</value></data>
+  <data name="Monitoring.Warning" xml:space="preserve"><value>Warning threshold (%)</value></data>
+  <data name="Monitoring.Critical" xml:space="preserve"><value>Critical threshold (%)</value></data>
+  <data name="Monitoring.Recovery" xml:space="preserve"><value>Recovery threshold (%)</value></data>
+  <data name="Monitoring.ServiceFailureTime" xml:space="preserve"><value>Alert after failing for (seconds)</value></data>
+  <data name="Monitoring.ServiceRecoveryTime" xml:space="preserve"><value>Resolve after healthy for (seconds)</value></data>
+  <data name="Monitoring.Duration" xml:space="preserve"><value>Failure duration (seconds)</value></data>
+  <data name="Monitoring.RecoveryTime" xml:space="preserve"><value>Healthy duration (seconds)</value></data>
   <data name="Monitoring.CpuUsage" xml:space="preserve"><value>CPU utilization</value></data>
   <data name="Monitoring.MemoryUsage" xml:space="preserve"><value>Memory utilization</value></data>
   <data name="Monitoring.DiskUsage" xml:space="preserve"><value>Disk space used</value></data>
@@ -6020,8 +6027,8 @@ Please describe your issue:
   <data name="Monitoring.Conflict" xml:space="preserve"><value>This item has changed. Refresh and try again.</value></data>
   <data name="Monitoring.Invalid" xml:space="preserve"><value>Enter a name and choose valid settings.</value></data>
   <data name="Monitoring.Thresholds" xml:space="preserve"><value>Recovery must be below warning, and warning must be below critical. Use percentages from 0 to 100.</value></data>
-  <data name="Monitoring.Timing" xml:space="preserve"><value>Choose a reporting interval at least as long as the sample interval and check the timing values.</value></data>
-  <data name="Monitoring.MissingTargets" xml:space="preserve"><value>Select a check or profile and at least one device or group.</value></data>
+  <data name="Monitoring.Timing" xml:space="preserve"><value>Choose a history reporting interval at least as long as the check interval and check the timing values.</value></data>
+  <data name="Monitoring.MissingTargets" xml:space="preserve"><value>Select at least one check and a compatible assignment.</value></data>
   <data name="Monitoring.InvalidTargets" xml:space="preserve"><value>An assignment is unavailable. Check the selected checks, profiles, groups and devices.</value></data>
   <data name="Monitoring.Duplicate" xml:space="preserve"><value>This name is already in use.</value></data>
   <data name="Monitoring.InUse" xml:space="preserve"><value>Remove the check from all assignments and profiles before deleting it.</value></data>
@@ -6118,24 +6125,24 @@ Please describe your issue:
   <data name="Monitoring.Internet" xml:space="preserve"><value>Internet connectivity</value></data>
   <data name="Monitoring.CertificateExpiry" xml:space="preserve"><value>TLS certificate expiry</value></data>
   <data name="Monitoring.Dns" xml:space="preserve"><value>DNS resolution</value></data>
-  <data name="Monitoring.NetworkProfile" xml:space="preserve"><value>Network monitoring profile</value></data>
-  <data name="Monitoring.NetworkTargets" xml:space="preserve"><value>Network Targets</value></data>
-  <data name="Monitoring.NetworkTarget" xml:space="preserve"><value>Network target</value></data>
-  <data name="Monitoring.NewTarget" xml:space="preserve"><value>New Network Target</value></data>
+  <data name="Monitoring.NetworkProfile" xml:space="preserve"><value>Network device profile</value></data>
+  <data name="Monitoring.NetworkTargets" xml:space="preserve"><value>Network Devices</value></data>
+  <data name="Monitoring.NetworkTarget" xml:space="preserve"><value>Network device</value></data>
+  <data name="Monitoring.NewTarget" xml:space="preserve"><value>New Network Device</value></data>
   <data name="Monitoring.AllowProbe" xml:space="preserve"><value>Allow this device to act as a monitoring probe</value></data>
   <data name="Monitoring.Server" xml:space="preserve"><value>CloneDeploy server</value></data>
   <data name="Monitoring.Source" xml:space="preserve"><value>Monitoring source</value></data>
   <data name="Monitoring.Address" xml:space="preserve"><value>IP address or hostname</value></data>
   <data name="Monitoring.Port" xml:space="preserve"><value>Port</value></data>
   <data name="Monitoring.ExpectedStatus" xml:space="preserve"><value>Expected HTTP status</value></data>
-  <data name="Monitoring.ExpectedContent" xml:space="preserve"><value>Expected response text</value></data>
+  <data name="Monitoring.ExpectedContent" xml:space="preserve"><value>Response contains (case-sensitive)</value></data>
   <data name="Monitoring.ExpectedAddress" xml:space="preserve"><value>Expected IP address</value></data>
   <data name="Monitoring.TrackLatency" xml:space="preserve"><value>Record response time history</value></data>
   <data name="Monitoring.Latency" xml:space="preserve"><value>Response time</value></data>
   <data name="Monitoring.CertificateDays" xml:space="preserve"><value>Alert when days remaining are at or below</value></data>
   <data name="Monitoring.ProbeInUse" xml:space="preserve"><value>Reassign or remove this probe's network targets first.</value></data>
   <data name="Monitoring.InvalidAddress" xml:space="preserve"><value>Enter a valid target name and a single IP address or hostname.</value></data>
-  <data name="Monitoring.InvalidNetwork" xml:space="preserve"><value>Check the port, path, expected result and timeout. The timeout must fit within the sample interval.</value></data>
+  <data name="Monitoring.InvalidNetwork" xml:space="preserve"><value>Check the port, path, expected result and timeout. The timeout must fit within the check interval.</value></data>
   <data name="Monitoring.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Monitoring.Healthy" xml:space="preserve"><value>Healthy</value></data>
   <data name="Monitoring.Unknown" xml:space="preserve"><value>Unknown</value></data>
@@ -6296,18 +6303,10 @@ Please describe your issue:
   <data name="Monitoring.MetricNormal" xml:space="preserve"><value>Normal</value></data>
   <data name="Monitoring.MetricTriggered" xml:space="preserve"><value>Threshold met</value></data>
   <data name="Monitoring.MetricMissing" xml:space="preserve"><value>Reading unavailable</value></data>
-  <data name="Monitoring.NetworkMap" xml:space="preserve"><value>Network Map</value></data>
-  <data name="Monitoring.MapIssues" xml:space="preserve"><value>Issues only</value></data>
-  <data name="Monitoring.MapDevices" xml:space="preserve"><value>Managed devices</value></data>
-  <data name="Monitoring.MapStandalone" xml:space="preserve"><value>Unlinked targets</value></data>
-  <data name="Monitoring.MapZoomOut" xml:space="preserve"><value>Zoom out</value></data>
-  <data name="Monitoring.MapZoomIn" xml:space="preserve"><value>Zoom in</value></data>
-  <data name="Monitoring.MapReset" xml:space="preserve"><value>Reset zoom</value></data>
-  <data name="Monitoring.MapClose" xml:space="preserve"><value>Close selection</value></data>
   <data name="Monitoring.TargetProbeUnavailable" xml:space="preserve"><value>The selected monitoring probe is unavailable. Choose another monitoring source.</value></data>
   <data name="Monitoring.TargetProfileRequired" xml:space="preserve"><value>Select a check or profile, or turn off Enabled.</value></data>
   <data name="Monitoring.TargetProfileUnavailable" xml:space="preserve"><value>A selected network monitoring profile is unavailable. Remove it and select another profile.</value></data>
-  <data name="Monitoring.NetworkProfiles" xml:space="preserve"><value>Network profiles</value></data>
+  <data name="Monitoring.NetworkProfiles" xml:space="preserve"><value>Network device profile</value></data>
   <data name="Monitoring.CiscoDiscovery" xml:space="preserve"><value>Cisco switch discovery</value></data>
   <data name="Monitoring.StackMember" xml:space="preserve"><value>Member {0}</value></data>
   <data name="Monitoring.PortVlan" xml:space="preserve"><value>VLAN</value></data>
@@ -6354,17 +6353,120 @@ Please describe your issue:
   <data name="Monitoring.Configuration" xml:space="preserve"><value>Configuration</value></data>
   <data name="Monitoring.AlertTab" xml:space="preserve"><value>Alerts</value></data>
   <data name="Monitoring.Templates" xml:space="preserve"><value>SNMP Templates</value></data>
-  <data name="Monitoring.DirectChecks" xml:space="preserve"><value>Direct checks</value></data>
   <data name="Monitoring.Direct" xml:space="preserve"><value>Direct</value></data>
   <data name="Monitoring.AssignedBy" xml:space="preserve"><value>Assigned through</value></data>
   <data name="Monitoring.BuiltIn" xml:space="preserve"><value>Built-in</value></data>
   <data name="Monitoring.Assignments" xml:space="preserve"><value>Manage assignments</value></data>
   <data name="Monitoring.AddDevices" xml:space="preserve"><value>Add Devices</value></data>
-  <data name="Monitoring.Assign" xml:space="preserve"><value>Assign</value></data>
-  <data name="Monitoring.Unassign" xml:space="preserve"><value>Remove</value></data>
   <data name="Monitoring.Dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="Monitoring.HealthUnknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="Monitoring.ExportTemplate" xml:space="preserve"><value>Export JSON</value></data>
   <data name="Monitoring.ImportTemplate" xml:space="preserve"><value>Import JSON</value></data>
   <data name="Monitoring.TcpPortNumber" xml:space="preserve"><value>TCP port</value></data>
+  <data name="Monitoring.Services" xml:space="preserve"><value>Services</value></data>
+  <data name="Monitoring.NewService" xml:space="preserve"><value>New Service</value></data>
+  <data name="Monitoring.EditService" xml:space="preserve"><value>Edit Service</value></data>
+  <data name="Monitoring.DuplicateService" xml:space="preserve"><value>Duplicate Service</value></data>
+  <data name="Monitoring.ManagedDevices" xml:space="preserve"><value>Managed Devices</value></data>
+  <data name="Monitoring.HostUrl" xml:space="preserve"><value>Host or URL</value></data>
+  <data name="Monitoring.PrimaryProfile" xml:space="preserve"><value>Monitoring profile</value></data>
+  <data name="Monitoring.SingleProfile" xml:space="preserve"><value>Choose one primary network device profile.</value></data>
+  <data name="Monitoring.Inherit" xml:space="preserve"><value>Use profile defaults</value></data>
+  <data name="Monitoring.AddCheck" xml:space="preserve"><value>Add check</value></data>
+  <data name="Monitoring.MetricHardwareCpu" xml:space="preserve"><value>SNMP system · CPU (%)</value></data>
+  <data name="Monitoring.MetricHardwareMemory" xml:space="preserve"><value>SNMP system · Memory (%)</value></data>
+  <data name="Monitoring.MetricHardwareTemperature" xml:space="preserve"><value>SNMP system · Temperature (°C)</value></data>
+  <data name="Monitoring.MetricHardwarePower" xml:space="preserve"><value>SNMP system · PoE budget used (%)</value></data>
+  <data name="Monitoring.ServiceKind" xml:space="preserve"><value>Service</value></data>
+  <data name="Monitoring.ProfileChecks" xml:space="preserve"><value>Inherited from</value></data>
+  <data name="Monitoring.CheckInterval" xml:space="preserve"><value>Interval</value></data>
+  <data name="Monitoring.CheckWarning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Monitoring.CheckCritical" xml:space="preserve"><value>Critical</value></data>
+  <data name="Monitoring.RestoreCheck" xml:space="preserve"><value>Restore</value></data>
+  <data name="Monitoring.ExcludeCheck" xml:space="preserve"><value>Exclude</value></data>
+  <data name="Monitoring.AvailabilityCheck" xml:space="preserve"><value>Availability check</value></data>
+  <data name="Monitoring.AutomaticPing" xml:space="preserve"><value>Automatic (Ping if assigned)</value></data>
+  <data name="Monitoring.NoAvailability" xml:space="preserve"><value>None</value></data>
+  <data name="Monitoring.AvailabilityOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="Monitoring.AvailabilityOnline" xml:space="preserve"><value>Online</value></data>
+  <data name="Monitoring.Destinations" xml:space="preserve"><value>Test destinations</value></data>
+  <data name="Monitoring.AddDestination" xml:space="preserve"><value>Add destination</value></data>
+  <data name="Monitoring.MinimumSuccessful" xml:space="preserve"><value>Minimum successful destinations</value></data>
+  <data name="Monitoring.InternetHistory" xml:space="preserve"><value>Record latency and packet loss history</value></data>
+  <data name="Monitoring.PacketLoss" xml:space="preserve"><value>Packet loss</value></data>
+  <data name="Monitoring.Replies" xml:space="preserve"><value>Replies / sent</value></data>
+  <data name="Monitoring.InvalidInternet" xml:space="preserve"><value>Enter 2 to 4 distinct IP addresses or hostnames and a valid minimum. Allow at least three ping timeouts per check interval.</value></data>
+  <data name="Monitoring.BelowMinimum" xml:space="preserve"><value>Below minimum</value></data>
+  <data name="Monitoring.DaysRemaining" xml:space="preserve"><value>Days remaining · {0}</value></data>
+  <data name="Monitoring.CertificateSubject" xml:space="preserve"><value>Certificate subject</value></data>
+  <data name="Monitoring.CertificateExpiresUtc" xml:space="preserve"><value>Expires (UTC)</value></data>
+  <data name="Monitoring.DnsRecordType" xml:space="preserve"><value>Record type</value></data>
+  <data name="Monitoring.DnsServer" xml:space="preserve"><value>DNS server</value></data>
+  <data name="Monitoring.DefaultResolver" xml:space="preserve"><value>System default</value></data>
+  <data name="Monitoring.DnsExpected" xml:space="preserve"><value>Expected value</value></data>
+  <data name="Monitoring.DnsMatch" xml:space="preserve"><value>Match</value></data>
+  <data name="Monitoring.DnsExact" xml:space="preserve"><value>Exact</value></data>
+  <data name="Monitoring.DnsContains" xml:space="preserve"><value>Contains</value></data>
+  <data name="Monitoring.DnsAlertChanges" xml:space="preserve"><value>Alert on record changes</value></data>
+  <data name="Monitoring.DnsAnswers" xml:space="preserve"><value>Resolved values</value></data>
+  <data name="Monitoring.DnsBaseline" xml:space="preserve"><value>Baseline</value></data>
+  <data name="Monitoring.DnsChanged" xml:space="preserve"><value>DNS records changed</value></data>
+  <data name="Monitoring.DnsMismatch" xml:space="preserve"><value>Unexpected DNS value</value></data>
+  <data name="Monitoring.DnsResultsUnavailable" xml:space="preserve"><value>DNS results unavailable</value></data>
+  <data name="Monitoring.InvalidDns" xml:space="preserve"><value>Check the DNS server IP address, record type and expected value.</value></data>
+  <data name="Monitoring.Ntp" xml:space="preserve"><value>NTP</value></data>
+  <data name="Monitoring.Ldap" xml:space="preserve"><value>LDAP / LDAPS</value></data>
+  <data name="Monitoring.Smtp" xml:space="preserve"><value>SMTP / SMTPS</value></data>
+  <data name="Monitoring.Smb" xml:space="preserve"><value>SMB share</value></data>
+  <data name="Monitoring.Ssh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Monitoring.Dhcp" xml:space="preserve"><value>DHCP</value></data>
+  <data name="Monitoring.Radius" xml:space="preserve"><value>RADIUS</value></data>
+  <data name="Monitoring.UdpEcho" xml:space="preserve"><value>UDP echo</value></data>
+  <data name="Monitoring.JsonPath" xml:space="preserve"><value>JSON field path</value></data>
+  <data name="Monitoring.JsonExpected" xml:space="preserve"><value>Expected JSON value</value></data>
+  <data name="Monitoring.WebHeaders" xml:space="preserve"><value>Public request headers</value></data>
+  <data name="Monitoring.SameOrigin" xml:space="preserve"><value>Follow same-origin redirects</value></data>
+  <data name="Monitoring.WebAuth" xml:space="preserve"><value>HTTPS authentication</value></data>
+  <data name="Monitoring.WebNone" xml:space="preserve"><value>None</value></data>
+  <data name="Monitoring.WebBasic" xml:space="preserve"><value>Basic</value></data>
+  <data name="Monitoring.WebBearer" xml:space="preserve"><value>Bearer token</value></data>
+  <data name="Monitoring.ShareName" xml:space="preserve"><value>Share name</value></data>
+  <data name="Monitoring.ServiceCredential" xml:space="preserve"><value>Managed credential</value></data>
+  <data name="Monitoring.Banner" xml:space="preserve"><value>TCP banner contains</value></data>
+  <data name="Monitoring.MaxOffset" xml:space="preserve"><value>Maximum clock offset (ms)</value></data>
+  <data name="Monitoring.KeyChange" xml:space="preserve"><value>Alert on host key changes</value></data>
+  <data name="Monitoring.CertChange" xml:space="preserve"><value>Alert on certificate replacement</value></data>
+  <data name="Monitoring.MaxLatency" xml:space="preserve"><value>Maximum response time (ms)</value></data>
+  <data name="Monitoring.MaxLoss" xml:space="preserve"><value>Maximum packet loss (%)</value></data>
+  <data name="Monitoring.Offset" xml:space="preserve"><value>Clock offset</value></data>
+  <data name="Monitoring.Stratum" xml:space="preserve"><value>Stratum</value></data>
+  <data name="Monitoring.Issuer" xml:space="preserve"><value>Issuer</value></data>
+  <data name="Monitoring.HostMatches" xml:space="preserve"><value>Hostname matches</value></data>
+  <data name="Monitoring.HostMismatch" xml:space="preserve"><value>Hostname mismatch</value></data>
+  <data name="Monitoring.PreviousFingerprint" xml:space="preserve"><value>Baseline SHA-256</value></data>
+  <data name="Monitoring.AcceptFingerprint" xml:space="preserve"><value>Accept fingerprint</value></data>
+  <data name="Monitoring.ProtocolError" xml:space="preserve"><value>Invalid service response</value></data>
+  <data name="Monitoring.AuthenticationRejected" xml:space="preserve"><value>Authentication rejected</value></data>
+  <data name="Monitoring.ShareUnavailable" xml:space="preserve"><value>Share unavailable</value></data>
+  <data name="Monitoring.ClockSkew" xml:space="preserve"><value>Clock offset exceeded</value></data>
+  <data name="Monitoring.BannerMismatch" xml:space="preserve"><value>Unexpected TCP banner</value></data>
+  <data name="Monitoring.JsonMismatch" xml:space="preserve"><value>Unexpected JSON value</value></data>
+  <data name="Monitoring.RedirectRejected" xml:space="preserve"><value>Redirect blocked</value></data>
+  <data name="Monitoring.SlowResponse" xml:space="preserve"><value>Response time exceeded</value></data>
+  <data name="Monitoring.ExcessLoss" xml:space="preserve"><value>Packet loss exceeded</value></data>
+  <data name="Monitoring.IdentityChanged" xml:space="preserve"><value>Fingerprint changed</value></data>
+  <data name="Monitoring.InvalidServiceOptions" xml:space="preserve"><value>Check the service settings, thresholds and request headers. Allow three ping timeouts when monitoring packet loss.</value></data>
+  <data name="Monitoring.InvalidServiceAccess" xml:space="preserve"><value>Select a valid managed credential for this service.</value></data>
+  <data name="Monitoring.ParentDevices" xml:space="preserve"><value>Parents</value></data>
+  <data name="Monitoring.Dependents" xml:space="preserve"><value>Direct dependents</value></data>
+  <data name="Monitoring.Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Monitoring.Upstream" xml:space="preserve"><value>Upstream dependencies</value></data>
+  <data name="Monitoring.Downstream" xml:space="preserve"><value>Downstream dependents</value></data>
+  <data name="Monitoring.ExpandBranch" xml:space="preserve"><value>Expand {0}</value></data>
+  <data name="Monitoring.CollapseBranch" xml:space="preserve"><value>Collapse {0}</value></data>
+  <data name="Monitoring.MoreDependencies" xml:space="preserve"><value>Show more ({0} remaining)</value></data>
+  <data name="Monitoring.Impact" xml:space="preserve"><value>Outage impact</value></data>
+  <data name="Monitoring.AffectedCount" xml:space="preserve"><value>Downstream affected ({0})</value></data>
+  <data name="Monitoring.PausedAlerts" xml:space="preserve"><value>Alerts with notifications paused ({0})</value></data>
+  <data name="Monitoring.OpenDownstream" xml:space="preserve"><value>Open alerts</value></data>
 </root>

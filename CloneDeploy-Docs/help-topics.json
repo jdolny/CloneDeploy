@@ -50,18 +50,18 @@
   "href": "ui/monitoring/target-overview.html"
 },
 {
-  "route": "/monitoring/map",
-  "title": "Network Map",
-  "href": "ui/monitoring/network-map.html"
+  "route": "/monitoring/services",
+  "title": "Services",
+  "href": "ui/monitoring/services.html"
 },
 {
   "route": "/monitoring/targets",
-  "title": "Network Targets",
+  "title": "Network Devices",
   "href": "ui/monitoring/targets.html"
 },
 {
   "route": "/monitoring/devices",
-  "title": "Monitored devices",
+  "title": "Managed Devices",
   "href": "ui/monitoring/devices.html"
 },
 {

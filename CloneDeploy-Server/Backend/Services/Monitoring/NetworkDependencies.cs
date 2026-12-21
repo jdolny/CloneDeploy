@@ -15,7 +15,7 @@ internal sealed record DependencyState(HashSet<int> Blocked, HashSet<int> Waitin
 
 internal static class NetworkDependencies
 {
-    private static readonly MonitorType[] Availability =
+    internal static readonly MonitorType[] Availability =
         [MonitorType.Ping, MonitorType.TcpPort, MonitorType.Http, MonitorType.Internet, MonitorType.SnmpSystem];
 
     internal static bool IsAvailability(MonitorType type) => Availability.Contains(type);

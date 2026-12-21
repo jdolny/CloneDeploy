@@ -1,6 +1,6 @@
 # Network target interfaces
 
-Open **Monitoring > Network Targets**, select an SNMP target and choose **Interfaces**. The [SNMP system check](targets.md) collects interface information automatically as part of its scheduled poll. Refresh the target to display the latest saved result.
+Open **Monitoring > Network Devices**, select an SNMP target and choose **Interfaces**. The [SNMP system check](targets.md) collects interface information automatically as part of its scheduled poll. Refresh the target to display the latest saved result.
 
 ## Switch ports
 
@@ -20,7 +20,7 @@ Search by name, index, alias, description, speed or status. Select an interface 
 
 Port monitoring starts disabled. Choose a port in the diagram or select its name in the table. Under **Port monitoring**, choose the settings and select **Save**. For multiple interfaces, select the checkboxes in the table and choose **Apply to selected ports**. This replaces the monitoring settings for every selected interface. Clear all monitoring switches and save to stop extra polling. Editing requires Monitoring Edit.
 
-Each selected interface is polled separately from the discovery list, using the target's source and SNMP credential. The **Sample interval (seconds)** defaults to 60 and accepts 30 to 3,600 seconds. Polls pause when the target is unreachable or the SNMP system check has no current successful result.
+Each selected interface is polled separately from the discovery list, using the target's source and SNMP credential. The **Check interval (seconds)** defaults to 60 and accepts 30 to 3,600 seconds. Polls pause when the target is unreachable or the SNMP system check has no current successful result.
 
 ### Bandwidth
 
@@ -34,10 +34,10 @@ Rates require two consecutive valid counter readings. A dash or gap can occur af
 
 ### Alerts
 
-**Alert duration (seconds)** applies to each selected condition. Set it to zero for the first qualifying observation. With a longer duration, the condition must persist across samples.
+**Failure duration (seconds)** applies to each selected condition. Set it to zero for the first qualifying observation. With a longer duration, the condition must persist across samples.
 
 - **Alert when link is down** opens a critical alert for an enabled interface with a down, lower-layer-down or absent link. Administratively disabled ports are excluded.
-- **Alert on high utilization** uses **Warning (%)** and **Critical (%)**, initially 75 and 90. Choose a warning threshold below the critical threshold.
+- **Alert on high utilization** uses **Warning threshold (%)** and **Critical threshold (%)**, initially 75 and 90. Choose a warning threshold below the critical threshold.
 - **Alert on speed change** compares an active link with **Expected speed (Mbps)**. Leave the field blank to use each port's discovered speed when saving.
 - **Alert on errors or discards** uses the combined increase in inbound and outbound errors and discards. Set **Errors and discards per sample** to the minimum increase for each qualifying interval.
 

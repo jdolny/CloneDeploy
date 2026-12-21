@@ -2,12 +2,12 @@
 @page "/monitoring/profiles"
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 
-<AppPageTitle Text="@Loc[_profiles ? "Monitoring.Profiles" : "Monitoring.Monitors"]" />
+<AppPageTitle Text="@Loc["Monitoring.Profiles"]" />
 <MonitoringTabs />
 <ActionButtons>
     <MainButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => OpenAsync(null))" StartIcon="@Icons.Material.Filled.Add">
-            @Loc[_profiles ? "Monitoring.NewProfile" : "Monitoring.NewMonitor"]
+            @Loc["Monitoring.NewProfile"]
         </MudButton>
     </MainButton>
 </ActionButtons>
@@ -16,11 +16,11 @@
         Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
         Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
 </MudPaper>
-<MudDataGrid @key="_profiles" T="Row" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
+<MudDataGrid T="Row" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
              Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid mb-8" HorizontalScrollbar="true">
     <ToolBarContent>
         <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" Color="Color.Primary" />
-        <MudText Typo="Typo.h6">@Loc[_profiles ? "Monitoring.Profiles" : "Monitoring.Monitors"]</MudText>
+        <MudText Typo="Typo.h6">@Loc["Monitoring.Profiles"]</MudText>
         <MudSpacer />
         <MudButton OnClick="LoadAsync" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
     </ToolBarContent>
@@ -28,28 +28,16 @@
         <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
             <CellTemplate>
                 <button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item))">@context.Item.Name</button>
-                @if (context.Item.Definition?.BuiltInKey != null) { <MudChip T="string" Size="Size.Small">@Loc["Monitoring.BuiltIn"]</MudChip> }
             </CellTemplate>
         </PropertyColumn>
-        @if (_profiles)
-        {
-            <PropertyColumn Property="x => x.Status" Title="@Loc["Monitoring.Status"]" />
-            <PropertyColumn Property="x => x.Platforms" Title="@Loc["Monitoring.Platforms"]" />
-            <PropertyColumn Property="x => x.Profile!.Monitors" Title="@Loc["Monitoring.Monitors"]" />
-            <PropertyColumn Property="x => x.Profile!.Groups" Title="@Loc["Monitoring.Groups"]" />
-            <PropertyColumn Property="x => x.Profile!.Devices" Title="@Loc["Monitoring.Devices"]" />
-        }
-        else
-        {
-            <PropertyColumn Property="x => x.Category" Title="@Loc["Monitoring.Category"]" />
-            <PropertyColumn Property="x => x.Kind" Title="@Loc["Monitoring.Type"]" />
-            <PropertyColumn Property="x => x.Platforms" Title="@Loc["Monitoring.Platforms"]" />
-            <PropertyColumn Property="x => x.Definition!.SampleSeconds" Title="@Loc["Monitoring.Sample"]" />
-            <PropertyColumn Property="x => x.Reporting" Title="@Loc["Monitoring.Reporting"]" />
-        }
+        <PropertyColumn Property="x => x.Status" Title="@Loc["Monitoring.Status"]" />
+        <PropertyColumn Property="x => x.Platforms" Title="@Loc["Monitoring.Platforms"]" />
+        <PropertyColumn Property="x => x.Profile.Monitors" Title="@Loc["Monitoring.Monitors"]" />
+        <PropertyColumn Property="x => x.Profile.Groups" Title="@Loc["Monitoring.Groups"]" />
+        <PropertyColumn Property="x => x.Profile.Devices" Title="@Loc["Monitoring.Devices"]" />
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false">
             <CellTemplate>
-                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit || context.Item.Definition?.BuiltInKey != null)" OnClick="@(() => DeleteAsync(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit)" OnClick="@(() => DeleteAsync(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" />
             </CellTemplate>
         </TemplateColumn>
     </Columns>
@@ -58,17 +46,15 @@
 </MudDataGrid>
 
 @code {
-    private sealed record Row(int Id, Guid Revision, string Name, ProfileSummary? Profile = null,
-        MonitorDefinition? Definition = null, string? Status = null, string? Platforms = null, string? Category = null, string? Kind = null, string? Reporting = null);
+    private sealed record Row(int Id, Guid Revision, string Name, ProfileSummary Profile, string Status, string Platforms);
     private List<Row> _rows = [];
-    private bool _canEdit, _profiles, _busy;
+    private bool _canEdit, _busy;
     private string? _search;
     private int _version;
     private bool Matches(Row row) => string.IsNullOrWhiteSpace(_search) || row.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnParametersSetAsync()
     {
-        _profiles = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/profiles", StringComparison.OrdinalIgnoreCase);
         _search = null;
         _rows = [];
         _canEdit = await Monitoring.CanEditAsync();
@@ -79,23 +65,11 @@
     {
         var version = ++_version;
         _busy = true;
-        if (_profiles)
-        {
-            var result = await Monitoring.ProfilesAsync();
-            if (version != _version) return;
-            if (result.HasData) _rows = result.Data.Select(p => new Row(p.Id, p.Revision, p.Name, Profile: p,
-                Status: Loc[p.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"], Platforms: p.Network ? Loc["Monitoring.Network"].Value : PolicyPlatformRules.Labels(p.Platforms))).ToList();
-            else Error(result);
-        }
-        else
-        {
-            var result = await Monitoring.MonitorsAsync();
-            if (version != _version) return;
-            if (result.HasData) _rows = result.Data.Select(m => new Row(m.Id, m.Revision, m.Name, Definition: m,
-                Category: Loc["Monitoring." + MonitorCatalog.Get(m.Type).Category], Kind: Loc["Monitoring." + m.Type],
-                Platforms: MonitorCatalog.Get(m.Type).Category == MonitorCategory.Network ? Loc["Monitoring.Network"].Value : m.Type == MonitorType.Script ? PolicyPlatformRules.Labels(m.Platforms()) : string.Join(", ", MonitorCatalog.Get(m.Type).Platforms), Reporting: Loc["Monitoring." + (m.ReadSettings() is NetworkSettings { TrackLatency: true } ? "AlertsAndHistory" : m.Reporting.ToString())])).ToList();
-            else Error(result);
-        }
+        var result = await Monitoring.ProfilesAsync();
+        if (version != _version) return;
+        if (result.HasData) _rows = result.Data.Select(p => new Row(p.Id, p.Revision, p.Name, Profile: p,
+            Status: Loc[p.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"], Platforms: p.Network ? Loc["Monitoring.Network"].Value : PolicyPlatformRules.Labels(p.Platforms))).ToList();
+        else Error(result);
         _busy = false;
     }
 
@@ -105,8 +79,8 @@
     {
         var args = new DialogParameters<MonitoringDialog>
         {
-            { x => x.IsProfile, _profiles }, { x => x.ProfileId, row?.Profile?.Id ?? 0 },
-            { x => x.Definition, row?.Definition }, { x => x.CanEdit, _canEdit && row?.Definition?.BuiltInKey == null }
+            { x => x.IsProfile, true }, { x => x.ProfileId, row?.Id ?? 0 },
+            { x => x.CanEdit, _canEdit }
         };
         var dialog = await Dialog.ShowAsync<MonitoringDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is { Canceled: false }) await LoadAsync();
@@ -121,7 +95,7 @@
         };
         var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
         if (await dialog.Result is not { Canceled: false }) return;
-        var result = await Monitoring.DeleteAsync(row.Profile != null, row.Id, row.Revision);
+        var result = await Monitoring.DeleteAsync(true, row.Id, row.Revision);
         if (!result.Success) Error(result);
         else Snackbar.Add(Loc[LocKeys.Common.Deleted, row.Name], Severity.Success);
         await LoadAsync();

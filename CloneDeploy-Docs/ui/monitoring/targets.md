@@ -1,16 +1,23 @@
-# Network Targets
+# Network Devices
 
-Open **Monitoring > Network Targets** to check a host or service from the CloneDeploy server or a designated agent. The target itself does not need an agent. For example, check a branch router from a server at that branch.
+Open **Monitoring > Network Devices** to monitor switches, printers, routers and other infrastructure. For a standalone ping or website check, use [Services](services.md).
 
-## Set up a target
+## Set up a device
 
-1. Select **New Network Target**, enter a **Name** and choose a **Device type**. Use **Generic** for a simple availability test.
-2. Enter one **IP address or hostname** without a scheme, port, path or credentials. For example, enter google.com and choose **Ping** under **Direct checks**. Leave **Monitoring source** set to the server to ping from CloneDeploy.
-3. For a remote source, first enable **Allow this device to act as a monitoring probe** on the device's [Monitoring tab](../devices/device-details-monitoring.md). Select that device as the source.
-4. Optionally select more **Checks** or **Network profiles**. Selecting **TCP port** lets you enter a port number. The first use of a port creates a reusable TCP check for it. Selecting an SNMP check or a profile containing one reveals SNMP settings for authorized administrators.
-5. Leave **Enabled** on and select **Create**. To save a draft without assignments, turn off **Enabled**. Each check runs once even when selected directly and included in multiple enabled profiles.
+1. Select **New Network Device**. Enter a **Name**, optional **Description** and one **IP address or hostname** without a scheme, port or path.
+2. Choose the **Monitoring source**. The server is the default. To use a remote probe, first enable **Allow this device to act as a monitoring probe** on its [Monitoring tab](../devices/device-details-monitoring.md).
+3. Optionally select a **Network device profile** in the profile picker. Review its checks and choose **Exclude** for checks to omit on this device. Under **Use profile defaults**, clear a setting before entering a local value. Later changes to the profile update inherited values. Devices that previously had multiple profiles retain them until reassigned.
+4. Choose **Device type**. Switches have a port layout and can use the Generic Switch template. Choose **Add check** for each check, including **TCP port** or **SNMP system**. To change an inherited threshold locally, select **Exclude** on the profile check and add your own. Select **Restore** to resume the inherited check.
+5. Select **Enabled** and **Create**. Open the device and choose **Edit** to change it, **Save** to apply changes or **Cancel** to discard them. Turn off **Enabled** to keep a draft without checks.
 
-Choose [Network Map](network-map.md) to trace connections and view the status of each parent check. Open a target to inspect individual results and the last check time in UTC. See [Overview](target-overview.md), [Interfaces](target-interfaces.md), [Performance](target-performance.md), [Active Alerts](target-alerts.md) and [Dependencies](target-dependencies.md). Choose **Edit** to change settings. Use **Save** to apply changes or **Cancel** to discard edits. Disable the target to pause checks. Deleting a target removes its check state and response time samples. Reassign or remove all targets using a probe before turning off that probe.
+## Availability check
+
+Choose **Availability check** when adding or editing a network device. **Automatic (Ping if assigned)** uses the first assigned Ping check by ID. If there is no Ping check, each check runs independently. To designate a different check, choose an assigned Ping, TCP port, HTTP, Internet or SNMP system check. Choose **None** to keep all checks independent. The server uses the selected check’s existing schedule. If another check fails between availability polls, the server can bring the next availability poll forward to verify the outage before alerting.
+
+When the selected check fails, the device shows **Offline**. Other checks and port polls pause while that failure is current. Only the selected check can open an outage alert, using its own failure duration. Existing alerts remain open and their reminders pause. After connectivity returns, the server polls the other checks again before resuming their notifications. Missing or stale results alone do not establish a failure. A failed parent path shows **Unreachable**. Without a designated check, a recent successful check shows **Online** and a lack of successful readings shows **Unknown**.
+
+
+On **Network Devices**, open **Columns** to show **Parents** or **Direct dependents**. Select a parent name to open its overview. Select the dependent count to open [Dependencies](target-dependencies.md). The count includes only immediate children you can view. A switch with two access switches and 30 printers behind them shows two direct dependents. Open the [device overview](target-overview.md) for effective checks, sources and results. Reassign or remove a probe's devices and services before disabling it.
 
 ## Set up SNMP
 
@@ -54,11 +61,11 @@ Use the [SNMP browser](target-overview.md) to map readings from a saved device. 
 | Ping | The host replies to an ICMP echo request. The source needs permission to send ping requests. |
 | TCP port | A connection opens on the configured port. |
 | HTTP / HTTPS | A GET to the configured port and path returns the expected status. Optional expected text must match exactly, including case, within the first 64 KiB of UTF-8 content. |
-| TLS certificate expiry | Certificate validation succeeds and the remaining lifetime exceeds the configured threshold in days. |
-| DNS resolution | The source resolves the hostname. If an expected IP address is set, at least one result must match it. |
-| Internet connectivity | The configured host returns a 200–399 response to an HTTPS GET on port 443 at the root path. Choose a stable external host reachable from the source. |
+| TLS certificate expiry | Certificate validation succeeds and the remaining lifetime exceeds the configured threshold in days. The overview shows whole days remaining, the subject of the certificate presented by the endpoint and its expiration time in UTC when available. |
+| DNS resolution | The source queries the selected DNS server for the configured [record type](services.md#dns-resolution). At least one answer must match any configured expected value. Optionally monitor changes to the answer set. |
+| Internet connectivity | The selected source pings two to four [test destinations](services.md#internet-connectivity). The check passes when the configured minimum number of destinations reply. |
 
-HTTP requests go directly to the configured endpoint without proxy settings, credentials, cookies or redirect following. Use a hostname that matches the certificate for TLS. Set a timeout from 1 to 30 seconds within the sample interval.
+HTTP requests go directly to the configured endpoint without proxy settings, credentials, cookies or redirect following. Use a hostname that matches the certificate for TLS. Set a timeout from 1 to 30 seconds within the check interval.
 
 ## Results and alerts
 

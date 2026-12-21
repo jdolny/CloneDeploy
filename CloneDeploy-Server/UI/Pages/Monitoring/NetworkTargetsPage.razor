@@ -1,12 +1,13 @@
 @page "/monitoring/targets"
+@page "/monitoring/services"
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 @implements IDisposable
 
-<AppPageTitle Text="@Loc["Monitoring.NetworkTargets"]" />
+<AppPageTitle Text="@Loc[_services ? "Monitoring.Services" : "Monitoring.NetworkTargets"]" />
 <ActionButtons>
     <MainButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_canEdit)" OnClick="@(() => Open(null))" StartIcon="@Icons.Material.Filled.Add">
-            @Loc["Monitoring.NewTarget"]
+            @Loc[_services ? "Monitoring.NewService" : "Monitoring.NewTarget"]
         </MudButton>
     </MainButton>
 </ActionButtons>
@@ -15,13 +16,19 @@
         Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
         Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
 </MudPaper>
-<MudDataGrid T="NetworkRow" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
+<MudDataGrid @key="_services" T="NetworkRow" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
              Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid mb-8" HorizontalScrollbar="true">
     <ToolBarContent>
         <MudIcon Icon="@Icons.Material.Filled.Router" Color="Color.Primary" />
-        <MudText Typo="Typo.h6">@Loc["Monitoring.NetworkTargets"]</MudText>
+        <MudText Typo="Typo.h6">@Loc[_services ? "Monitoring.Services" : "Monitoring.NetworkTargets"]</MudText>
         <MudSpacer />
-        <MudButton Href="/monitoring/map" StartIcon="@Icons.Material.Filled.AccountTree">@Loc["Monitoring.NetworkMap"]</MudButton>
+        @if (!_services)
+        {
+            <MudMenu Icon="@Icons.Material.Filled.ViewColumn" aria-label="@Loc["Monitoring.Columns"]">
+                <MudCheckBox @bind-Value="_showParents" @bind-Value:after="Load" Disabled="_busy" Label="@Loc["Monitoring.ParentDevices"]" />
+                <MudCheckBox @bind-Value="_showDependents" @bind-Value:after="Load" Disabled="_busy" Label="@Loc["Monitoring.Dependents"]" />
+            </MudMenu>
+        }
         <MudButton OnClick="Load" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
     </ToolBarContent>
     <Columns>
@@ -30,13 +37,57 @@
                 <button type="button" class="resource-name-link" @onclick="@(() => Open(context.Item))">@context.Item.Target.Name</button>
             </CellTemplate>
         </PropertyColumn>
+        @if (_services)
+        {
+            <TemplateColumn Title="@Loc["Monitoring.Type"]">
+                <CellTemplate>
+                    @ServiceType(context.Item.Target.ServiceCheck!)
+                    @if (context.Item.Checks.FirstOrDefault()?.CertificateDaysRemaining is int days)
+                    {
+                        <MudText Typo="Typo.caption">@Loc["Monitoring.DaysRemaining", days]</MudText>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@Loc["Monitoring.Sample"]">
+                <CellTemplate>@context.Item.Target.ServiceCheck!.SampleSeconds</CellTemplate>
+            </TemplateColumn>
+        }
+        else
+        {
         <PropertyColumn Property="x => x.Target.DeviceType" Title="@Loc["Monitoring.DeviceType"]">
             <CellTemplate>@Loc["Monitoring.Kind" + context.Item.Target.DeviceType]</CellTemplate>
         </PropertyColumn>
-        <PropertyColumn Property="x => x.Target.Address" Title="@Loc["Monitoring.Address"]" />
+        }
+        @if (!_services && _showParents)
+        {
+            <PropertyColumn Property="x => x.ParentNames" Title="@Loc["Monitoring.ParentDevices"]">
+                <CellTemplate>
+                    @foreach (var parent in context.Item.Parents)
+                    {
+                        <div><MudLink Href="@($"/monitoring/targets/{parent.Id}")">@parent.Name</MudLink></div>
+                    }
+                    @if (context.Item.Parents.Count == 0) { <span>—</span> }
+                </CellTemplate>
+            </PropertyColumn>
+        }
+        @if (!_services && _showDependents)
+        {
+            <PropertyColumn Property="x => x.Dependents" Title="@Loc["Monitoring.Dependents"]">
+                <CellTemplate>
+                    <MudLink Href="@($"/monitoring/targets/{context.Item.Target.Id}?dependencies=true")">@context.Item.Dependents</MudLink>
+                </CellTemplate>
+            </PropertyColumn>
+        }
+        <PropertyColumn Property="x => x.Target.DisplayAddress" Title="@Loc["Monitoring.Address"]" />
         <PropertyColumn Property="x => x.Probe" Title="@Loc["Monitoring.Source"]">
             <CellTemplate>@(context.Item.Probe ?? Loc["Monitoring.Server"].Value)</CellTemplate>
         </PropertyColumn>
+        @if (!_services)
+        {
+            <PropertyColumn Property="x => x.Availability" Title="@Loc["Monitoring.Availability"]">
+                <CellTemplate>@Loc["Monitoring." + context.Item.Availability]</CellTemplate>
+            </PropertyColumn>
+        }
         <PropertyColumn Property="x => x.Status" Title="@Loc["Monitoring.Status"]">
             <CellTemplate>
                 <MudChip T="string" Size="Size.Small" Color="@(context.Item.Status == "Healthy" ? Color.Success : context.Item.Status == "Failed" ? Color.Error : Color.Default)">
@@ -44,14 +95,21 @@
                 </MudChip>
             </CellTemplate>
         </PropertyColumn>
+        @if (!_services)
+        {
         <TemplateColumn Title="@Loc["Monitoring.Monitors"]">
-            <CellTemplate>@string.Join(", ", context.Item.Target.Checks.Select(c => c.Name))</CellTemplate>
+            <CellTemplate>@string.Join(", ", context.Item.Checks.Select(c => c.Name))</CellTemplate>
         </TemplateColumn>
         <TemplateColumn Title="@Loc["Monitoring.Profiles"]">
             <CellTemplate>@string.Join(", ", context.Item.Target.Profiles.Select(p => p.Name))</CellTemplate>
         </TemplateColumn>
+        }
         <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" Sortable="false">
             <CellTemplate>
+                @if (_services)
+                {
+                    <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Disabled="@(!_canEdit)" OnClick="@(() => Service(context.Item))" aria-label="@Loc["Monitoring.DuplicateService"]" />
+                }
                 <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="@(!_canEdit)" OnClick="@(() => Delete(context.Item.Target))" aria-label="@Loc[LocKeys.Common.Delete]" />
             </CellTemplate>
         </TemplateColumn>
@@ -66,13 +124,32 @@
     private bool _busy, _canEdit, _disposed;
     private string? _search;
 
+    private string ServiceType(MonitorDefinition check)
+    {
+        var config = (NetworkSettings)check.ReadSettings();
+        return check.Type switch
+        {
+            MonitorType.Dns when config.Dns != null => $"DNS · {config.Dns.RecordType}",
+            MonitorType.Ldap => config.UseTls ? "LDAPS" : "LDAP",
+            MonitorType.Smtp => config.UseTls ? "SMTPS" : "SMTP",
+            MonitorType.Http when !string.IsNullOrEmpty(config.JsonPath) => config.UseTls ? "HTTPS · JSON" : "HTTP · JSON",
+            MonitorType.Http => config.UseTls ? "HTTPS" : "HTTP",
+            MonitorType.TcpPort => $"TCP {config.Port}",
+            _ => Loc["Monitoring." + check.Type].Value
+        };
+    }
     private bool Matches(NetworkRow row) => string.IsNullOrWhiteSpace(_search) ||
         row.Target.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
-        Loc["Monitoring.Kind" + row.Target.DeviceType].Value.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
-        row.Target.Address.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        (row.Target.ServiceCheck is { } service ? ServiceType(service) : Loc["Monitoring.Kind" + row.Target.DeviceType].Value)
+            .Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        row.Target.DisplayAddress.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
         row.Probe?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true;
-    protected override async Task OnInitializedAsync()
+    private bool _services, _showParents, _showDependents;
+    protected override async Task OnParametersSetAsync()
     {
+        _services = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/services", StringComparison.OrdinalIgnoreCase);
+        _rows = [];
+        _search = null;
         _canEdit = await Monitoring.CanEditAsync();
         await Load();
     }
@@ -92,7 +169,9 @@
     {
         if (_busy || _disposed) return;
         _busy = true;
-        var result = await Monitoring.NetworkAsync();
+        var services = _services;
+        var result = await Monitoring.NetworkAsync(services: services, dependencies: !services && (_showParents || _showDependents));
+        if (services != _services) { _busy = false; await Load(); return; }
         if (result.HasData) _rows = result.Data;
         else if (!_disposed) Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
         _busy = false;
@@ -100,8 +179,15 @@
     private async Task Open(NetworkRow? row)
     {
         if (row != null) { Navigation.NavigateTo($"/monitoring/targets/{row.Target.Id}"); return; }
+        if (_services) { await Service(null); return; }
         var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, row }, { x => x.CanEdit, _canEdit } };
         var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await Load();
+    }
+    private async Task Service(NetworkRow? source)
+    {
+        var args = new DialogParameters<ServiceDialog> { { x => x.Row, source }, { x => x.Duplicate, source != null } };
+        var dialog = await Dialog.ShowAsync<ServiceDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is { Canceled: false }) await Load();
     }
     private async Task Delete(NetworkEdit row)
