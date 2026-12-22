@@ -1,5 +1,10 @@
 [
   {
+    "route": "/monitoring/configuration/maintenance",
+    "title": "Maintenance Windows",
+    "href": "ui/monitoring/maintenance.html"
+  },
+  {
     "route": "/monitoring/configuration",
     "title": "Monitoring Profiles",
     "href": "ui/monitoring/profiles.html"

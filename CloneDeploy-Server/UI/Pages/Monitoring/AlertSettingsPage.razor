@@ -1,7 +1,3 @@
-@page "/monitoring/maintenance"
-@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
-
-@if (_windows) { <AppPageTitle Text="@Title" /> }
 <ConfigurationActions CanEdit="_canEdit" Busy="_busy" Label="@Loc[_windows ? "Monitoring.NewWindow" : "Monitoring.NewRule"]"
                       Create="@(() => OpenAsync(null))" Refresh="LoadAsync" />
 <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
@@ -26,17 +22,18 @@
                 </MudChip>
             </CellTemplate>
         </PropertyColumn>
+        <TemplateColumn Title="@Loc["Monitoring.Scope"]">
+            <CellTemplate>@ScopeLabel(context.Item)</CellTemplate>
+        </TemplateColumn>
         @if (_windows)
         {
             <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.Window!.StartUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
             <PropertyColumn Property="x => x.Window!.Minutes" Title="@Loc["Monitoring.Minutes"]" />
             <TemplateColumn Title="@Loc["Monitoring.Repeat"]"><CellTemplate>@Loc["Monitoring." + context.Item.Window!.Repeat]</CellTemplate></TemplateColumn>
-            <TemplateColumn Title="@Loc["Monitoring.Targets"]"><CellTemplate>@(context.Item.Window!.DeviceIds.Length + context.Item.Window.GroupIds.Length + context.Item.Window.ProfileIds.Length)</CellTemplate></TemplateColumn>
         }
         else
         {
             <TemplateColumn Title="@Loc["Monitoring.Severity"]"><CellTemplate>@SeverityText(context.Item.Rule!)</CellTemplate></TemplateColumn>
-            <PropertyColumn Property="x => x.Rule!.ProfileIds.Length" Title="@Loc["Monitoring.Profiles"]" />
             <PropertyColumn Property="x => x.Rule!.Addresses.Length" Title="@Loc["Monitoring.Addresses"]" />
             <PropertyColumn Property="x => x.Rule!.RecipientGroupIds.Length" Title="@Loc["Monitoring.Recipients"]" />
             <PropertyColumn Property="x => x.Rule!.RepeatMinutes" Title="@Loc["Monitoring.Reminders"]" />
@@ -60,6 +57,12 @@
 
 @code {
     private sealed record Entry(int Id, Guid Revision, string Name, bool Enabled, MonitorMaintenance? Window, MonitorNotificationRule? Rule);
+    private string ScopeLabel(Entry entry)
+    {
+        IMonitoringScope scope = entry.Window is { } window ? window : entry.Rule!;
+        var name = Loc["Monitoring.Scope" + scope.Scope].Value;
+        return scope.Scope == MonitoringScope.Selected ? $"{name} ({MonitoringScopes.Count(scope)})" : name;
+    }
     private List<Entry> _rows = [];
     [Parameter] public bool Notifications { get; set; }
     private bool _windows => !Notifications;

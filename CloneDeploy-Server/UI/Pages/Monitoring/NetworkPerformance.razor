@@ -1,0 +1,48 @@
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_ports == null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (_ports.Count == 0)
+{
+    <DevicePerformanceCharts Target="Target" />
+}
+else
+{
+    <MudTabs @bind-ActivePanelIndex="_tab" KeepPanelsAlive="false" Class="device-subtabs device-overview-tabs" TabPanelsClass="pt-4 detail-tab-content">
+        <MudTabPanel Text="@Loc["Monitoring.Device"]">
+            <TabHelp Href="ui/monitoring/target-performance-device.html" Title="@Loc["Monitoring.Device"]" />
+            @if (_tab == 0) { <DevicePerformanceCharts Target="Target" /> }
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Bandwidth"]">
+            <TabHelp Href="ui/monitoring/target-bandwidth.html" Title="@Loc["Monitoring.Bandwidth"]" />
+            @if (_tab == 1)
+            {
+                <BandwidthCharts TargetId="Target.Target.Id" InitialPort="InitialPort" Ports="_ports" />
+            }
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    [Parameter, EditorRequired] public NetworkRow Target { get; set; } = null!;
+    [Parameter] public int? InitialPort { get; set; }
+    private NetworkRow? _loaded;
+    private List<PortView>? _ports;
+    private int _tab;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ReferenceEquals(Target, _loaded)) return;
+        if (_loaded == null && InitialPort > 0) _tab = 1;
+        var row = _loaded = Target;
+        _error = null;
+        if (row.Target.IsService || row.Target.SnmpCredentialId == null) { _ports = []; return; }
+        var result = await Monitoring.PortsAsync(row.Target.Id, bandwidthOnly: true);
+        if (!ReferenceEquals(Target, row)) return;
+        if (!result.HasData) _error = Loc[result.Error!.Code, result.Error.Args];
+        _ports = result.Data ?? [];
+        if (_ports.Count == 0) _tab = 0;
+    }
+}

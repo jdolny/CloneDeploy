@@ -1,17 +1,14 @@
 # Device monitoring
 
-Open a device and select **Monitoring**. This tab requires Device View and Monitoring View. It shows the device's applicable profiles, effective checks and their assignment sources, open alerts and up to ten alerts closed during the selected period. Select a check name to inspect the alert timeline.
+Open a device and select **Monitoring**. This tab requires Device View and Monitoring View.
 
-## Read a performance chart
+- [Checks](device-monitoring-checks.md) lists applicable checks, profiles and assignment sources.
+- [Alerts](device-monitoring-alerts.md) shows active alerts and recent history.
+- [Performance](device-monitoring-performance.md) charts reported samples.
+- [Dependencies](device-monitoring-dependencies.md) shows upstream devices and dependent paths.
 
-Choose **1h**, **6h**, **24h**, **7d** or **30d**. Select **Refresh** to include new reports. The vertical scale runs from 0 to 100 percent. Times are in UTC.
+## Configure monitoring
 
-The line shows the average weighted by the number of samples in each report. The shaded area spans the minimum and maximum. Hover over a point to see its values. A short spike can raise the top of the shaded area while the average stays low.
+Choose **Configure Monitoring** with Monitoring Edit permission. Select **Monitoring Profiles** or **Add check**. Edit or remove individual checks here. To change an inherited check, open its [group](device-groups-monitoring.md) or [profile](../monitoring/profiles.md). Choose **Save** to apply changes at the next check-in or **Cancel** to discard them.
 
-Charts use summaries from [performance checks](../monitoring/monitors.md) configured for history. Alerts alone do not supply chart points. Gaps indicate missing reports. Changing a check definition starts a new series. Removing an assignment can leave earlier summaries visible until they expire.
-
-For a current reading without a profile, open [Connect > Performance](device-connect-performance.md).
-
-Use [Dependencies](../monitoring/target-dependencies.md) to assign upstream network targets.
-
-Enable **Allow this device to act as a monitoring probe** to make the device available as a source for [Network Devices](../monitoring/targets.md). Reassign or remove its targets before disabling this option.
+To use this agent as a source for [Network Devices](../monitoring/targets.md) or [Services](../monitoring/services.md), open **Configure Monitoring**, enable **Allow this device to act as a monitoring probe** and choose **Save**. Reassign or remove its targets before disabling this option. The switch appears only when configuring one device.

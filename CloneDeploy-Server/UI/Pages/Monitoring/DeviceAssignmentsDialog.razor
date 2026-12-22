@@ -3,13 +3,25 @@
     <DialogContent>
         <MudStack Spacing="3">
             @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
-            <MonitoringPicker Label="@Loc["Monitoring.Devices"]" Target="MonitoringTarget.Device" Selected="_edit.Devices" Disabled="@(_busy || _dirty || Device != null)" Changed="Load" />
-            @if (Device == null)
+            @if (Group != null || Devices.Count == 1)
             {
-                <MonitoringPicker Label="@Loc["Monitoring.Groups"]" Target="MonitoringTarget.Group" Selected="_edit.Groups" Disabled="@(_busy || _dirty)" Changed="Load" />
+                <MudText Typo="Typo.subtitle1">@(Group?.Name ?? Devices[0].Name)</MudText>
+            }
+            else
+            {
+                <details>
+                    <summary>@Loc["Monitoring.Devices"] (@Devices.Count)</summary>
+                    <div style="max-height:10rem;overflow:auto">
+                        @foreach (var device in Devices) { <div>@device.Name</div> }
+                    </div>
+                </details>
             }
             @if (_edit.Devices.Count + _edit.Groups.Count > 0 && !_failed)
             {
+                @if (_originalProbe.HasValue)
+                {
+                    <MudSwitch T="bool" @bind-Value="_probe" Disabled="_busy" Color="Color.Primary" Label="@Loc["Monitoring.AllowProbe"]" />
+                }
                 <MonitoringPicker Label="@Loc["Monitoring.Profiles"]" Target="MonitoringTarget.DeviceProfile" Selected="_edit.Profiles" Disabled="_busy" Changed="ProfilesChanged" />
                 @foreach (var source in _inherited.GroupBy(c => c.Source ?? Loc["Monitoring.Groups"].Value))
                 {
@@ -21,40 +33,60 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Instance.Cancel" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || _failed || !_dirty)" OnClick="Save">@Loc[LocKeys.Common.Save]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || _failed || !_dirty && !ProbeChanged)" OnClick="Save">@Loc[LocKeys.Common.Save]</MudButton>
     </DialogActions>
 </MudDialog>
 @code {
     [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
-    [Parameter] public MonitoringOption? Device { get; set; }
+    [Parameter] public IReadOnlyList<MonitoringOption> Devices { get; set; } = [];
+    [Parameter] public MonitoringOption? Group { get; set; }
+
+    public static async Task<bool> OpenAsync(IDialogService dialog, IReadOnlyList<MonitoringOption> devices, MonitoringOption? group = null)
+    {
+        if (group == null ? devices.Count == 0 : devices.Count > 0) return false;
+        var args = new DialogParameters<DeviceAssignmentsDialog>
+        {
+            { x => x.Devices, devices }, { x => x.Group, group }
+        };
+        var instance = await dialog.ShowAsync<DeviceAssignmentsDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        return await instance.Result is { Canceled: false };
+    }
+
     private DeviceAssignments _edit = new();
-    private bool _busy;
+    private bool _busy, _probe;
+    private bool? _originalProbe;
+    private bool ProbeChanged => _originalProbe.HasValue && _originalProbe.Value != _probe;
     private string? _error;
     private bool _dirty, _failed;
     private List<MonitoringOption> _inherited = [];
 
     protected override async Task OnInitializedAsync()
     {
-        if (Device == null) return;
-        _edit.Devices.Add(Device);
-        await Load();
-    }
-
-    private async Task Load()
-    {
         _busy = true;
-        _failed = false;
-        _error = null;
-        var previous = _edit;
-        _edit = new();
-        if (previous.Devices.Count + previous.Groups.Count == 1)
+        if (Group != null || Devices.Count == 1)
         {
-            var result = await Monitoring.AssignmentsAsync(previous.Devices.FirstOrDefault()?.Id, previous.Groups.FirstOrDefault()?.Id);
-            if (result.HasData) _edit = result.Data;
-            else { _failed = true; _error = Loc[result.Error!.Code, result.Error.Args]; }
+            var result = await Monitoring.AssignmentsAsync(Devices.FirstOrDefault()?.Id, Group?.Id);
+            if (!result.HasData)
+            {
+                _failed = true;
+                _busy = false;
+                _error = Loc[result.Error!.Code, result.Error.Args];
+                return;
+            }
+            _edit = result.Data;
+            if (Devices.Count == 1)
+            {
+                var probe = await Monitoring.ProbeAsync(Devices[0].Id);
+                if (probe.HasData)
+                {
+                    _originalProbe = probe.Data;
+                    _probe = probe.Data;
+                }
+                else _error = Loc[probe.Error!.Code, probe.Error.Args];
+            }
         }
-        _edit.Devices.AddRange(previous.Devices);
-        _edit.Groups.AddRange(previous.Groups);
+        _edit.Devices.AddRange(Devices);
+        if (Group != null) _edit.Groups.Add(Group);
         await LoadProfiles();
     }
 
@@ -81,7 +113,10 @@
     private async Task Save()
     {
         _busy = true;
-        var result = await Monitoring.AssignDevicesAsync(_edit);
+        _edit.ProbeEnabled = ProbeChanged ? _probe : null;
+        var result = !_dirty && ProbeChanged
+            ? await Monitoring.SetProbeAsync(Devices[0].Id, _probe)
+            : await Monitoring.AssignDevicesAsync(_edit);
         _busy = false;
         if (result.Success) Instance.Close(DialogResult.Ok(true));
         else _error = Loc[result.Error!.Code, result.Error.Args];

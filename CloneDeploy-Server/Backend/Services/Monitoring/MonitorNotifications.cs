@@ -33,13 +33,11 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         var targets = NetworkAssignments.All(db);
         // Compute the union of all active windows in SQL. Only changed incidents need a write or device lock.
         var current = windows.Where(w => w.Includes(now)).ToArray();
-        var devices = current.SelectMany(w => w.DeviceIds).Distinct().ToArray();
-        var groups = current.SelectMany(w => w.GroupIds).Distinct().ToArray();
+        var maintained = MonitoringScopes.MaintainedResources(db, current);
         var profilesInMaintenance = current.SelectMany(w => w.ProfileIds).Distinct().ToArray();
-        var members = DeviceGroupMembershipQuery.DeviceIds(db, groups);
         var changes = await db.Set<MonitorIncident>().AsNoTracking().Where(a => a.ClosedUtc == null)
             .Select(a => new { a.Id, a.DeviceId, a.InMaintenance,
-                Maintained = devices.Contains(a.DeviceId) || groups.Length > 0 && members.Contains(a.DeviceId) ||
+                Maintained = current.Length > 0 && maintained.Contains(a.DeviceId) ||
                     profilesInMaintenance.Length > 0 && targets.Any(t => t.DeviceId == a.DeviceId &&
                         t.MonitorId == a.MonitorId && profilesInMaintenance.Contains(t.ProfileId)),
                 Assigned = targets.Any(t => t.DeviceId == a.DeviceId && t.MonitorId == a.MonitorId && t.Revision == a.Revision) })
@@ -69,8 +67,9 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         var rules = await db.Set<MonitorNotificationRule>().AsNoTracking().Where(r => r.Enabled).OrderBy(r => r.Id).ToListAsync(ct);
         var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync(ct);
         unavailable.UnionWith((await NetworkDependencies.ReadAsync(db, now, ct)).Blocked);
-        var suppressed = await DeviceAvailability.SuppressedAsync(db, now,
-            events.Select(e => e.Incident.DeviceId).Distinct().ToArray(), ct);
+        var subjects = events.Select(e => e.Incident.DeviceId).Distinct().ToArray();
+        var resources = await MonitoringScopes.SubjectsAsync(db, subjects, ct);
+        var suppressed = await DeviceAvailability.SuppressedAsync(db, now, subjects, ct);
         var queuedIds = events.Select(e => e.IncidentId).Distinct().ToArray();
         var assignments = (await (from a in db.Set<MonitorIncident>()
             where queuedIds.Contains(a.Id)
@@ -83,8 +82,10 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
             var alert = ev.Incident;
             if (alert.Retired || alert.Muted || alert.InMaintenance || unavailable.Contains(alert.DeviceId) || suppressed.Contains((alert.DeviceId, alert.MonitorId)) || rules.Count == 0) continue;
             var profiles = assignments[alert.Id];
+            if (!profiles.Any()) continue;
             var addresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var rule in rules.Where(r => ev.Id > r.AfterEventId && Matches(r, ev) && r.ProfileIds.Intersect(profiles).Any()))
+            foreach (var rule in rules.Where(r => ev.Id > r.AfterEventId && Matches(r, ev) &&
+                         (resources.Matches(r, alert.DeviceId) || r.ProfileIds.Intersect(profiles).Any())))
             {
                 if (!recipients.TryGetValue(rule.Id, out var list))
                     recipients[rule.Id] = list = await RecipientsAsync(db, rule, ct);
@@ -109,6 +110,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         var subjects = await db.Set<MonitorDelivery>().Where(d => ids.Contains(d.Id))
             .Select(d => d.Event.Incident.DeviceId).Distinct().ToArrayAsync(ct);
         var suppressed = await DeviceAvailability.SuppressedAsync(db, now, subjects, ct);
+        var resources = await MonitoringScopes.SubjectsAsync(db, subjects, ct);
         foreach (var id in ids)
         {
             db.ChangeTracker.Clear();
@@ -119,6 +121,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
             var rule = await db.Set<MonitorNotificationRule>().SingleOrDefaultAsync(r => r.Id == mail.RuleId &&
                 r.Enabled && r.Revision == mail.RuleRevision, ct);
             var at = clock.GetUtcNow().UtcDateTime;
+            var resourceMatch = rule != null && resources.Matches(rule, alert.DeviceId);
             if (mail.Sending)
             {
                 // An interrupted SMTP transaction may already have been accepted.
@@ -131,7 +134,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 await db.Set<MonitorEvent>().AnyAsync(e => e.IncidentId == alert.Id && e.Id > ev.Id &&
                     e.Kind == AlertEventKind.MaintenanceEnded, ct) ||
                 !await NetworkAssignments.All(db).AnyAsync(t => t.DeviceId == alert.DeviceId && t.MonitorId == alert.MonitorId &&
-                    t.Revision == alert.Revision && rule.ProfileIds.Contains(t.ProfileId), ct) ||
+                    t.Revision == alert.Revision && (resourceMatch || rule.ProfileIds.Contains(t.ProfileId)), ct) ||
                 !(await RecipientsAsync(db, rule, ct)).Contains(mail.Address, StringComparer.OrdinalIgnoreCase) ||
                 await AlertLifecycle.MaintenanceAsync(db, alert,
                     await db.Set<MonitorMaintenance>().Where(w => w.Enabled).ToArrayAsync(ct), at, ct))
@@ -149,7 +152,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 var status = kind == AlertEventKind.MaintenanceEnded ? "Still active after maintenance" : kind.ToString();
                 var subject = $"[CloneDeploy] {status} - {ev.Severity} - {alert.DeviceName} - {alert.MonitorName}"
                     .Replace('\r', ' ').Replace('\n', ' ');
-                var value = ev.Value is double percent ? $" ({percent:0.##}%)" : "";
+                var value = ev.Value is double reading ? $" ({alert.FormatValue(reading)})" : "";
                 var body = $"{alert.DeviceName} / {alert.MonitorName}{value}\n{status} / {ev.Severity}\n" +
                     $"Started {MonitoringTime.Timestamp(alert.StartedUtc)}\nEvent {MonitoringTime.Timestamp(ev.AtUtc)}\nRule {rule.Name}\nAlert {alert.Id}";
                 if (!string.IsNullOrEmpty(ev.Detail)) body += "\n" + MonitoringTime.Detail(ev);

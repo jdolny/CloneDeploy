@@ -19,12 +19,12 @@
             @foreach (var row in Selected)
             {
                 var check = row.Draft ?? row.Definition!;
-                var usage = check.ReadSettings() as UsageSettings;
+                var usage = check.ReadSettings() as PerformanceSettings;
                 var excluded = Excluded.Contains(row.Id);
                 <tr @key="row" style="@(excluded ? "opacity:0.6;text-decoration:line-through" : null)">
                     <td>@row.Name</td><td>@(check.SampleSeconds)s</td>
-                    <td>@(usage == null ? "—" : $"{usage.WarningPercent}%")</td>
-                    <td>@(usage == null ? "—" : $"{usage.CriticalPercent}%")</td>
+                    <td>@(usage == null ? "—" : $"{usage.Thresholds().Warning}{usage.Unit()}")</td>
+                    <td>@(usage == null ? "—" : $"{usage.Thresholds().Critical}{usage.Unit()}")</td>
                     @if (Source == null)
                     {
                         <td style="white-space:nowrap">

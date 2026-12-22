@@ -1,0 +1,108 @@
+@implements IDisposable
+
+<div class="d-flex justify-end flex-wrap gap-2 align-center">
+    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+        @foreach (var h in new[] { 1, 6, 24, 168, 720 })
+        {
+            <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => Select(h))"
+                       aria-pressed="@(_hours == h)">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
+        }
+    </MudButtonGroup>
+</div>
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_loading) { <MudProgressLinear Indeterminate="true" /> }
+else if (_watches.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+@foreach (var watch in _watches.OrderByDescending(w => w.Port.Index == InitialPort))
+{
+    <TrafficChart @key="watch.Port.Revision" Watch="watch" Interface="_interfaces.GetValueOrDefault(watch.Port.Index)"
+                  History="_history.GetValueOrDefault(watch.WatchId)" Hours="_hours" />
+}
+
+@code {
+    [Parameter] public int TargetId { get; set; }
+    [Parameter] public int? InitialPort { get; set; }
+    [Parameter, EditorRequired] public List<PortView> Ports { get; set; } = [];
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(30));
+    private List<PortView>? _initial;
+    private List<PortView> _watches = [];
+    private Dictionary<int, TrafficHistory> _history = [];
+    private Dictionary<int, SnmpInterface> _interfaces = [];
+    private CancellationTokenSource? _request;
+    private string? _error;
+    private int _hours = 1;
+    private bool _loading, _disposed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ReferenceEquals(_initial, Ports)) return;
+        _initial = Ports;
+        await Load(Ports);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = Refresh();
+    }
+
+    private async Task Refresh()
+    {
+        while (await _timer.WaitForNextTickAsync())
+        {
+            if (_disposed || _request != null) continue;
+            await InvokeAsync(async () =>
+            {
+                await Load(null);
+                if (!_disposed) StateHasChanged();
+            });
+        }
+    }
+
+    private Task Select(int hours)
+    {
+        if (_hours == hours) return Task.CompletedTask;
+        _hours = hours;
+        return Load(null);
+    }
+
+    private async Task Load(List<PortView>? ports)
+    {
+        if (_disposed) return;
+        _request?.Cancel();
+        using var request = _request = new();
+        _loading = _watches.Count == 0;
+        _error = null;
+        try
+        {
+            if (ports == null)
+            {
+                var result = await Monitoring.PortsAsync(TargetId, bandwidthOnly: true);
+                if (request.IsCancellationRequested) return;
+                if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
+                ports = result.Data;
+            }
+            var inventory = await Monitoring.InterfacesAsync(TargetId);
+            if (request.IsCancellationRequested) return;
+            if (!inventory.HasData) { _error = Loc[inventory.Error!.Code, inventory.Error.Args]; return; }
+            var rows = inventory.Data.Snapshot?.Rows.ToDictionary(r => r.Index) ?? [];
+            var watches = ports.Where(w => !rows.TryGetValue(w.Port.Index, out var row) ||
+                w.Port.Name == PortSelection.Identity(row) && w.Port.Type == row.Type).ToList();
+            var history = await Monitoring.BandwidthHistoryAsync(TargetId, watches, _hours, request.Token);
+            if (request.IsCancellationRequested) return;
+            if (!history.HasData) { _error = Loc[history.Error!.Code, history.Error.Args]; return; }
+            _interfaces = rows;
+            _watches = watches;
+            _history = history.Data;
+        }
+        finally
+        {
+            if (ReferenceEquals(request, _request)) { _request = null; _loading = false; }
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer.Dispose();
+        _request?.Cancel();
+    }
+}

@@ -5,14 +5,14 @@ namespace CloneDeploy_Agent.Monitoring;
 // Only the sampler touches these accumulators. Check-ins preserve timers for unchanged rules.
 internal sealed class PerformanceEngine(Func<MonitorType, PerformanceSample> read, Action<string> log)
 {
-    private sealed class Rule(AgentMonitor monitor, UsageSettings settings, TimeSpan start)
+    private sealed class Rule(AgentMonitor monitor, PerformanceSettings settings, TimeSpan start)
     {
         public readonly AgentMonitor Monitor = monitor;
         private readonly MonitorEvaluator evaluator = new(settings, monitor.Active);
         public TimeSpan Due = start;
         private TimeSpan last, period = start;
         private PerformanceSample? previous;
-        private double sum, min = 100, max;
+        private double sum, min = double.PositiveInfinity, max;
         private int count;
 
         public void Sample(PerformanceSample? sample, TimeSpan now, DateTime utc, Action<MonitoringReport> emit)
@@ -25,12 +25,13 @@ internal sealed class PerformanceEngine(Func<MonitorType, PerformanceSample> rea
                 previous = null;
                 evaluator.Unavailable();
             }
-            var value = sample?.PercentSince(previous, elapsed);
+            var value = settings is LoadAverageSettings load
+                ? sample?.Load?.Measure(load)
+                : sample?.PercentSince(previous, elapsed);
             previous = sample;
             last = now;
-            if (value is >= 0 and <= 100)
+            if (value is double usage && settings.ValidSample(usage))
             {
-                var usage = value.Value;
                 if (evaluator.Usage(usage, now) is { } transition)
                     emit(new(Guid.NewGuid(), Monitor.Id, Monitor.Revision, utc, 1, usage, usage, usage, transition));
                 if (Monitor.ReportSeconds > 0)
@@ -48,7 +49,7 @@ internal sealed class PerformanceEngine(Func<MonitorType, PerformanceSample> rea
                 emit(new(Guid.NewGuid(), Monitor.Id, Monitor.Revision, utc, count, min, Math.Clamp(sum / count, min, max), max, null));
             period = now;
             count = 0;
-            min = 100;
+            min = double.PositiveInfinity;
             max = sum = 0;
         }
     }
@@ -70,7 +71,7 @@ internal sealed class PerformanceEngine(Func<MonitorType, PerformanceSample> rea
             {
                 try
                 {
-                    if (monitor.ReadSettings() is UsageSettings settings && settings.Validate() == null)
+                    if (monitor.ReadSettings() is PerformanceSettings settings && settings.Validate() == null)
                         next[monitor.Id] = new Rule(monitor, settings, start);
                 }
                 catch (System.Text.Json.JsonException) { log($"Invalid settings for monitor {monitor.Id}."); }

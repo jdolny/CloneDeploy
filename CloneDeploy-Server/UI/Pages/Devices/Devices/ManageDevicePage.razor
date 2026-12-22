@@ -95,7 +95,7 @@ else
                     <TabHelp Href="ui/devices/device-details-monitoring.html" Title="@Loc["Monitoring.Title"]" />
                     @if (_activePanelIndex == 6)
                     {
-                        <DeviceMonitoringTab DeviceId="_device.Id" @key="_device.Id" />
+                        <DeviceMonitoringTab DeviceId="_device.Id" DeviceName="@_device.Name" @key="_device.Id" />
                     }
                 </MudTabPanel>
             }

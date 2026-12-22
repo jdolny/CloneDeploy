@@ -18,9 +18,12 @@ public sealed record MonitoringOverview(Dictionary<MonitoringHealth, int> Counts
 }
 public sealed record MetricPoint(DateTime AtUtc, double? Average, double? Minimum, double? Maximum, int Samples);
 public sealed record MonitorSeries(int Id, string Name, MonitorType Type, int IntervalSeconds, List<MetricPoint> Points, string? Unit = null);
+public enum DeviceMonitoringSection { Checks, Alerts, Performance, All }
+public sealed record DeviceCheckAlert(int MonitorId, MonitorSeverity Severity);
 public sealed record DeviceMonitoring(DateTime StartUtc, DateTime EndUtc, List<string> Profiles,
     List<MonitorDefinition> Definitions, List<MonitorIncident> Active, List<MonitorIncident> Recent, List<MonitorSeries> Charts)
 {
+    public List<DeviceCheckAlert> CheckAlerts { get; init; } = [];
     public Dictionary<int, List<string?>> Sources { get; init; } = [];
     public ILookup<int, string>? Inherited { get; init; }
 }
@@ -123,7 +126,8 @@ public sealed partial class MonitoringAdministration
         return ServiceResult<MonitoringOverview>.Ok(new(counts, rows, total, active, recovered, canView, now) { Network = network });
     }, logger);
 
-    public Task<ServiceResult<DeviceMonitoring>> DeviceMonitoringAsync(int deviceId, int hours, CancellationToken ct) =>
+    public Task<ServiceResult<DeviceMonitoring>> DeviceMonitoringAsync(int deviceId, int hours, CancellationToken ct,
+        DeviceMonitoringSection section = DeviceMonitoringSection.All) =>
         ServiceOperations.RunAsync(async () =>
     {
         if (!await ViewAsync() || !await access.AllowedAsync(Constants.Permissions.DeviceView))
@@ -136,24 +140,50 @@ public sealed partial class MonitoringAdministration
         if (os == null) return ServiceResult<DeviceMonitoring>.Fail("Common.NotFound", deviceId);
         var end = DateTime.UtcNow;
         var start = end.AddHours(-hours);
+        var data = new DeviceMonitoring(start, end, [], [], [], [], []);
+        var incidents = db.Set<MonitorIncident>().AsNoTracking().Where(a => a.DeviceId == deviceId);
+        var open = incidents.Where(a => a.ClosedUtc == null).OrderByDescending(a => a.Severity);
+        if (section is DeviceMonitoringSection.Alerts or DeviceMonitoringSection.All)
+        {
+            var active = await open.ToListAsync(ct);
+            data = data with
+            {
+                Active = active,
+                CheckAlerts = active.Select(a => new DeviceCheckAlert(a.MonitorId, a.Severity)).ToList(),
+                Recent = await incidents.Where(a => a.ClosedUtc >= start).OrderByDescending(a => a.ClosedUtc).Take(10).ToListAsync(ct)
+            };
+            if (section == DeviceMonitoringSection.Alerts) return ServiceResult<DeviceMonitoring>.Ok(data);
+        }
+
         var targets = AlertLifecycle.Targets(db).Where(t => t.DeviceId == deviceId);
         var compatible = MonitorCatalog.Entries.Where(x => x.Platforms.Contains(os)).Select(x => x.Type).ToArray();
         var definitions = db.Set<MonitorDefinition>().ForPlatforms(PolicyPlatformRules.Parse(os)).AsNoTracking().Where(m => compatible.Contains(m.Type));
-        var assigned = await definitions.Where(m => targets.Any(t => t.MonitorId == m.Id)).OrderBy(m => m.Name).ToListAsync(ct);
-        var ids = assigned.Select(m => m.Id).ToArray();
-        var memberships = DeviceGroupMembershipQuery.ForDevice(db, deviceId).Select(g => g.Id);
-        var inherited = await (from p in db.Set<MonitoringProfile>()
-            where p.DirectCheckId != null && ids.Contains(p.DirectCheckId.Value) && p.Enabled
-            from g in p.Groups where memberships.Contains(g.Id)
-            select new { Check = p.DirectCheckId!.Value, g.Name }).ToListAsync(ct);
-        var links = await (from t in targets
-            join p in db.Set<MonitoringProfile>() on t.ProfileId equals p.Id
-            where ids.Contains(t.MonitorId) && (p.DirectCheckId == null || p.Devices.Any(d => d.Id == deviceId))
-            select new { t.MonitorId, Name = p.DirectCheckId != null ? null : p.Name }).Distinct().ToListAsync(ct);
-        var profiles = links.Select(x => x.Name).OfType<string>().Distinct().Order().ToList();
-        var incidents = db.Set<MonitorIncident>().AsNoTracking().Where(a => a.DeviceId == deviceId);
-        var active = await incidents.Where(a => a.ClosedUtc == null).OrderByDescending(a => a.Severity).ToListAsync(ct);
-        var recent = await incidents.Where(a => a.ClosedUtc >= start).OrderByDescending(a => a.ClosedUtc).Take(10).ToListAsync(ct);
+        if (section is DeviceMonitoringSection.Checks or DeviceMonitoringSection.All)
+        {
+            var assigned = await definitions.Where(m => targets.Any(t => t.MonitorId == m.Id)).OrderBy(m => m.Name).ToListAsync(ct);
+            var ids = assigned.Select(m => m.Id).ToArray();
+            var memberships = DeviceGroupMembershipQuery.ForDevice(db, deviceId).Select(g => g.Id);
+            var inherited = await (from p in db.Set<MonitoringProfile>()
+                where p.DirectCheckId != null && ids.Contains(p.DirectCheckId.Value) && p.Enabled
+                from g in p.Groups where memberships.Contains(g.Id)
+                select new { Check = p.DirectCheckId!.Value, g.Name }).ToListAsync(ct);
+            var links = await (from t in targets
+                join p in db.Set<MonitoringProfile>() on t.ProfileId equals p.Id
+                where ids.Contains(t.MonitorId) && (p.DirectCheckId == null || p.Devices.Any(d => d.Id == deviceId))
+                select new { t.MonitorId, Name = p.DirectCheckId != null ? null : p.Name }).Distinct().ToListAsync(ct);
+            var profiles = links.Select(x => x.Name).OfType<string>().Distinct().Order().ToList();
+            data = data with
+            {
+                Profiles = profiles, Definitions = assigned,
+                Sources = links.GroupBy(l => l.MonitorId).ToDictionary(g => g.Key, g => g.Select(l => (string?)l.Name).ToList()),
+                Inherited = inherited.ToLookup(x => x.Check, x => x.Name)
+            };
+            if (section == DeviceMonitoringSection.Checks)
+                return ServiceResult<DeviceMonitoring>.Ok(data with
+                {
+                    CheckAlerts = await open.Select(a => new DeviceCheckAlert(a.MonitorId, a.Severity)).ToListAsync(ct)
+                });
+        }
 
         // Never include transition values in a trend. Weight each summary by its sample count.
         var summaries = from r in db.Set<MonitorReading>()
@@ -172,14 +202,12 @@ public sealed partial class MonitoringAdministration
             }).ToListAsync(ct);
         var sourceIds = buckets.Select(b => b.MonitorId).Distinct().ToArray();
         var sources = await definitions.Where(m => sourceIds.Contains(m.Id) ||
-                ids.Contains(m.Id) && m.Reporting == MonitorReporting.AlertsAndHistory)
+                targets.Any(t => t.MonitorId == m.Id) && m.Reporting == MonitorReporting.AlertsAndHistory)
             .OrderBy(m => m.Type).ThenBy(m => m.Name).ToListAsync(ct);
         var points = buckets.ToLookup(b => b.MonitorId);
         var series = sources.Select(m => new MonitorSeries(m.Id, m.Name, m.Type, Math.Max(seconds, m.HistoryMinutes * 60),
-            points[m.Id].OrderBy(b => b.At).Select(b => new MetricPoint(b.At, b.Average, b.Min, b.Max, b.Samples)).ToList())).ToList();
-        return ServiceResult<DeviceMonitoring>.Ok(new(start, end, profiles, assigned, active, recent, series) {
-            Sources = links.GroupBy(l => l.MonitorId).ToDictionary(g => g.Key, g => g.Select(l => (string?)l.Name).ToList()),
-            Inherited = inherited.ToLookup(x => x.Check, x => x.Name)
-        });
+            points[m.Id].OrderBy(b => b.At).Select(b => new MetricPoint(b.At, b.Average, b.Min, b.Max, b.Samples)).ToList(),
+            m.ReadSettings() is LoadAverageSettings load ? load.Unit() : null)).ToList();
+        return ServiceResult<DeviceMonitoring>.Ok(data with { Charts = series });
     }, logger);
 }

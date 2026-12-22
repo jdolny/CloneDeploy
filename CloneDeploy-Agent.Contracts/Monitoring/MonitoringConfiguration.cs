@@ -6,7 +6,7 @@ namespace CloneDeploy_Agent.Contracts;
 public enum MonitorCategory { Performance, Availability, Security, Files, Logs, Custom, Network }
 public enum MonitorType
 {
-    CpuUsage = 1, MemoryUsage = 2, DiskUsage = 3, NetworkUsage = 4,
+    CpuUsage = 1, MemoryUsage = 2, DiskUsage = 3, NetworkUsage = 4, LoadAverage = 5,
     ServiceStopped = 100, ProcessMissing = 101, DeviceOffline = 102,
     GroupChanged = 200, FailedLogins = 201, FirewallDisabled = 202, FirewallChanged = 203,
     FileMissing = 300, FileChanged = 301,
@@ -34,6 +34,7 @@ public static class MonitorCatalog
         new(MonitorType.CpuUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
         new(MonitorType.MemoryUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
         new(MonitorType.DiskUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
+        new(MonitorType.LoadAverage, MonitorCategory.Performance, () => new LoadAverageSettings(), [AgentPlatform.Linux]),
         new(MonitorType.NetworkUsage, MonitorCategory.Performance, () => new UsageSettings(), All),
         new(MonitorType.ServiceStopped, MonitorCategory.Availability, () => new NamedCheckSettings(), All),
         new(MonitorType.ProcessMissing, MonitorCategory.Availability, () => new NamedCheckSettings(), All),

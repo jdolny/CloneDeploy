@@ -13,14 +13,15 @@ public sealed class MonitorEvaluator(MonitorSettings settings, MonitorSeverity? 
 
     public MonitorTransition? Usage(double percent, TimeSpan now)
     {
-        if (settings is not UsageSettings usage) throw new InvalidOperationException();
-        if (!double.IsFinite(percent) || percent is < 0 or > 100)
+        if (settings is not PerformanceSettings usage) throw new InvalidOperationException();
+        if (!usage.ValidSample(percent))
         {
             Unavailable();
             return null;
         }
-        return Evaluate(percent >= usage.WarningPercent, percent >= usage.CriticalPercent,
-            percent <= usage.RecoveryPercent, usage.DurationSeconds, usage.RecoverySeconds, now);
+        var (warning, critical, recovery) = usage.Thresholds();
+        return Evaluate(percent >= warning, percent >= critical,
+            percent <= recovery, usage.DurationSeconds, usage.RecoverySeconds, now);
     }
 
     public MonitorTransition? Condition(bool triggered, TimeSpan now)

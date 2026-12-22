@@ -12,7 +12,7 @@ Choose Windows PowerShell, PowerShell 7, or Batch for Windows. Choose Bash or Zs
 
 Choose Deployment, Condition, Custom inventory or Monitoring. Conditions determine whether work proceeds.
 
-For **Monitoring**, save the action and select it under [Monitoring > Managed Devices > Add Devices > Add check > Custom > Script](../monitoring/monitors.md#custom-scripts). The check controls the schedule, timeout and alert behavior. Monitoring scripts run as the agent service account without attachments or Run As credentials. They are excluded from policy and direct action deployments. Editing a script used by a check requires Deploy actions permission and updates all checks using it at the next agent check-in.
+For **Monitoring**, save the action and select it under [Devices > Configure Monitoring > Add check > Custom > Script](../monitoring/monitors.md#custom-scripts). The check controls the schedule, timeout and alert behavior. Monitoring scripts run as the agent service account without attachments or Run As credentials. They are excluded from policy and direct action deployments. Editing a script used by a check requires Deploy actions permission and updates all checks using it at the next agent check-in.
 
 Use exit code 0 for OK, 1 for warning, 2 for critical or 3 for unknown. Put a short diagnostic message on standard output. This text can appear in the alert timeline and notification emails. Keep credentials and personal information out of script output.
 

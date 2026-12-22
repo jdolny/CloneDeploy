@@ -4175,6 +4175,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<double?>("Value")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("ValueUnit")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StartedUtc");
@@ -4214,6 +4217,10 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired()
                         .HasColumnType("citext");
 
+                    b.PrimitiveCollection<int[]>("NetworkDeviceIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.PrimitiveCollection<int[]>("ProfileIds")
                         .IsRequired()
                         .HasColumnType("integer[]");
@@ -4224,6 +4231,13 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<Guid>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("ServiceIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
 
                     b.Property<DateTime>("StartUtc")
                         .HasColumnType("timestamp with time zone");
@@ -4254,15 +4268,27 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("Critical")
                         .HasColumnType("boolean");
 
+                    b.PrimitiveCollection<int[]>("DeviceIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("Escalated")
                         .HasColumnType("boolean");
 
+                    b.PrimitiveCollection<int[]>("GroupIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("citext");
+
+                    b.PrimitiveCollection<int[]>("NetworkDeviceIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
 
                     b.Property<bool>("Opened")
                         .HasColumnType("boolean");
@@ -4284,6 +4310,13 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<Guid>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("ServiceIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
 
                     b.Property<bool>("Warning")
                         .HasColumnType("boolean");

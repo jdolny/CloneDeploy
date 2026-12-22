@@ -52,7 +52,9 @@
     private double _min;
     private double _max = 100;
     private string Tick(double value) => Series.Type == MonitorType.SnmpValue ? value.ToString("G5") : Label(value);
-    private string Label(double? value) => Series.Type is MonitorType.SnmpValue or MonitorType.Ntp
+    private string Label(double? value) => Series.Type == MonitorType.LoadAverage
+        ? value.HasValue ? $"{value.Value:0.##}{Series.Unit}" : "—"
+        : Series.Type is MonitorType.SnmpValue or MonitorType.Ntp
         ? value.HasValue ? $"{value.Value:G6} {Series.Unit}".TrimEnd() : "—"
         : value.HasValue ? $"{value.Value:0.#}{(Latency ? " ms" : "%")}" : "—";
     private static string N(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
@@ -63,6 +65,7 @@
         _hits.Clear();
         _min = Series.Type is MonitorType.SnmpValue or MonitorType.Ntp ? Math.Min(0, Series.Points.Min(p => p.Minimum) ?? 0) : 0;
         _max = Series.Type == MonitorType.SnmpValue ? Math.Max(0, Series.Points.Max(p => p.Maximum) ?? 0) :
+            Series.Type == MonitorType.LoadAverage ? Math.Max(Series.Unit == "%" ? 100 : 1, Math.Ceiling(Series.Points.Max(p => p.Maximum) ?? 0)) :
             Latency ? Math.Max(1, Math.Ceiling(Series.Points.Max(p => p.Maximum) ?? 0)) : 100;
         if (_max == _min) _max = _min + 1;
         var line = new System.Text.StringBuilder();

@@ -1,6 +1,62 @@
 [
   {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringConfigurationPage.razor",
+    "tab": "@Loc[\"Monitoring.Windows\"]",
+    "title": "Maintenance Windows",
+    "href": "ui/monitoring/maintenance.html",
+    "label": "Maintenance Windows"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkPerformance.razor",
+    "tab": "@Loc[\"Monitoring.Device\"]",
+    "title": "Device",
+    "href": "ui/monitoring/target-performance-device.html",
+    "label": "Device"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkPerformance.razor",
+    "tab": "@Loc[\"Monitoring.Bandwidth\"]",
+    "title": "Bandwidth",
+    "href": "ui/monitoring/target-bandwidth.html",
+    "label": "Bandwidth"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.Monitors\"]",
+    "title": "Checks",
+    "href": "ui/devices/device-monitoring-checks.html",
+    "label": "Checks"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.AlertTab\"]",
+    "title": "Alerts",
+    "href": "ui/devices/device-monitoring-alerts.html",
+    "label": "Alerts"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.Performance\"]",
+    "title": "Performance",
+    "href": "ui/devices/device-monitoring-performance.html",
+    "label": "Performance"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.Dependencies\"]",
+    "title": "Dependencies",
+    "href": "ui/devices/device-monitoring-dependencies.html",
+    "label": "Dependencies"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Groups/ManageDeviceGroupPage.razor",
+    "tab": "@Loc[\"Monitoring.Title\"]",
+    "title": "Group monitoring",
+    "href": "ui/devices/device-groups-monitoring.html",
+    "label": "Monitoring"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringConfigurationPage.razor",
     "tab": "@Loc[\"Monitoring.Profiles\"]",
     "title": "Monitoring Profiles",
     "href": "ui/monitoring/profiles.html",

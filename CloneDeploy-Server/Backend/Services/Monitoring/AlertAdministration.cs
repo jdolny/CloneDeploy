@@ -9,7 +9,11 @@ namespace CloneDeploy_Server.Backend.Services;
 public sealed record AlertPage(int Total, List<MonitorIncident> Items);
 public sealed record AlertConfiguration(List<MonitorNotificationRule> Rules, List<MonitorMaintenance> Windows);
 public sealed record AlertTargets(List<MonitoringOption> Profiles, List<MonitoringOption> Devices,
-    List<MonitoringOption> Groups, List<MonitoringOption> Recipients);
+    List<MonitoringOption> Groups, List<MonitoringOption> Recipients)
+{
+    public List<MonitoringOption> NetworkDevices { get; init; } = [];
+    public List<MonitoringOption> Services { get; init; } = [];
+}
 
 public sealed partial class MonitoringAdministration
 {
@@ -85,7 +89,8 @@ public sealed partial class MonitoringAdministration
             await db.Set<MonitorMaintenance>().AsNoTracking().OrderBy(x => x.Name).ToListAsync()));
     }, logger);
 
-    public Task<ServiceResult<AlertTargets>> TargetsAsync(int[] profiles, int[] devices, int[] groups, int[] recipients) =>
+    public Task<ServiceResult<AlertTargets>> TargetsAsync(int[] profiles, int[] devices, int[] groups, int[] recipients,
+        int[] network, int[] services) =>
         ServiceOperations.RunAsync(async () =>
     {
         if (!await ViewAsync()) return ServiceResult<AlertTargets>.Fail(Forbidden);
@@ -94,18 +99,24 @@ public sealed partial class MonitoringAdministration
             await db.Set<MonitoringProfile>().Where(x => profiles.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync(),
             await db.Devices.Where(x => devices.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync(),
             await db.DeviceGroups.Where(x => groups.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync(),
-            await db.AppUserGroups.Where(x => recipients.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync()));
+            await db.AppUserGroups.Where(x => recipients.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync())
+        {
+            NetworkDevices = await db.Set<NetworkTarget>().Where(t => !t.IsService && network.Contains(t.Id))
+                .Select(t => new MonitoringOption(t.Id, t.Name)).ToListAsync(),
+            Services = await db.Set<NetworkTarget>().Where(t => t.IsService && services.Contains(t.Id))
+                .Select(t => new MonitoringOption(t.Id, t.Name)).ToListAsync()
+        });
     }, logger);
 
     public Task<ServiceResult> SaveAsync(MonitorNotificationRule rule) => ServiceOperations.RunAsync(async () =>
     {
         if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
         if (!ValidText(rule.Name, null) || !(rule.Warning || rule.Critical) || !(rule.Opened || rule.Escalated || rule.Recovered) ||
-            rule.RepeatMinutes is < 0 or > 43200 || rule.ProfileIds.Length == 0 ||
+            rule.RepeatMinutes is < 0 or > 43200 || !MonitoringScopes.Valid(rule) ||
             rule.Addresses.Length + rule.RecipientGroupIds.Length == 0 || !rule.Addresses.All(SmtpEmailTransport.ValidAddress))
             return ServiceResult.Fail("Monitoring.InvalidRule");
         await using var db = await factory.CreateContextAsync();
-        if (await db.Set<MonitoringProfile>().CountAsync(x => rule.ProfileIds.Contains(x.Id)) != rule.ProfileIds.Length ||
+        if (!await MonitoringScopes.TargetsExistAsync(db, rule) ||
             await db.AppUserGroups.CountAsync(x => rule.RecipientGroupIds.Contains(x.Id)) != rule.RecipientGroupIds.Length)
             return ServiceResult.Fail("Monitoring.InvalidTargets");
         var row = rule.Id == 0 ? new MonitorNotificationRule() : await db.Set<MonitorNotificationRule>().FindAsync(rule.Id);
@@ -125,12 +136,10 @@ public sealed partial class MonitoringAdministration
         if (!ValidText(window.Name, null) || window.StartUtc.Kind != DateTimeKind.Utc || window.StartUtc == default ||
             !System.Enum.IsDefined(window.Repeat) || window.Minutes < 1 ||
             window.Minutes > (window.Repeat switch { MaintenanceRepeat.Daily => 1440, MaintenanceRepeat.Weekly => 10080, _ => 525600 }) ||
-            window.DeviceIds.Length + window.ProfileIds.Length + window.GroupIds.Length == 0)
+            !MonitoringScopes.Valid(window))
             return ServiceResult.Fail("Monitoring.InvalidWindow");
         await using var db = await factory.CreateContextAsync();
-        if (await db.Set<MonitoringProfile>().CountAsync(x => window.ProfileIds.Contains(x.Id)) != window.ProfileIds.Length ||
-            await db.DeviceGroups.CountAsync(x => window.GroupIds.Contains(x.Id)) != window.GroupIds.Length ||
-            await DeviceGroupMembershipQuery.AllDevices(db).CountAsync(x => window.DeviceIds.Contains(x.Id)) != window.DeviceIds.Length)
+        if (!await MonitoringScopes.TargetsExistAsync(db, window))
             return ServiceResult.Fail("Monitoring.InvalidTargets");
         var row = window.Id == 0 ? new MonitorMaintenance() : await db.Set<MonitorMaintenance>().FindAsync(window.Id);
         if (row == null || row.Revision != window.Revision) return ServiceResult.Fail(Conflict);

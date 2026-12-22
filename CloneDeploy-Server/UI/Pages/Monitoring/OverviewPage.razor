@@ -7,7 +7,6 @@
 <div class="d-flex align-center flex-wrap mb-3 gap-2">
     <MudText Typo="Typo.h6">@Loc[_devices ? "Monitoring.Monitored" : "Monitoring.Dashboard"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
     <MudSpacer />
-    @if (_devices && _canEdit) { <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => Edit(null))" StartIcon="@Icons.Material.Filled.Add">@Loc["Monitoring.AddDevices"]</MudButton> }
     @if (_data != null) { <MudText Typo="Typo.caption">@_data.AsOfUtc.ToLocalTime().ToString("T")</MudText> }
     <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
 </div>
@@ -72,7 +71,7 @@
             <Columns>
                 <PropertyColumn Property="x => x.Target" Title="@Loc["Monitoring.NetworkTarget"]" />
                 <PropertyColumn Property="x => x.Port.Name" Title="@Loc["Monitoring.InterfaceName"]">
-                    <CellTemplate><MudLink Href="@($"/monitoring/targets/{context.Item.TargetId}?port={context.Item.Port.Index}")">@context.Item.Port.Name</MudLink></CellTemplate>
+                    <CellTemplate><MudLink Href="@($"/monitoring/targets/{context.Item.TargetId}?bandwidth={context.Item.Port.Index}")">@context.Item.Port.Name</MudLink></CellTemplate>
                 </PropertyColumn>
                 <PropertyColumn Property="x => x.InBps" Title="@Loc["Monitoring.Inbound"]"><CellTemplate>@TrafficChart.Rate(context.Item.InBps)</CellTemplate></PropertyColumn>
                 <PropertyColumn Property="x => x.OutBps" Title="@Loc["Monitoring.Outbound"]"><CellTemplate>@TrafficChart.Rate(context.Item.OutBps)</CellTemplate></PropertyColumn>
@@ -96,7 +95,6 @@
             <th>@Loc["Monitoring.Status"]</th>
             @if (_devices) { @foreach (var type in Metrics) { <th>@Loc["Monitoring." + type]</th> } }
             <th>@Loc["Monitoring.Alerts"]</th>
-            @if (_devices && _canEdit) { <th>@Loc[LocKeys.Common.Actions]</th> }
         </tr></thead>
         <tbody>
             @foreach (var row in data.Devices)
@@ -125,13 +123,9 @@
                         }
                     }
                     <td>@row.Alerts</td>
-                    @if (_devices && _canEdit)
-                    {
-                        <td><MudButton Size="Size.Small" Color="Color.Primary" OnClick="@(() => Edit(row))">@Loc["Monitoring.Assignments"]</MudButton></td>
-                    }
                 </tr>
             }
-            @if (data.Devices.Count == 0) { <tr><td colspan="@(_devices ? (_canEdit ? 9 : 8) : 5)">@Loc["Monitoring.Empty"]</td></tr> }
+            @if (data.Devices.Count == 0) { <tr><td colspan="@(_devices ? 8 : 5)">@Loc["Monitoring.Empty"]</td></tr> }
         </tbody>
     </MudSimpleTable>
     @if (data.Matching > SizePerPage)
@@ -162,24 +156,16 @@ else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
     private static readonly MonitoringHealth[] StatusOrder = [MonitoringHealth.NoAlerts, MonitoringHealth.Warning,
         MonitoringHealth.Critical, MonitoringHealth.Unknown, MonitoringHealth.Unreachable];
     private static readonly MonitorType[] Metrics = [MonitorType.CpuUsage, MonitorType.MemoryUsage, MonitorType.DiskUsage];
-    private bool _devices, _canEdit;
+    private bool _devices;
 
     protected override async Task OnParametersSetAsync()
     {
         _devices = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/devices", StringComparison.OrdinalIgnoreCase);
-        _canEdit = _devices && await Monitoring.CanEditAsync();
         _health = null;
         _search = null;
         await Search();
     }
 
-    private async Task Edit(MonitoredDevice? row)
-    {
-        var args = new DialogParameters<DeviceAssignmentsDialog>();
-        if (row != null) args.Add(x => x.Device, new MonitoringOption(row.Id, row.Name));
-        var dialog = await Dialog.ShowAsync<DeviceAssignmentsDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
-        if (await dialog.Result is { Canceled: false }) await Load();
-    }
     protected override void OnAfterRender(bool firstRender)
     {
         if (firstRender) _ = Refresh();

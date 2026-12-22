@@ -192,6 +192,7 @@ else
 @code {
     [Parameter, EditorRequired] public NetworkRow Target { get; set; } = null!;
     [Parameter] public int? InitialPort { get; set; }
+    [Parameter] public EventCallback<int> ViewBandwidth { get; set; }
     [Parameter] public EventCallback PortOpened { get; set; }
     private bool _canEdit;
     private HashSet<SnmpInterface> _bulk = [];
@@ -298,7 +299,12 @@ else
                     ("InterfaceAlias", selected.Alias ?? "—"), ("InterfaceDescription", selected.Description ?? "—") });
         }
         var dialog = await Dialog.ShowAsync<PortSettings>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
-        if (await dialog.Result is not { Canceled: false } || !ReferenceEquals(target, Target)) return;
+        if (await dialog.Result is not { Canceled: false } result || !ReferenceEquals(target, Target)) return;
+        if (result.Data is int index)
+        {
+            await ViewBandwidth.InvokeAsync(index);
+            return;
+        }
         _bulk = [];
         _selecting = false;
         await LoadWatches();

@@ -1,6 +1,6 @@
 # Checks
 
-Choose **Add check** on [Managed Devices](devices.md), [Network Devices](targets.md) or a [monitoring profile](profiles.md). Choose the check type and adjust the defaults. Leave the name blank to use the check type as its name. You can use the same name on different devices. The table shows each interval and any percentage thresholds. Use the edit or delete button on a row, then save the device or profile to apply your changes. To reuse a configuration, add checks to a profile and assign it to multiple devices.
+Choose **Add check** on [Devices > Configure Monitoring](devices.md), [Network Devices](targets.md) or a [monitoring profile](profiles.md). Choose the check type and adjust the defaults. Leave the name blank to use the check type as its name. You can use the same name on different devices. The table shows each interval and any percentage thresholds. Use the edit or delete button on a row, then save the device or profile to apply your changes. To reuse a configuration, add checks to a profile and assign it to multiple devices.
 
 When creating a **Network device profile**, choose the **Device type** and optional **SNMP credential**, **SNMP port** and **SNMP template**. For agent checks, select **Devices** or **Device Groups** when assigning the profile.
 
@@ -57,7 +57,7 @@ Choose **Add check**. Optionally enter a **Name** and **Description**. Choose a 
 | Category | Checks | Settings |
 |---|---|---|
 | Network | SNMP system, SNMP value, ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
-| Performance | CPU utilization, memory utilization, disk space used, network utilization | Warning, critical and recovery percentages, optional history |
+| Performance | CPU utilization, memory utilization, disk space used, network utilization, Linux load average | Warning, critical and recovery thresholds, optional history |
 | Availability | Device offline | Offline duration (seconds), healthy duration, severity and check interval |
 | Availability | Service stopped, process missing | Service name or process name |
 | Custom | Script | Monitoring script per platform, timeout, consecutive failures and successes, **Unknown and execution error severity** |
@@ -74,7 +74,7 @@ Log patterns use literal text by default. Select **Regular expression** for a no
 
 ## Performance collection
 
-The Windows, macOS and Linux agents collect the four performance checks below. The server evaluates Device offline.
+Windows, macOS and Linux support the four utilization checks below. Linux also supports load average. The server evaluates Device offline.
 
 | Check | Measurement |
 |---|---|
@@ -85,9 +85,25 @@ The Windows, macOS and Linux agents collect the four performance checks below. T
 
 CPU and network checks need two readings to establish a rate. A disconnected interface or unknown link speed does not count as zero usage.
 
+### Linux load average
+
+Choose **Performance** and **Linux load average**. Linux counts tasks running, waiting for CPU time or in uninterruptible sleep, often while waiting for disk I/O. A server can have high load even when CPU utilization is low.
+
+**Load average window (minutes)** selects the 1, 5 or 15 minute average from `/proc/loadavg`. The default is 5. Each check samples the current Linux average. The alert timer starts when the sampled value reaches a threshold.
+
+**Normalize by CPU count** is on by default. The agent divides load by the number of online logical CPUs and multiplies by 100. On a four-CPU host, a load of 6 is 150%. Use this mode for a profile shared by servers of different sizes.
+
+| Setting | Normalized default | Raw default |
+|---|---|---|
+| Warning threshold | 100% | 1 |
+| Critical threshold | 150% | 1.5 |
+| Recovery threshold | 80% | 0.8 |
+
+Turning normalization off divides the thresholds by 100. Adjust them for the host. For equivalent thresholds on a four-CPU host, use 4, 6 and 3.2. Choose **Alerts and history** to graph the selected average in the same units as the thresholds.
+
 ## Log monitoring
 
-Under **Monitoring > Managed Devices > Add Devices > Add check**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the check from [Managed Devices](devices.md) or through an enabled [profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
+Under **Devices > Configure Monitoring > Add check**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the check from [Devices > Configure Monitoring](devices.md) or through an enabled [profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
 
 A count of 10 and a window of 5 minutes triggers when the agent observes at least 10 matching entries in the last five minutes. Several matches within one entry count once. Set the check interval shorter than the window. Use a failure duration of zero for the first qualifying sample, or a longer duration to require sustained activity. Recovery starts when the count falls below the threshold. An unreadable source interrupts timing and leaves an existing alert open. Check the agent log for collection errors.
 
@@ -122,7 +138,7 @@ On Linux the agent checks the systemd journal MESSAGE field. For example, enter 
 
 ## Security checks
 
-Select **Security** in **Monitoring > Managed Devices > Add Devices > Add check** and assign the check from [Managed Devices](devices.md) or through an enabled [profile](profiles.md). Set a severity, check interval, failure duration and healthy duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
+Select **Security** in **Devices > Configure Monitoring > Add check** and assign the check from [Devices > Configure Monitoring](devices.md) or through an enabled [profile](profiles.md). Set a severity, check interval, failure duration and healthy duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
 
 ### Local group membership changed
 
@@ -201,7 +217,7 @@ The default severity is Critical. The **Offline duration (seconds)** defaults to
 
 ## Timing and reporting
 
-Performance checks use percentages. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use **Alerts only**. Scripts choose severity through exit codes. Log, security, service, process, file and offline checks use the configured severity.
+Utilization checks use percentages. Linux load average has separate defaults above. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use **Alerts only**. Scripts choose severity through exit codes. Log, security, service, process, file and offline checks use the configured severity.
 
 | Setting | Purpose | Default |
 |---|---|---|

@@ -4,6 +4,7 @@
 @page "/monitoring/profiles"
 @page "/monitoring/templates"
 @page "/monitoring/notifications"
+@page "/monitoring/maintenance"
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 
 <AppPageTitle Text="@Loc["Monitoring.Configuration"]" />
@@ -25,6 +26,10 @@
             <TabHelp Href="ui/monitoring/notifications.html" Title="@Loc["Monitoring.Rules"]" />
             <AlertSettingsPage Notifications="true" />
         </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Windows"]" Icon="@Icons.Material.Outlined.Build">
+            <TabHelp Href="ui/monitoring/maintenance.html" Title="@Loc["Monitoring.Windows"]" />
+            <AlertSettingsPage Notifications="false" />
+        </MudTabPanel>
     </NetworkDetailTabs>
 }
 
@@ -34,19 +39,20 @@
     private bool _ready, _templates;
     private int _tab;
 
-    protected override async Task OnInitializedAsync() => _templates = await Monitoring.CanBindSnmpAsync();
+    private string[] _sections = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _templates = await Monitoring.CanBindSnmpAsync();
+        _sections = _templates ? ["", "templates", "notifications", "maintenance"] : ["", "notifications", "maintenance"];
+    }
 
     protected override void OnParametersSet()
     {
         var uri = new Uri(Navigation.Uri);
         var path = uri.AbsolutePath.TrimEnd('/');
         var section = Section ?? path.Split('/').Last();
-        _tab = section.ToLowerInvariant() switch
-        {
-            "notifications" => _templates ? 2 : 1,
-            "templates" when _templates => 1,
-            _ => 0
-        };
+        _tab = Math.Max(0, Array.FindIndex(_sections, name => name.Equals(section, StringComparison.OrdinalIgnoreCase)));
         var canonical = Route(_tab);
         // Legacy profile links and the default route can have identical component parameters.
         _ready = true;
@@ -54,7 +60,7 @@
             Navigation.NavigateTo(canonical + uri.Query + uri.Fragment, replace: true);
     }
 
-    private string Route(int index) => index == 0 ? Root : index == 1 && _templates ? Root + "/templates" : Root + "/notifications";
+    private string Route(int index) => index == 0 ? Root : Root + "/" + _sections[index];
 
     private void SelectTab(int index)
     {

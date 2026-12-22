@@ -1,6 +1,6 @@
 # Network dependencies
 
-Open a [network target](targets.md) and select **Dependencies**, or open the **Monitoring** tab of a managed device. Monitoring Edit is required to change dependencies.
+Open a [network target](targets.md) and select **Dependencies**, or open **Monitoring > Dependencies** on a managed device. Monitoring Edit is required to change dependencies.
 
 ## Trace a dependency
 

@@ -59,7 +59,7 @@
                                     @if (item.Kind is AlertEventKind.Opened or AlertEventKind.Escalated or AlertEventKind.Recovered)
                                     {
                                         @if (item.Kind != AlertEventKind.Recovered) { @Loc["Monitoring.Severity" + item.Severity] }
-                                        @(item.Value is double v ? $" {v:0.##}%" : "")
+                                        @(item.Value is double v ? $" {_alert.FormatValue(v)}" : "")
                                     }
                                     @item.Actor @MonitoringTime.Detail(item)
                                 </td></tr>

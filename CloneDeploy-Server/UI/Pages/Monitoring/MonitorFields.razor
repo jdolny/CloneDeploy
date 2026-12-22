@@ -18,7 +18,7 @@
             }
         </MudSelect>
     </MudItem>
-    @if (_settings is UsageSettings)
+    @if (_settings is PerformanceSettings)
     {
         <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.Collection"]</MudText></MudItem>
     }
@@ -50,8 +50,23 @@
     <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="script.Failures" Min="1" Max="100" Label="@Loc["Monitoring.Failures"]" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="script.Successes" Min="1" Max="100" Label="@Loc["Monitoring.Successes"]" Variant="Variant.Outlined" /></MudItem>
 }
-@if (_settings is UsageSettings usage)
+@if (_settings is PerformanceSettings usage)
 {
+    @if (usage is LoadAverageSettings load)
+    {
+        <MudItem xs="12" sm="6">
+            <MudSelect T="int" @bind-Value="load.Minutes" Label="@Loc["Monitoring.LoadWindow"]" Variant="Variant.Outlined">
+                @foreach (var minutes in new[] { 1, 5, 15 })
+                {
+                    <MudSelectItem Value="@minutes">@minutes</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudSwitch T="bool" Value="load.Normalize" ValueChanged="@(value => ChangeNormalization(load, value))"
+                       Label="@Loc["Monitoring.NormalizeLoad"]" Color="Color.Primary" />
+        </MudItem>
+    }
     <MudItem xs="12" sm="6">
         <MudSelect T="MonitorReporting" @bind-Value="Definition.Reporting" Label="@Loc["Monitoring.Reporting"]" Variant="Variant.Outlined">
             @foreach (var mode in System.Enum.GetValues<MonitorReporting>())
@@ -65,11 +80,26 @@
         <MudItem xs="12"><MudNumericField T="int" @bind-Value="Definition.HistoryMinutes" Label="@Loc["Monitoring.History"]" Min="1" Max="1440" Variant="Variant.Outlined" /></MudItem>
     }
     <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.AlertConditions"]</MudText></MudItem>
-    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="usage.WarningPercent" Label="@Loc["Monitoring.Warning"]" Min="1" Max="99" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="usage.CriticalPercent" Label="@Loc["Monitoring.Critical"]" Min="2" Max="100" Variant="Variant.Outlined" /></MudItem>
+    @if (usage is LoadAverageSettings thresholds)
+    {
+        <MudItem xs="12" sm="6"><MudNumericField T="double" @bind-Value="thresholds.Warning" Label="@Loc[thresholds.Normalize ? "Monitoring.Warning" : "Monitoring.RawWarning"]" Min="0" Step="0.1" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" sm="6"><MudNumericField T="double" @bind-Value="thresholds.Critical" Label="@Loc[thresholds.Normalize ? "Monitoring.Critical" : "Monitoring.RawCritical"]" Min="0" Step="0.1" Variant="Variant.Outlined" /></MudItem>
+    }
+    else if (usage is UsageSettings percent)
+    {
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="percent.WarningPercent" Label="@Loc["Monitoring.Warning"]" Min="1" Max="99" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="percent.CriticalPercent" Label="@Loc["Monitoring.Critical"]" Min="2" Max="100" Variant="Variant.Outlined" /></MudItem>
+    }
     <MudItem xs="12"><MudNumericField T="int" @bind-Value="usage.DurationSeconds" Label="@Loc["Monitoring.AboveThreshold"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12"><MudText Typo="Typo.subtitle2">@Loc["Monitoring.RecoveryConditions"]</MudText></MudItem>
-    <MudItem xs="12" sm="5"><MudNumericField T="int" @bind-Value="usage.RecoveryPercent" Label="@Loc["Monitoring.Recovery"]" Min="0" Max="98" Variant="Variant.Outlined" /></MudItem>
+    @if (usage is LoadAverageSettings recovery)
+    {
+        <MudItem xs="12" sm="5"><MudNumericField T="double" @bind-Value="recovery.Recovery" Label="@Loc[recovery.Normalize ? "Monitoring.Recovery" : "Monitoring.RawRecovery"]" Min="0" Step="0.1" Variant="Variant.Outlined" /></MudItem>
+    }
+    else if (usage is UsageSettings percentRecovery)
+    {
+    <MudItem xs="12" sm="5"><MudNumericField T="int" @bind-Value="percentRecovery.RecoveryPercent" Label="@Loc["Monitoring.Recovery"]" Min="0" Max="98" Variant="Variant.Outlined" /></MudItem>
+    }
     <MudItem xs="12" sm="7"><MudNumericField T="int" @bind-Value="usage.RecoverySeconds" Label="@Loc["Monitoring.BelowRecovery"]" Min="0" Max="86400" Variant="Variant.Outlined" /></MudItem>
 }
 </MudGrid>
@@ -321,6 +351,16 @@
 }
 
 @code {
+    private static void ChangeNormalization(LoadAverageSettings load, bool normalize)
+    {
+        if (load.Normalize == normalize) return;
+        load.Normalize = normalize;
+        double Scale(double value) => normalize ? Math.Round(value * 100, 10) : value / 100;
+        load.Warning = Scale(load.Warning);
+        load.Critical = Scale(load.Critical);
+        load.Recovery = Scale(load.Recovery);
+    }
+
     [Parameter, EditorRequired] public MonitorDefinition Definition { get; set; } = null!;
     [Parameter] public int? CredentialId { get; set; }
     [Parameter] public EventCallback<int?> CredentialIdChanged { get; set; }

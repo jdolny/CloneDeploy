@@ -24,7 +24,7 @@ Each selected interface is polled separately from the discovery list, using the 
 
 ### Bandwidth
 
-Enable **Monitor bandwidth** for current inbound and outbound rates. Enable **Record bandwidth history** to save readings for 30 days. Open the interface to view both directions on one graph. Choose a range from one hour to 30 days. Longer ranges show bucket averages. Peak values use the largest recorded rate in each direction.
+Enable **Monitor bandwidth** for current inbound and outbound rates. Enable **Record bandwidth history** to save readings for 30 days. Select **View bandwidth** on a monitored interface or open [Performance > Bandwidth](target-bandwidth.md) to view both directions on one graph. Choose a range from one hour to 30 days. Longer ranges show bucket averages. Peak values use the largest recorded rate in each direction.
 
 For an internet uplink, enter the circuit speeds in **Inbound capacity (Mbps)** and **Outbound capacity (Mbps)**. Leave either blank to use the reported link speed in that direction. For example, use 2,000 Mbps for a 2 Gbps circuit connected to a 10 Gbps switch port. Inbound traffic enters the monitored interface and outbound traffic leaves it.
 
@@ -41,7 +41,7 @@ Rates require two consecutive valid counter readings. A dash or gap can occur af
 - **Alert on speed change** compares an active link with **Expected speed (Mbps)**. Leave the field blank to use each port's discovered speed when saving.
 - **Alert on errors or discards** uses the combined increase in inbound and outbound errors and discards. Set **Errors and discards per sample** to the minimum increase for each qualifying interval.
 
-Speed changes and errors open warning alerts. Each condition recovers independently. The target's SNMP monitoring profiles determine [notification rules](notifications.md) and maintenance coverage. An unavailable reading does not close an existing incident.
+Speed changes and errors open warning alerts. Each condition recovers independently. Choose the network device in [notification rules](notifications.md) and [maintenance windows](maintenance.md) to include its interface alerts. A profile that supplies the SNMP system check also covers its interface alerts. An unavailable reading does not close an existing incident.
 
 When an interface is renumbered or renamed, verify its monitoring settings before continuing. The poller matches the destination, interface index, name and type to prevent attributing traffic to a different interface.
 

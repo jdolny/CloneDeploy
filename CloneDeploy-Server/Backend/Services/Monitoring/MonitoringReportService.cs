@@ -9,7 +9,7 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
 {
     public async Task<bool> SaveAsync(int deviceId, MonitoringReport[] batch, CancellationToken ct)
     {
-        if (batch.Length is 0 or > MonitoringReport.BatchLimit || batch.Any(r => r == null || !r.Valid()) ||
+        if (batch.Length is 0 or > MonitoringReport.BatchLimit || batch.Any(r => r == null || !r.Valid(allowLoad: true)) ||
             batch.Select(r => r.Id).Distinct().Count() != batch.Length) return false;
 
         await using var db = await factory.CreateContextAsync();
@@ -20,7 +20,7 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
         if (device == null) return false;
         var monitorIds = batch.Select(r => r.MonitorId).Distinct().ToArray();
         var rules = await MonitoringConfigurationService.AgentDefinitions(db, deviceId, device.AgentPlatform)
-            .Where(m => monitorIds.Contains(m.Id)).Select(m => new { m.Id, m.Name, m.Revision, m.Reporting, m.Type })
+            .Where(m => monitorIds.Contains(m.Id)).Select(m => new { m.Id, m.Name, m.Revision, m.Reporting, m.Type, Settings = m.Type == MonitorType.LoadAverage ? m.SettingsJson : null })
             .ToDictionaryAsync(m => m.Id, ct);
         var ids = batch.Select(r => r.Id).ToArray();
         var seen = await db.Set<MonitorReading>().Where(r => r.DeviceId == deviceId && ids.Contains(r.ReportId))
@@ -32,6 +32,7 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
             if (seen.Contains(report.Id) || !rules.TryGetValue(report.MonitorId, out var rule) || rule.Revision != report.Revision ||
                 report.Transition == null && rule.Reporting == MonitorReporting.AlertsOnly || report.ObservedUtc < now.AddDays(-30) ||
                 report.ObservedUtc > now.AddMinutes(5)) continue;
+            if (rule.Type != MonitorType.LoadAverage && report.Maximum > 100) return false;
             var performance = MonitorCatalog.Get(rule.Type).SupportsHistory;
             if (report.FileHash != null && !MonitorCatalog.Get(rule.Type).HasBaseline ||
                 performance && report.Detail != null || !performance && report.Transition == null) continue;
@@ -44,7 +45,8 @@ public sealed class MonitoringReportService(ICloneDeployDbFactory factory, TimeP
             });
             if (report.Transition is { } change)
                 await AlertLifecycle.ApplyAsync(db, deviceId, device.Name, rule.Id, rule.Name, rule.Revision,
-                    report.ObservedUtc, change.Current, performance ? report.Average : null, ct, report.Detail, report.FileHash);
+                    report.ObservedUtc, change.Current, performance ? report.Average : null, ct, report.Detail, report.FileHash,
+                    rule.Settings == null ? null : ((LoadAverageSettings)MonitorCatalog.Decode(rule.Type, rule.Settings)).Unit());
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

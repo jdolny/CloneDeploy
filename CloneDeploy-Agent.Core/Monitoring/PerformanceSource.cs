@@ -6,8 +6,26 @@ using CloneDeploy_Agent.Contracts;
 namespace CloneDeploy_Agent.Monitoring;
 
 internal readonly record struct LinkCounters(long Received, long Sent, long Speed);
+internal sealed record LinuxLoad(double One, double Five, double Fifteen, int Processors)
+{
+    internal static LinuxLoad Parse(string line, int processors)
+    {
+        var fields = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (fields.Length < 3 || processors < 1) throw new InvalidDataException("Invalid Linux load average.");
+        double Read(int i) => double.TryParse(fields[i], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture,
+            out var value) && double.IsFinite(value) && value >= 0 ? value : throw new InvalidDataException("Invalid Linux load average.");
+        return new(Read(0), Read(1), Read(2), processors);
+    }
+
+    internal double Measure(LoadAverageSettings settings)
+    {
+        var value = settings.Minutes switch { 1 => One, 5 => Five, 15 => Fifteen, _ => throw new InvalidDataException() };
+        return settings.Normalize ? value * 100 / Processors : value;
+    }
+}
+
 internal sealed record PerformanceSample(double? Value = null, ulong Total = 0, ulong Idle = 0,
-    Dictionary<string, LinkCounters>? Links = null)
+    Dictionary<string, LinkCounters>? Links = null, LinuxLoad? Load = null)
 {
     public double? PercentSince(PerformanceSample? before, TimeSpan elapsed)
     {
@@ -37,6 +55,10 @@ internal static class PerformanceSource
     internal static PerformanceSample Read(MonitorType type) => type switch
     {
         MonitorType.CpuUsage => Cpu(),
+        // Load is host-wide. Count online CPUs even when the agent runs with a CPU quota.
+        MonitorType.LoadAverage when OperatingSystem.IsLinux() => new(Load: LinuxLoad.Parse(
+            File.ReadAllText("/proc/loadavg"), File.ReadLines("/proc/stat").Skip(1)
+                .TakeWhile(line => line.StartsWith("cpu", StringComparison.Ordinal)).Count())),
         MonitorType.MemoryUsage => Memory(),
         MonitorType.DiskUsage => Disk(),
         MonitorType.NetworkUsage => Network(),

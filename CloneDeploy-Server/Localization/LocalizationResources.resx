@@ -6018,6 +6018,13 @@ Please describe your issue:
   <data name="Monitoring.ServiceRecoveryTime" xml:space="preserve"><value>Resolve after healthy for (seconds)</value></data>
   <data name="Monitoring.Duration" xml:space="preserve"><value>Failure duration (seconds)</value></data>
   <data name="Monitoring.RecoveryTime" xml:space="preserve"><value>Healthy duration (seconds)</value></data>
+  <data name="Monitoring.LoadAverage" xml:space="preserve"><value>Linux load average</value></data>
+  <data name="Monitoring.LoadWindow" xml:space="preserve"><value>Load average window (minutes)</value></data>
+  <data name="Monitoring.NormalizeLoad" xml:space="preserve"><value>Normalize by CPU count</value></data>
+  <data name="Monitoring.RawWarning" xml:space="preserve"><value>Warning threshold</value></data>
+  <data name="Monitoring.RawCritical" xml:space="preserve"><value>Critical threshold</value></data>
+  <data name="Monitoring.RawRecovery" xml:space="preserve"><value>Recovery threshold</value></data>
+  <data name="Monitoring.LoadThresholds" xml:space="preserve"><value>Use nonnegative thresholds with recovery below warning and warning below critical.</value></data>
   <data name="Monitoring.CpuUsage" xml:space="preserve"><value>CPU utilization</value></data>
   <data name="Monitoring.MemoryUsage" xml:space="preserve"><value>Memory utilization</value></data>
   <data name="Monitoring.DiskUsage" xml:space="preserve"><value>Disk space used</value></data>
@@ -6088,7 +6095,14 @@ Please describe your issue:
   <data name="Monitoring.Notify" xml:space="preserve"><value>Notify on</value></data>
   <data name="Monitoring.DeviceOffline" xml:space="preserve"><value>Device offline</value></data>
   <data name="Monitoring.OfflineDuration" xml:space="preserve"><value>Offline duration (seconds)</value></data>
-  <data name="Monitoring.InvalidRule" xml:space="preserve"><value>Choose a name, severity, event, monitoring profile and a recipient group or valid email address.</value></data>
+  <data name="Monitoring.Scope" xml:space="preserve"><value>Scope</value></data>
+  <data name="Monitoring.ScopeSelected" xml:space="preserve"><value>Selected resources</value></data>
+  <data name="Monitoring.ScopeAll" xml:space="preserve"><value>All monitored resources</value></data>
+  <data name="Monitoring.ScopeManagedDevices" xml:space="preserve"><value>All managed devices</value></data>
+  <data name="Monitoring.ScopeNetworkDevices" xml:space="preserve"><value>All network devices</value></data>
+  <data name="Monitoring.ScopeServices" xml:space="preserve"><value>All services</value></data>
+  <data name="Monitoring.ScopeRequired" xml:space="preserve"><value>Select at least one resource or monitoring profile.</value></data>
+  <data name="Monitoring.InvalidRule" xml:space="preserve"><value>Choose a name, severity, event, scope and a recipient group or valid email address.</value></data>
   <data name="Monitoring.InvalidLocalTime" xml:space="preserve"><value>This time is skipped or repeated when the server clock changes. Choose a different start time.</value></data>
   <data name="Monitoring.InvalidWindow" xml:space="preserve"><value>Enter a name, a start time, a duration within the recurrence period and at least one target.</value></data>
   <data name="Monitoring.Offline" xml:space="preserve"><value>The agent is offline.</value></data>
@@ -6235,6 +6249,9 @@ Please describe your issue:
   <data name="Monitoring.ClosePort" xml:space="preserve"><value>Close interface details</value></data>
   <data name="Monitoring.PortMonitoring" xml:space="preserve"><value>Port monitoring</value></data>
   <data name="Monitoring.ApplyPorts" xml:space="preserve"><value>Apply to selected ports</value></data>
+  <data name="Monitoring.ViewBandwidth" xml:space="preserve"><value>View bandwidth</value></data>
+  <data name="Monitoring.LiveOnly" xml:space="preserve"><value>Live only</value></data>
+  <data name="Monitoring.Average" xml:space="preserve"><value>Average</value></data>
   <data name="Monitoring.Bandwidth" xml:space="preserve"><value>Bandwidth</value></data>
   <data name="Monitoring.TrackBandwidth" xml:space="preserve"><value>Monitor bandwidth</value></data>
   <data name="Monitoring.TrafficHistory" xml:space="preserve"><value>Record bandwidth history</value></data>
@@ -6361,7 +6378,7 @@ Please describe your issue:
   <data name="Monitoring.AssignedBy" xml:space="preserve"><value>Assigned through</value></data>
   <data name="Monitoring.BuiltIn" xml:space="preserve"><value>Built-in</value></data>
   <data name="Monitoring.Assignments" xml:space="preserve"><value>Manage assignments</value></data>
-  <data name="Monitoring.AddDevices" xml:space="preserve"><value>Add Devices</value></data>
+  <data name="Monitoring.Configure" xml:space="preserve"><value>Configure Monitoring</value></data>
   <data name="Monitoring.Dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="Monitoring.HealthUnknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="Monitoring.ExportTemplate" xml:space="preserve"><value>Export JSON</value></data>

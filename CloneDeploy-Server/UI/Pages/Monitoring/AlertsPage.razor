@@ -54,7 +54,7 @@
             </TemplateColumn>
         }
         <TemplateColumn Title="@Loc["Monitoring.Value"]">
-            <CellTemplate>@(context.Item.Value is double v ? $"{v:0.##}%" : "—")</CellTemplate>
+            <CellTemplate>@(context.Item.Value is double v ? context.Item.FormatValue(v) : "—")</CellTemplate>
         </TemplateColumn>
         <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.StartedUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
         @if (_history)

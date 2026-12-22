@@ -22,10 +22,6 @@
         {
             <MudText Style="overflow-wrap:anywhere">@Names</MudText>
         }
-        @if (Single is { } watch && (watch.Options.Bandwidth || watch.ObservedUtc != null))
-        {
-            <TrafficChart Watch="watch" />
-        }
         @if (CanEdit)
         {
             <MudDivider Class="my-4" />
@@ -72,6 +68,12 @@
         }
     </DialogContent>
     <DialogActions>
+        @if (Single is { Options.Bandwidth: true } watch)
+        {
+            <MudButton StartIcon="@Icons.Material.Filled.ShowChart" Color="Color.Primary" Disabled="_busy"
+                       OnClick="@(() => DialogInstance.Close(DialogResult.Ok(watch.Port.Index)))">@Loc["Monitoring.ViewBandwidth"]</MudButton>
+            <MudSpacer />
+        }
         <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_busy">@Loc[CanEdit ? LocKeys.Common.Cancel : "Monitoring.Close"]</MudButton>
         @if (CanEdit)
         {

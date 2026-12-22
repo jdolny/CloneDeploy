@@ -25,6 +25,9 @@ public sealed class MonitorIncident
     public Guid Revision { get; set; }
     public MonitorSeverity Severity { get; set; }
     public double? Value { get; set; }
+    // Older incidents implicitly used percent. Preserve the unit across check edits and removal.
+    public string? ValueUnit { get; set; }
+    public string FormatValue(double value) => $"{value:0.##}{ValueUnit ?? "%"}";
     public DateTime StartedUtc { get; set; }
     public DateTime ChangedUtc { get; set; }
     public DateTime? ClosedUtc { get; set; }
@@ -57,7 +60,20 @@ public sealed class MonitorEvent
     public bool Pending { get; set; }
 }
 
-public sealed class MonitorNotificationRule
+// Zero preserves the explicit assignments on pre-scope rules and windows.
+public enum MonitoringScope { Selected, All, ManagedDevices, NetworkDevices, Services }
+
+public interface IMonitoringScope
+{
+    MonitoringScope Scope { get; set; }
+    int[] DeviceIds { get; set; }
+    int[] GroupIds { get; set; }
+    int[] NetworkDeviceIds { get; set; }
+    int[] ServiceIds { get; set; }
+    int[] ProfileIds { get; set; }
+}
+
+public sealed class MonitorNotificationRule : IMonitoringScope
 {
     public int Id { get; set; }
     public Guid Revision { get; set; }
@@ -70,12 +86,17 @@ public sealed class MonitorNotificationRule
     public bool Recovered { get; set; } = true;
     public int RepeatMinutes { get; set; }
     public long AfterEventId { get; set; }
+    public int[] DeviceIds { get; set; } = [];
+    public int[] GroupIds { get; set; } = [];
+    public MonitoringScope Scope { get; set; }
+    public int[] NetworkDeviceIds { get; set; } = [];
+    public int[] ServiceIds { get; set; } = [];
     public int[] ProfileIds { get; set; } = [];
     public int[] RecipientGroupIds { get; set; } = [];
     public string[] Addresses { get; set; } = [];
 }
 
-public sealed class MonitorMaintenance
+public sealed class MonitorMaintenance : IMonitoringScope
 {
     public int Id { get; set; }
     public Guid Revision { get; set; }
@@ -84,6 +105,9 @@ public sealed class MonitorMaintenance
     public DateTime StartUtc { get; set; }
     public int Minutes { get; set; } = 60;
     public MaintenanceRepeat Repeat { get; set; }
+    public MonitoringScope Scope { get; set; }
+    public int[] NetworkDeviceIds { get; set; } = [];
+    public int[] ServiceIds { get; set; } = [];
     public int[] ProfileIds { get; set; } = [];
     public int[] DeviceIds { get; set; } = [];
     public int[] GroupIds { get; set; } = [];

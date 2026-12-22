@@ -1,5 +1,7 @@
 @inject AuthenticationStateProvider SharedCatalogAuthentication
 @inject IAuthorizationService SharedCatalogAuthorization
+@using CloneDeploy_Server.UI.Pages.Monitoring
+@inject MonitoringAdministration Monitoring
 @page "/devices/manage"
 @attribute [Authorize(Policy = Constants.Permissions.DeviceView)]
 
@@ -104,6 +106,11 @@
         <MudSpacer/>
         <div class="grid-toolbar-actions">
             <GridSelectionCount Count="_selectedDevices.Count"/>
+            @if (_canConfigureMonitoring && _selectedDevices.Count > 0)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.MonitorHeart"
+                           OnClick="ConfigureMonitoring">@Loc["Monitoring.Configure"]</MudButton>
+            }
             @if (canEditDevices && _selectedDevices.Count > 0)
                 {
                     <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Archive"
@@ -212,6 +219,14 @@
 
     private IReadOnlyCollection<Tag> _selectedCategories = new HashSet<Tag> { };
     private HashSet<DeviceSearchResultDto> _selectedDevices = [];
+    private bool _canConfigureMonitoring;
+
+    private async Task ConfigureMonitoring()
+    {
+        var selected = _selectedDevices.OrderBy(d => d.Name).Select(d => new MonitoringOption(d.Id, d.Name ?? UiText.Get(LocKeys.Ui.ManageDevicesPage.Device0, d.Id))).ToArray();
+        if (await DeviceAssignmentsDialog.OpenAsync(Dialog, selected))
+            _selectedDevices = [];
+    }
     private string? _selectedCategoryType = "Or";
     private MudAutocomplete<Tag> _tagPicker = null!;
     private string? _computerSelection = "Active";
@@ -246,6 +261,7 @@
         _catalog = DeviceColumnCatalog.Create(attributes.Data!);
         _columns = DeviceColumnCatalog.Merge(_catalog, preferences.Data!);
         _columnsLoaded = true;
+        _canConfigureMonitoring = await Monitoring.CanEditAsync();
 
 
 

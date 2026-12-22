@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace CloneDeploy_Server.Backend.Services;
 
-public enum MonitoringTarget { Monitor, Group, Device, Profile, RecipientGroup, NetworkMonitor, NetworkProfile, DeviceProfile }
+public enum MonitoringTarget { Monitor, Group, Device, Profile, RecipientGroup, NetworkMonitor, NetworkProfile, DeviceProfile, NetworkDevice, Service }
 public sealed record MonitoringOption(int Id, string Name)
 {
     public string? Source { get; init; }
@@ -94,8 +94,10 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
                 .OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name) { Snmp = p.Monitors.Any(m => m.Type == MonitorType.SnmpSystem || m.Type == MonitorType.SnmpValue) }),
             MonitoringTarget.NetworkMonitor => db.Set<MonitorDefinition>().Where(m => !m.Local && !m.ServiceOnly && NetworkAssignments.Types.Contains(m.Type) && EF.Functions.ILike(m.Name, pattern))
                 .OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name) { Snmp = m.Type == MonitorType.SnmpSystem || m.Type == MonitorType.SnmpValue }),
-            MonitoringTarget.Profile => db.Set<MonitoringProfile>().Where(p => EF.Functions.ILike(p.Name, pattern) &&
-                    (p.DirectCheckId == null || p.Devices.Any() || p.Groups.Any() || db.Set<NetworkTarget>().Any(t => t.Profiles.Contains(p))))
+            MonitoringTarget.NetworkDevice or MonitoringTarget.Service => db.Set<NetworkTarget>()
+                .Where(t => t.IsService == (target == MonitoringTarget.Service) && EF.Functions.ILike(t.Name, pattern))
+                .OrderBy(t => t.Name).ThenBy(t => t.Id).Select(t => new MonitoringOption(t.Id, t.Name)),
+            MonitoringTarget.Profile => db.Set<MonitoringProfile>().Where(p => p.DirectCheckId == null && EF.Functions.ILike(p.Name, pattern))
                 .OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name)),
             MonitoringTarget.RecipientGroup => db.AppUserGroups.Where(g => EF.Functions.ILike(g.Name, pattern))
                 .OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)),

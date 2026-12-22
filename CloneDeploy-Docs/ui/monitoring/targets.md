@@ -9,7 +9,7 @@ To reuse settings, choose **Duplicate Network Device** in the list or the menu b
 ## Set up a device
 
 1. Select **New Network Device**. Enter a **Name**, optional **Description** and one **IP address or hostname** without a scheme, port or path.
-2. Choose the **Monitoring source**. The server is the default. To use a remote probe, first enable **Allow this device to act as a monitoring probe** on its [Monitoring tab](../devices/device-details-monitoring.md).
+2. Choose the **Monitoring source**. The server is the default. To use a remote probe, first enable **Allow this device to act as a monitoring probe** in [Monitoring > Configure Monitoring](../devices/device-details-monitoring.md).
 3. Optionally select a **Network device profile** in the profile picker. Review its checks and choose **Exclude** for checks to omit on this device. Under **Use profile defaults**, clear a setting before entering a local value. Later changes to the profile update inherited values. Devices that previously had multiple profiles retain them until reassigned.
 4. Choose **Device type**. Devices with identifiable physical ports show a port diagram under **Interfaces**. Choose **Add check** for each check, including **TCP port** or **SNMP system**. To change an inherited threshold locally, select **Exclude** on the profile check and add your own. Select **Restore** to resume the inherited check.
 5. Select **Enabled** and **Create**. Open the device and choose **Edit** to change it, **Save** to apply changes or **Cancel** to discard them. Turn off **Enabled** to keep a draft without checks.
@@ -79,7 +79,7 @@ HTTP requests go directly to the configured endpoint without proxy settings, cre
 
 ## Results and alerts
 
-The list refreshes every 30 seconds. A failed check can appear before its failure duration triggers an [alert](alerts.md). Choose the profile or the direct check in [notification rules](notifications.md) and maintenance windows. If two profiles include the same check, it runs once per target.
+The list refreshes every 30 seconds. A failed check can appear before its failure duration triggers an [alert](alerts.md). Select the network device in [notification rules](notifications.md) and [maintenance windows](maintenance.md) to cover all its checks. Select a monitoring profile to cover only the checks supplied through that profile. If two profiles include the same check, it runs once per target.
 
 **Unknown** means there is no current result. If a probe stops responding, its dependent checks become unknown. After 90 seconds of detected probe unavailability, one critical probe alert opens. Probe recovery clears that alert. Target checks must run again to establish their own status.
 

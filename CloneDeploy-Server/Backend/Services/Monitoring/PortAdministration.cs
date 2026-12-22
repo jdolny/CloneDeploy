@@ -15,14 +15,15 @@ public sealed record PortSelection(int Index, string Name, int Type, Guid Revisi
 public sealed record PortView(int TargetId, string Target, PortSelection Port, PortOptions Options,
     DateTime? ObservedUtc, double? InBps, double? OutBps, PortReading? Reading)
 {
+    internal int WatchId { get; init; }
     public double? Utilization => PortMetrics.Utilization(Options, Reading?.SpeedBps, InBps, OutBps);
 }
-public sealed record TrafficPoint(DateTime AtUtc, double InBps, double OutBps, double PeakIn, double PeakOut);
+public sealed record TrafficPoint(DateTime AtUtc, double InBps, double OutBps, double PeakIn, double PeakOut, int Samples = 1);
 public sealed record TrafficHistory(DateTime Start, DateTime End, int Seconds, List<TrafficPoint> Points);
 
 public sealed partial class MonitoringAdministration
 {
-    public Task<ServiceResult<List<PortView>>> PortsAsync(int? targetId = null) => ServiceOperations.RunAsync(async () =>
+    public Task<ServiceResult<List<PortView>>> PortsAsync(int? targetId = null, bool bandwidthOnly = false) => ServiceOperations.RunAsync(async () =>
     {
         if (!await ViewAsync()) return ServiceResult<List<PortView>>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
@@ -41,12 +42,12 @@ public sealed partial class MonitoringAdministration
         {
             var w = row.Watch;
             var options = JsonSerializer.Deserialize<PortOptions>(w.SettingsJson)!;
-            if (!targetId.HasValue && !options.Bandwidth) continue;
+            if ((!targetId.HasValue || bandwidthOnly) && (!w.Enabled || !options.Bandwidth)) continue;
             var current = w.Enabled && w.ReadingJson != null && !blocked.Contains(-w.TargetId) &&
                 w.ObservedUtc >= now.AddSeconds(-2 * w.IntervalSeconds - 15);
             result.Add(new(w.TargetId, row.Target, new(w.Index, w.Name, w.InterfaceType, w.Revision), options,
                 w.ObservedUtc, current ? w.InBps : null, current ? w.OutBps : null,
-                current ? JsonSerializer.Deserialize<PortReading>(w.ReadingJson!) : null));
+                current ? JsonSerializer.Deserialize<PortReading>(w.ReadingJson!) : null) { WatchId = w.Id });
         }
         return ServiceResult<List<PortView>>.Ok(result);
     }, logger);
@@ -124,24 +125,31 @@ public sealed partial class MonitoringAdministration
         return ServiceResult.Ok();
     }, logger, mapError: MapError);
 
-    public Task<ServiceResult<TrafficHistory>> TrafficAsync(int targetId, PortSelection port, int hours) =>
-        ServiceOperations.RunAsync(async () =>
+    // Aggregate all recorded interfaces in one query. Preserve sample counts for the whole-range averages.
+    public Task<ServiceResult<Dictionary<int, TrafficHistory>>> BandwidthHistoryAsync(int targetId,
+        IReadOnlyList<PortView> ports, int hours, CancellationToken ct) => ServiceOperations.RunAsync(async () =>
     {
-        if (!await ViewAsync()) return ServiceResult<TrafficHistory>.Fail(Forbidden);
-        if (hours is not (1 or 6 or 24 or 168 or 720)) return ServiceResult<TrafficHistory>.Fail("Monitoring.Invalid");
-        await using var db = await factory.CreateContextAsync();
-        var w = await db.Set<PortWatch>().AsNoTracking().SingleOrDefaultAsync(w => w.TargetId == targetId &&
-            w.Address == w.Target.Address && w.SnmpPort == w.Target.SnmpPort && w.Index == port.Index &&
-            w.Name == port.Name && w.InterfaceType == port.Type);
+        if (!await ViewAsync()) return ServiceResult<Dictionary<int, TrafficHistory>>.Fail(Forbidden);
+        if (hours is not (1 or 6 or 24 or 168 or 720)) return ServiceResult<Dictionary<int, TrafficHistory>>.Fail("Monitoring.Invalid");
         var end = DateTime.UtcNow;
         var start = end.AddHours(-hours);
-        var seconds = Math.Max(w?.IntervalSeconds ?? 60, hours * 10);
-        if (w == null) return ServiceResult<TrafficHistory>.Ok(new(start, end, seconds, []));
-        var points = await db.Set<PortSample>().Where(p => p.WatchId == w.Id && p.AtUtc >= start && p.AtUtc <= end)
-            .GroupBy(p => Math.Floor((p.AtUtc - start).TotalSeconds / seconds))
-            .Select(g => new { At = g.Max(x => x.AtUtc), In = g.Average(x => x.InBps), Out = g.Average(x => x.OutBps),
-                PeakIn = g.Max(x => x.InBps), PeakOut = g.Max(x => x.OutBps) }).OrderBy(p => p.At).ToListAsync();
-        return ServiceResult<TrafficHistory>.Ok(new(start, end, seconds, points.Select(p =>
-            new TrafficPoint(p.At, p.In, p.Out, p.PeakIn, p.PeakOut)).ToList()));
+        var recorded = ports.Where(p => p.TargetId == targetId && p.Options.Bandwidth && p.Options.History).ToArray();
+        var history = recorded.ToDictionary(p => p.WatchId, p => new TrafficHistory(start, end, Math.Max(p.Options.IntervalSeconds, hours * 10), []));
+        if (history.Count == 0) return ServiceResult<Dictionary<int, TrafficHistory>>.Ok(history);
+        var ids = history.Keys.ToArray();
+        var width = hours * 10;
+        await using var db = await factory.CreateContextAsync();
+        var samples = from w in db.Set<PortWatch>()
+                      join p in db.Set<PortSample>() on w.Id equals p.WatchId
+                      where w.TargetId == targetId && ids.Contains(w.Id) && w.Enabled &&
+                            w.Address == w.Target.Address && w.SnmpPort == w.Target.SnmpPort &&
+                            p.AtUtc >= start && p.AtUtc <= end
+                      group p by new { p.WatchId, Bucket = Math.Floor((p.AtUtc - start).TotalSeconds / Math.Max(w.IntervalSeconds, width)) }
+                      into g
+                      select new { g.Key.WatchId, At = g.Max(x => x.AtUtc), In = g.Average(x => x.InBps),
+                          Out = g.Average(x => x.OutBps), PeakIn = g.Max(x => x.InBps), PeakOut = g.Max(x => x.OutBps), Count = g.Count() };
+        foreach (var p in await samples.OrderBy(p => p.At).ToListAsync(ct))
+            history[p.WatchId].Points.Add(new(p.At, p.In, p.Out, p.PeakIn, p.PeakOut, p.Count));
+        return ServiceResult<Dictionary<int, TrafficHistory>>.Ok(history);
     }, logger);
 }

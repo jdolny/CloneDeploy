@@ -24,19 +24,51 @@ public sealed class ScriptCheckSettings : MonitorSettings
         Successes is < 1 or > 100 || !Enum.IsDefined(ErrorSeverity) ? "Monitoring.Invalid" : null;
 }
 
-public sealed class UsageSettings : MonitorSettings
+public abstract class PerformanceSettings : MonitorSettings
+{
+    public int DurationSeconds { get; set; } = 300;
+    public int RecoverySeconds { get; set; } = 120;
+    public abstract (double Warning, double Critical, double Recovery) Thresholds();
+    public bool ValidSample(double value) => double.IsFinite(value) && value >= 0 &&
+        (this is LoadAverageSettings || value <= 100);
+    public string Unit() => this is LoadAverageSettings { Normalize: false } ? "" : "%";
+
+    public override string? Validate() =>
+        DurationSeconds is < 0 or > 86400 || RecoverySeconds is < 0 or > 86400 ? "Monitoring.Timing" : null;
+}
+
+public sealed class LoadAverageSettings : PerformanceSettings
+{
+    public int Minutes { get; set; } = 5;
+    public bool Normalize { get; set; } = true;
+    public double Warning { get; set; } = 100;
+    public double Critical { get; set; } = 150;
+    public double Recovery { get; set; } = 80;
+
+    public override (double Warning, double Critical, double Recovery) Thresholds() => (Warning, Critical, Recovery);
+
+    public override string? Validate()
+    {
+        if (Minutes is not (1 or 5 or 15)) return "Monitoring.Invalid";
+        if (!ValidSample(Recovery) || !(Recovery < Warning && Warning < Critical) || !ValidSample(Critical))
+            return "Monitoring.LoadThresholds";
+        return base.Validate();
+    }
+}
+
+public sealed class UsageSettings : PerformanceSettings
 {
     public int WarningPercent { get; set; } = 85;
     public int CriticalPercent { get; set; } = 95;
     public int RecoveryPercent { get; set; } = 75;
-    public int DurationSeconds { get; set; } = 300;
-    public int RecoverySeconds { get; set; } = 120;
+    public override (double Warning, double Critical, double Recovery) Thresholds() =>
+        (WarningPercent, CriticalPercent, RecoveryPercent);
 
     public override string? Validate()
     {
         if (RecoveryPercent < 0 || RecoveryPercent >= WarningPercent ||
             WarningPercent >= CriticalPercent || CriticalPercent > 100) return "Monitoring.Thresholds";
-        return DurationSeconds is < 0 or > 86400 || RecoverySeconds is < 0 or > 86400 ? "Monitoring.Timing" : null;
+        return base.Validate();
     }
 }
 

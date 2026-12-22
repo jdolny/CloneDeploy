@@ -106,6 +106,15 @@
         href: ui/devices/device-details-relations.md
       - name: "Monitoring"
         href: ui/devices/device-details-monitoring.md
+        items:
+        - name: "Checks"
+          href: ui/devices/device-monitoring-checks.md
+        - name: "Alerts"
+          href: ui/devices/device-monitoring-alerts.md
+        - name: "Performance"
+          href: ui/devices/device-monitoring-performance.md
+        - name: "Dependencies"
+          href: ui/devices/device-monitoring-dependencies.md
       - name: "Connect"
         href: ui/devices/device-connect.md
         items:
@@ -136,6 +145,8 @@
         href: ui/devices/device-groups-policies.md
       - name: "Power schedules"
         href: ui/devices/device-groups-power.md
+      - name: "Monitoring"
+        href: ui/devices/device-groups-monitoring.md
       - name: "History"
         href: ui/devices/device-groups-history.md
       - name: "Relations"
@@ -170,6 +181,11 @@
         href: ui/monitoring/target-interfaces.md
       - name: "Performance"
         href: ui/monitoring/target-performance.md
+        items:
+        - name: "Device"
+          href: ui/monitoring/target-performance-device.md
+        - name: "Bandwidth"
+          href: ui/monitoring/target-bandwidth.md
       - name: "Active Alerts"
         href: ui/monitoring/target-alerts.md
       - name: "Dependencies"

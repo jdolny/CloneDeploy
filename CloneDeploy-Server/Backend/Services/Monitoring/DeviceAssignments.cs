@@ -15,6 +15,7 @@ public sealed class DeviceAssignments
     public List<MonitoringOption> Profiles { get; } = [];
     public List<MonitoringOption> Inherited { get; } = [];
     internal int[] OriginalAssignments { get; init; } = [];
+    public bool? ProbeEnabled { get; set; }
     public bool Remove { get; set; }
 }
 
@@ -45,6 +46,20 @@ public sealed partial class MonitoringAdministration
             }
         return rows;
     }
+
+    public sealed record GroupAssignment(string Name, bool Enabled, bool Direct, string[] Checks);
+
+    public Task<ServiceResult<List<GroupAssignment>>> GroupAssignmentsAsync(int groupId) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await ViewAsync() || !await access.AllowedAsync(Constants.Permissions.DeviceGroupView))
+            return ServiceResult<List<GroupAssignment>>.Fail(Forbidden);
+        await using var db = await factory.CreateContextAsync();
+        var assignments = await db.Set<MonitoringProfile>().Where(p => !p.Network && p.Groups.Any(g => g.Id == groupId))
+            .OrderBy(p => p.DirectCheckId != null).ThenBy(p => p.Name)
+            .Select(p => new GroupAssignment(p.Name, p.Enabled, p.DirectCheckId != null,
+                p.Monitors.OrderBy(m => m.Name).Select(m => m.Name).ToArray())).ToListAsync();
+        return ServiceResult<List<GroupAssignment>>.Ok(assignments);
+    }, logger);
 
     public Task<ServiceResult<DeviceAssignments>> AssignmentsAsync(int? deviceId, int? groupId) => ServiceOperations.RunAsync(async () =>
     {
@@ -85,6 +100,12 @@ public sealed partial class MonitoringAdministration
         if (edit.Remove && edit.Checks.Any(c => c.Draft != null)) return ServiceResult.Fail("Monitoring.InvalidTargets");
         await using var db = await factory.CreateContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
+        if (edit.ProbeEnabled is bool enabled)
+        {
+            if (devices.Length != 1 || groups.Length != 0 || edit.Remove) return ServiceResult.Fail("Monitoring.InvalidTargets");
+            var probe = await SetProbeAsync(db, devices[0], enabled);
+            if (!probe.Success) return probe;
+        }
         var prior = await db.Set<MonitoringProfile>().Where(p => !p.Network &&
             (p.Devices.Any(d => devices.Contains(d.Id)) || p.Groups.Any(g => groups.Contains(g.Id))))
             .Include(p => p.Monitors).ToListAsync();

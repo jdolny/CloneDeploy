@@ -27,7 +27,7 @@ internal static class AlertLifecycle
         from m in p.Monitors
         from d in DeviceGroupMembershipQuery.AllDevices(db)
         where (m.Type != MonitorType.WindowsEvent || d.AgentPlatform == AgentPlatform.Windows) &&
-              (m.Type != MonitorType.JournalPattern || d.AgentPlatform == AgentPlatform.Linux) &&
+              (m.Type != MonitorType.JournalPattern && m.Type != MonitorType.LoadAverage || d.AgentPlatform == AgentPlatform.Linux) &&
               (m.Type != MonitorType.Script ||
                d.AgentPlatform == AgentPlatform.Windows && m.WindowsScriptId != null ||
                d.AgentPlatform == AgentPlatform.Linux && m.LinuxScriptId != null ||
@@ -44,13 +44,10 @@ internal static class AlertLifecycle
     {
         var current = windows.Where(w => w.Includes(now)).ToArray();
         if (current.Length == 0) return false;
-        if (current.Any(w => w.DeviceIds.Contains(alert.DeviceId))) return true;
+        if (await MonitoringScopes.MaintainedResources(db, current).ContainsAsync(alert.DeviceId, ct)) return true;
         var profiles = current.SelectMany(w => w.ProfileIds).Distinct().ToArray();
-        if (profiles.Length > 0 && await NetworkAssignments.All(db).AnyAsync(t => t.DeviceId == alert.DeviceId &&
-            t.MonitorId == alert.MonitorId && profiles.Contains(t.ProfileId), ct)) return true;
-        var groups = current.SelectMany(w => w.GroupIds).Distinct().ToArray();
-        return groups.Length > 0 && await DeviceGroupMembershipQuery.ForDevice(db, alert.DeviceId)
-            .AnyAsync(g => groups.Contains(g.Id), ct);
+        return profiles.Length > 0 && await NetworkAssignments.All(db).AnyAsync(t => t.DeviceId == alert.DeviceId &&
+            t.MonitorId == alert.MonitorId && profiles.Contains(t.ProfileId), ct);
     }
 
     internal static async Task RetireAsync(CloneDeployDbContext db, MonitorIncident alert, DateTime now, CancellationToken ct)
@@ -68,7 +65,7 @@ internal static class AlertLifecycle
 
     internal static async Task ApplyAsync(CloneDeployDbContext db, int deviceId, string deviceName, int monitorId,
         string name, Guid revision, DateTime at, MonitorSeverity? level, double? value, CancellationToken ct,
-        string? detail = null, string? fileHash = null)
+        string? detail = null, string? fileHash = null, string? unit = null)
     {
         var alert = await db.Set<MonitorIncident>().SingleOrDefaultAsync(a => a.DeviceId == deviceId &&
             a.MonitorId == monitorId && a.ClosedUtc == null, ct);
@@ -84,7 +81,7 @@ internal static class AlertLifecycle
             if (level == null || await db.Set<MonitorIncident>().AnyAsync(a => a.DeviceId == deviceId &&
                 a.MonitorId == monitorId && a.Revision == revision && a.ClosedUtc >= at && !a.Retired, ct)) return;
             alert = new MonitorIncident { DeviceId = deviceId, MonitorId = monitorId, DeviceName = deviceName,
-                MonitorName = name, Revision = revision, StartedUtc = at };
+                MonitorName = name, ValueUnit = unit, Revision = revision, StartedUtc = at };
             db.Add(alert);
             kind = AlertEventKind.Opened;
         }

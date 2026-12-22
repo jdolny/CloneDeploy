@@ -4,10 +4,15 @@ Open **Monitoring > Managed Devices** to review agents with active checks. Selec
 
 ## Assign checks
 
-1. Choose **Add Devices**, or select **Manage assignments** on a row to start with that device.
-2. Search **Devices** or **Device Groups**. Select one to edit current assignments. Select several to add checks or profiles in bulk. Finish selecting targets before editing checks.
-3. Choose **Add check** to configure an agent check, or select **Monitoring Profiles** to reuse a set of checks. Enable the profile in [Configuration](profiles.md) for its checks to take effect.
-4. Choose **Save** to apply the selections. **Cancel** discards them. Agents receive changes at the next successful check-in.
+The Managed Devices list is read-only. To configure monitoring, choose one of these locations with Monitoring Edit permission.
+
+- **Devices** — Select rows and choose **Configure Monitoring**. Selecting one device loads its current assignments. Selecting several adds checks and profiles to each device without replacing existing assignments.
+- **Devices > [device] > Monitoring** — Choose **Configure Monitoring** to manage [one device](../devices/device-details-monitoring.md).
+- **Device Groups > [group] > Monitoring** — Choose **Configure Monitoring** to manage [group assignments](../devices/device-groups-monitoring.md).
+
+Choose **Add check** under **Checks** or select **Monitoring Profiles** to reuse a set of checks. Enable the profile in [Configuration](profiles.md) for its checks to take effect. Choose **Save** to apply the selections or **Cancel** to discard them. Agents receive changes at the next successful check-in.
+
+When configuring one device, enable **Allow this device to act as a monitoring probe** to use it as a monitoring source. Reassign its targets before disabling this setting.
 
 To stop monitoring, open one device or group. Remove a check with the delete button or remove a profile from the picker, then choose **Save**. Edit inherited checks on the source profile or group.
 

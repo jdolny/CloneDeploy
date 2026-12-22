@@ -1,5 +1,6 @@
 using CloneDeploy_Agent.Contracts;
 using CloneDeploy_Server.Backend.Common;
+using CloneDeploy_Server.Backend.Data;
 using CloneDeploy_Server.Backend.Data.Models;
 using CloneDeploy_Server.Backend.Enum;
 using Microsoft.EntityFrameworkCore;
@@ -80,8 +81,13 @@ public sealed partial class MonitoringAdministration
 
     public Task<ServiceResult> SetProbeAsync(int deviceId, bool enabled) => ServiceOperations.RunAsync(async () =>
     {
-        if (!await CanEditAsync() || !await access.AllowedAsync(Constants.Permissions.DeviceView)) return ServiceResult.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
+        return await SetProbeAsync(db, deviceId, enabled);
+    }, logger, mapError: MapError);
+
+    private async Task<ServiceResult> SetProbeAsync(CloneDeployDbContext db, int deviceId, bool enabled)
+    {
+        if (!await CanEditAsync() || !await access.AllowedAsync(Constants.Permissions.DeviceView)) return ServiceResult.Fail(Forbidden);
         var name = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => d.Id == deviceId).Select(d => d.Name).SingleOrDefaultAsync();
         if (name == null) return ServiceResult.Fail("Monitoring.InvalidTargets");
         var probe = await db.Set<NetworkProbe>().FindAsync(deviceId);
@@ -97,7 +103,7 @@ public sealed partial class MonitoringAdministration
             db.Remove(probe!);
         }
         return await CommitAsync(db, probe!, name, enabled ? AuditType.Create : AuditType.Delete, new { deviceId, enabled });
-    }, logger, mapError: MapError);
+    }
 
     public Task<ServiceResult<List<MonitoringOption>>> ProbesAsync() => ServiceOperations.RunAsync(async () =>
     {

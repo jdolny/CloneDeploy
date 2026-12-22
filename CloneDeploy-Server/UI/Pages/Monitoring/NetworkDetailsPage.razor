@@ -73,35 +73,14 @@
         {
             <MudTabPanel Text="@Loc["Monitoring.Interfaces"]" Icon="@Icons.Material.Outlined.SettingsEthernet">
                 <TabHelp Href="ui/monitoring/target-interfaces.html" Title="@Loc["Monitoring.Interfaces"]" />
-                <NetworkInterfaces Target="Row" InitialPort="_initialPort" PortOpened="@(() => _initialPort = null)" />
+                <NetworkInterfaces Target="Row" InitialPort="_initialPort" ViewBandwidth="ViewBandwidth" PortOpened="@(() => _initialPort = null)" />
             </MudTabPanel>
         }
         @if (Row.Target.ShowPerformance)
         {
             <MudTabPanel Text="@Loc["Monitoring.Performance"]" Icon="@Icons.Material.Outlined.ShowChart">
                 <TabHelp Href="ui/monitoring/target-performance.html" Title="@Loc["Monitoring.Performance"]" />
-                <div class="d-flex align-center flex-wrap mt-4 mb-2 gap-2">
-                    <MudText Typo="Typo.h6">@Loc["Monitoring.Performance"]</MudText>
-                    <MudSpacer />
-                    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
-                        @foreach (var h in new[] { 1, 6, 24, 168, 720 })
-                        {
-                            <MudButton Color="@(_hours == h ? Color.Primary : Color.Default)" OnClick="@(() => History(h))">@(h > 24 ? $"{h / 24}d" : $"{h}h")</MudButton>
-                        }
-                    </MudButtonGroup>
-                </div>
-                @if (_history is { } history)
-                {
-                    @if (history.Charts.Count == 0) { <MudText>@Loc["Monitoring.NoSamples"]</MudText> }
-                    @foreach (var chart in history.Charts)
-                    {
-                        var internet = chart.Type is MonitorType.Internet or MonitorType.Ping;
-                        var loss = internet && chart.Unit == "%";
-                        var series = chart.Type == MonitorType.Ntp ? chart with { Name = $"{chart.Name} · {Loc["Monitoring.Offset"]}" } :
-                            internet ? chart with { Name = $"{chart.Name} · {Loc[loss ? "Monitoring.PacketLoss" : "Monitoring.Latency"]}" } : chart;
-                        <PerformanceChart Series="series" Start="history.Start" End="history.End" Latency="@(!loss)" />
-                    }
-                }
+                <NetworkPerformance Target="Row" InitialPort="_bandwidthPort" @key="Id" />
             </MudTabPanel>
         }
         <MudTabPanel Text="@Loc["Monitoring.Alerts"]" Icon="@Icons.Material.Outlined.Notifications">
@@ -132,12 +111,11 @@ else if (_error == null)
     [Parameter] public int Id { get; set; }
     [SupplyParameterFromQuery(Name = "port")] public int? Port { get; set; }
     [SupplyParameterFromQuery(Name = "dependencies")] public bool Dependencies { get; set; }
-    private int? _initialPort;
+    [SupplyParameterFromQuery(Name = "bandwidth")] public int? Bandwidth { get; set; }
+    private int? _initialPort, _bandwidthPort;
     private int _tab;
     private bool _openDependencies;
     private NetworkRow? _row;
-    private NetworkHistory? _history;
-    private int _hours = 24;
     private List<MonitorIncident> _active = [], _recent = [];
     private string? _error;
     private bool _canEdit, _canDiscover;
@@ -147,6 +125,7 @@ else if (_error == null)
         _row = null;
         _openDependencies = Dependencies;
         _initialPort = Port;
+        _bandwidthPort = null;
         _tab = Port is > 0 ? 1 : 0;
         _canEdit = await Monitoring.CanEditAsync();
         _canDiscover = _canEdit && await Monitoring.CanBindSnmpAsync();
@@ -174,6 +153,11 @@ else if (_error == null)
         var performance = _row.Target.ShowPerformance;
         if (Dependencies && _openDependencies)
             _tab = 2 + (performance ? 1 : 0) + (_row.Target.SnmpCredentialId != null ? 1 : 0);
+        else if (previous == null && Bandwidth is > 0 && !_row.Target.IsService && _row.Target.SnmpCredentialId != null)
+        {
+            _tab = 2;
+            _bandwidthPort = Bandwidth;
+        }
         else if (previous != null && _tab > 0)
         {
             var hadInterfaces = previous.SnmpCredentialId != null;
@@ -188,8 +172,17 @@ else if (_error == null)
         if (id != Id) return;
         if (alerts.HasData) (_active, _recent) = alerts.Data;
         else _error = Loc[alerts.Error!.Code, alerts.Error.Args];
-        if (performance) await History(_hours);
-        else _history = null;
+    }
+
+    private void ViewBandwidth(int index)
+    {
+        var url = $"/monitoring/targets/{Id}?bandwidth={index}";
+        if (new Uri(Navigation.Uri).PathAndQuery != url) Navigation.NavigateTo(url);
+        else
+        {
+            _bandwidthPort = index;
+            _tab = 2;
+        }
     }
 
     private async Task AcceptFingerprint(NetworkStatus check)
@@ -232,16 +225,4 @@ else if (_error == null)
         var parts = (detail ?? "Unknown").Split(' ', 2);
         return Loc["Monitoring." + (parts[0] == "Unavailable" ? "CheckUnavailable" : parts[0])].Value + (parts.Length == 2 ? " " + parts[1] : "");
     }
-
-    private async Task History(int hours)
-    {
-        var id = Id;
-        _hours = hours;
-        _history = null;
-        var result = await Monitoring.NetworkHistoryAsync(id, hours);
-        if (id != Id || hours != _hours || _row?.Target.ShowPerformance != true) return;
-        if (result.HasData) _history = result.Data;
-        else _error = Loc[result.Error!.Code, result.Error.Args];
-    }
-
 }
