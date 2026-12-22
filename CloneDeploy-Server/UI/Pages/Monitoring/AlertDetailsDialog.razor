@@ -30,10 +30,18 @@
                 @if (_alert.ClosedUtc == null && _canEdit)
                 {
                     <MudStack Row="true" Wrap="Wrap.Wrap">
+                        @if (_canRemediate && _alert.DeviceId > 0 && _alert.MonitorId > 0)
+                        {
+                            <MudButton OnClick="Remediate" Color="Color.Primary" Variant="Variant.Outlined" Disabled="_busy">@Loc["Monitoring.Remediation"]</MudButton>
+                        }
+                        @if (_alert.FileHash != null)
+                        {
+                            <MudChip T="string" Size="Size.Small">@Loc[_alert.BaselineAcceptedUtc == null ? "Monitoring.AwaitingApproval" : "Monitoring.Accepted"]</MudChip>
+                        }
                         @if (_alert.FileHash != null && _alert.BaselineAcceptedUtc == null)
                         {
                             <MudButton Disabled="_busy" Color="Color.Primary" Variant="Variant.Outlined"
-                                OnClick="@(() => ChangeAsync(AlertEventKind.BaselineAccepted))">@Loc["Monitoring.AcceptBaseline"]</MudButton>
+                                OnClick="@(() => ChangeAsync(AlertEventKind.BaselineAccepted))">@Loc["Monitoring.AcceptChanges"]</MudButton>
                         }
                         <MudButton Disabled="@(_busy || _alert.AcknowledgedBy != null)" Color="Color.Primary" Variant="Variant.Filled"
                             OnClick="@(() => ChangeAsync(AlertEventKind.Acknowledged))">@Loc["Monitoring.Acknowledge"]</MudButton>
@@ -78,11 +86,19 @@
     [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
     [Parameter] public Guid Id { get; set; }
     private MonitorIncident? _alert;
-    private bool _busy, _canEdit;
+    private bool _busy, _canEdit, _canRemediate;
+    private async Task Remediate()
+    {
+        if (_alert == null) return;
+        await RemediationDialog.Open(Dialog, _alert.DeviceId, _alert.MonitorId, _alert.Revision,
+            _alert.DeviceName + " / " + _alert.MonitorName, Id);
+        await LoadAsync();
+    }
     private string? _note;
     protected override async Task OnInitializedAsync()
     {
         _canEdit = await Monitoring.CanEditAsync();
+        _canRemediate = _canEdit && await Monitoring.CanRemediateAsync();
         await LoadAsync();
     }
     private async Task LoadAsync()

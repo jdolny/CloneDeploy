@@ -79,7 +79,8 @@ internal sealed class NetworkWorker(IServiceScopeFactory scopes, TimeProvider cl
 }
 
 internal sealed record NetworkJob(int TargetId, int MonitorId, Guid Lease, int? ProbeId, Guid DeviceGuid,
-    string Host, MonitorDefinition? Definition, int? WatchId = null, int Slots = 1, int? CredentialId = null);
+    string Host, MonitorDefinition? Definition, int? WatchId = null, int Slots = 1, int? CredentialId = null,
+    bool Availability = false, bool ConfirmSnmp = false);
 
 internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, AgentServerInstance instance,
     TimeProvider clock, INetworkSource source, ISecretProtector? protector = null)
@@ -197,7 +198,7 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                              n.CheckRevision == s.TargetRevision && m.Revision == s.MonitorRevision &&
                              (n.ProbeId == null || local.Contains(n.ProbeId.Value))
                          orderby s.NextUtc
-                         select new { State = s, n.Address, n.ProbeId, n.ServiceCredentialId, Monitor = m }).Take(256).ToListAsync(ct);
+                         select new { State = s, n.Address, n.ProbeId, n.ServiceCredentialId, n.AvailabilityCheckId, n.SnmpCredentialId, Monitor = m }).Take(256).ToListAsync(ct);
         probeSlots ??= [];
         var remaining = capacity - jobs.Count;
         foreach (var item in due)
@@ -214,7 +215,9 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
             state.Lease = Guid.NewGuid();
             state.NextUtc = now.AddSeconds(45);
             jobs.Add(new(state.TargetId, state.MonitorId, state.Lease, item.ProbeId,
-                item.ProbeId is int id ? ready[id] : Guid.Empty, item.Address, item.Monitor, Slots: slots, CredentialId: item.ServiceCredentialId));
+                item.ProbeId is int id ? ready[id] : Guid.Empty, item.Address, item.Monitor, Slots: slots, CredentialId: item.ServiceCredentialId,
+                Availability: gate != null, ConfirmSnmp: gate != null && item.AvailabilityCheckId == DeviceAvailability.Automatic &&
+                    item.SnmpCredentialId != null && item.Monitor.Type == MonitorType.Ping));
         }
         if (remaining > 0)
             await ClaimPortsAsync(db, jobs, jobs.Count + remaining, probeSlots, ready, [.. blocked, .. gated], initial, waiting, now, ct);
@@ -234,6 +237,7 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
             join s in db.Set<NetworkCheckState>() on n.Id equals s.TargetId
             join c in db.ManagedCredentials.IgnoreQueryFilters() on n.SnmpCredentialId equals c.Id
             where n.Enabled && n.Id == job.TargetId && n.ProbeId == job.ProbeId && n.Address == job.Host &&
+                (!job.ConfirmSnmp || n.AvailabilityCheckId == DeviceAvailability.Automatic) &&
                 s.Lease == job.Lease && s.MonitorId == job.MonitorId && s.TargetRevision == n.CheckRevision &&
                 c.Kind != CredentialKind.Password && n.Profiles.Any(p => p.Network && p.Enabled &&
                     (p.DirectCheckId != null || !n.ExcludedChecks.Contains(job.MonitorId)) && p.Monitors.Any(m => m.Id == job.MonitorId && m.Revision == s.MonitorRevision && m.Type == job.Definition!.Type))
@@ -243,6 +247,38 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
         return new(ManagedCredentialAdministration.ReadSnmp(row.Credential, protector), row.SnmpTemplateId,
             row.Plan == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(row.Plan),
             row.HardwareJson == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardware>(row.HardwareJson));
+    }
+
+    private async Task<bool?> ConfirmSnmpAsync(NetworkJob job, CancellationToken ct)
+    {
+        // Reuse a recent system poll from the same device configuration, even if its alert threshold was crossed.
+        var now = clock.GetUtcNow().UtcDateTime;
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var last = await (from s in db.Set<NetworkCheckState>()
+                join n in db.Set<NetworkTarget>() on s.TargetId equals n.Id
+                join m in db.Set<MonitorDefinition>() on s.MonitorId equals m.Id
+                where n.Id == job.TargetId && n.Address == job.Host && n.ProbeId == job.ProbeId &&
+                    n.CheckRevision == s.TargetRevision && s.MonitorRevision == m.Revision &&
+                    m.Type == MonitorType.SnmpSystem && s.CheckedUtc >= now.AddSeconds(-60) &&
+                    NetworkAssignments.Targets(db).Any(a => a.DeviceId == -n.Id && a.MonitorId == m.Id)
+                orderby s.CheckedUtc descending
+                select new { s.SnmpCollectedUtc, s.CheckedUtc }).FirstOrDefaultAsync(ct);
+            if (last != null && last.SnmpCollectedUtc == last.CheckedUtc) return true;
+        }
+        // ICMP failed and there is no current proof of life. Request system identity only, never a second interface walk.
+        var settings = new NetworkSettings { TimeoutSeconds = 3, Retries = 1 };
+        var binding = await ResolveSnmpAsync(job, settings, ct);
+        if (binding?.Access?.Valid() != true) return null;
+        var request = new NetworkRequest(Guid.NewGuid(), job.DeviceGuid, clock.GetUtcNow().AddSeconds(7),
+            job.Host, MonitorType.SnmpSystem, settings, binding.Access, DiscoverInterfaces: false);
+        var result = await source.RunAsync(job.ProbeId, request, ct);
+        return result?.Outcome switch
+        {
+            NetworkOutcome.Available when result.SystemInfo?.Valid() == true => true,
+            NetworkOutcome.NoResponse or NetworkOutcome.ConnectionFailed or NetworkOutcome.ResolutionFailed => false,
+            _ => null
+        };
     }
 
     private async Task<ServiceAccess?> ResolveServiceAsync(NetworkJob job, CancellationToken ct)
@@ -290,6 +326,9 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
             : job.CredentialId != null && access == null ? null
             : inventory ? null : snmp && binding?.Access?.Valid() != true ? new NetworkReply(request.Id, NetworkOutcome.SnmpNotConfigured, 0)
             : await source.RunAsync(job.ProbeId, request, ct);
+        var confirm = job.ConfirmSnmp && reply?.Outcome is NetworkOutcome.NoResponse or NetworkOutcome.ConnectionFailed
+            or NetworkOutcome.ResolutionFailed or NetworkOutcome.Unavailable;
+        var confirmed = confirm ? await ConfirmSnmpAsync(job, ct) : null;
         if (system && reply?.Outcome == NetworkOutcome.Available && reply.SystemInfo?.Valid() != true)
             reply = new NetworkReply(request.Id, NetworkOutcome.SnmpInvalid, 0);
         var payload = system && reply?.Outcome == NetworkOutcome.Available &&
@@ -426,8 +465,11 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
             if (success == true && settings?.MaxLossPercent is int maximum && internet?.Loss > maximum)
                 violation ??= "ExcessLoss";
             if (violation != null) success = false;
+            if (confirm && (confirmed == true || success != null)) success = confirmed;
+            var threshold = DeviceAvailability.IsPingThreshold(target.AvailabilityCheckId, monitor.Type, violation);
+            var outageCheck = job.Availability && !threshold;
             if (success != null) state.AwaitingRecheck = false;
-            var availability = success == false && !target.IsService &&
+            var availability = success == false && !threshold && !target.IsService &&
                 (NetworkDependencies.IsAvailability(monitor.Type) || state.Healthy != false)
                 ? (await DeviceAvailability.GatesAsync(db, now, ct, target.Id)).SingleOrDefault() : null;
             if (availability?.MonitorId == monitor.Id)
@@ -450,7 +492,16 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                     .ExecuteUpdateAsync(u => u.SetProperty(r => r.SinceUtc, (DateTime?)null)
                         .SetProperty(r => r.CriticalSinceUtc, (DateTime?)null), ct);
             }
-            if (state.Healthy != success || state.CheckedUtc == null || state.CheckedUtc < now.AddSeconds(-2 * monitor.SampleSeconds))
+            if (job.Availability && state.Healthy == false && success == false &&
+                threshold != DeviceAvailability.IsPingThreshold(target.AvailabilityCheckId, monitor.Type, state.Detail))
+            {
+                // Switching between a slow reply and an outage starts a different alert and duration.
+                var prior = await db.Set<MonitorIncident>().SingleOrDefaultAsync(a => a.DeviceId == -target.Id &&
+                    a.MonitorId == monitor.Id && a.ClosedUtc == null, ct);
+                if (prior != null) await AlertLifecycle.RetireAsync(db, prior, now, ct);
+                state.SinceUtc = null;
+            }
+            if (state.SinceUtc == null || state.Healthy != success || state.CheckedUtc == null || state.CheckedUtc < now.AddSeconds(-2 * monitor.SampleSeconds))
                 state.SinceUtc = now;
             if (system && success == true)
             {
@@ -494,9 +545,10 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
             }
             state.Healthy = success;
             state.CheckedUtc = now;
-            state.Milliseconds = !inventory && (success == true || violation != null || reading != null || reply?.Outcome == NetworkOutcome.ClockSkew) ? reply!.Milliseconds : null;
+            state.Milliseconds = !confirm && !inventory && (success == true || violation != null || reading != null || reply?.Outcome == NetworkOutcome.ClockSkew) ? reply!.Milliseconds : null;
             state.Detail = (reply?.Outcome ?? NetworkOutcome.Unavailable).ToString() +
                 (reply?.Value is int value ? $" ({value})" : "");
+            if (confirmed == true) state.Detail = "SnmpConfirmed";
             string? metricDetail = null;
             if (monitor.Type == MonitorType.Dns)
             {
@@ -563,12 +615,14 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                 var sampleReading = monitor.Type == MonitorType.Ntp ? reply?.Info?.OffsetMilliseconds : reading;
                 var record = monitor.Type == MonitorType.Ntp
                     ? sampleReading != null && reply?.Outcome is NetworkOutcome.Available or NetworkOutcome.ClockSkew
-                    : numeric ? reading != null : internet != null ? loss != null : success == true || violation != null || loss != null;
+                    : numeric ? reading != null : internet != null ? loss != null : !confirm && (success == true || violation != null || loss != null);
                 if (record)
                     db.Add(new NetworkSample { TargetId = target.Id, MonitorId = monitor.Id, TargetRevision = target.CheckRevision,
                         MonitorRevision = monitor.Revision, AtUtc = now, Milliseconds = reply!.Milliseconds, PacketLoss = loss, Reading = sampleReading });
             }
-            if (!monitor.AutomaticSnmp && success != null && state.SinceUtc <= now.AddSeconds(-(success.Value ? settings!.RecoverySeconds : settings!.DurationSeconds)))
+            var canAlert = outageCheck ? target.OfflineAlerts || success == true :
+                !monitor.AutomaticSnmp || target.AvailabilityCheckId == DeviceAvailability.Automatic;
+            if (canAlert && success != null && state.SinceUtc <= now.AddSeconds(-(success.Value ? settings!.RecoverySeconds : settings!.DurationSeconds)))
             {
                 // If a sibling fails between availability polls, verify the device before alerting.
                 // Only the first failure schedules a retry, so an independent fault cannot loop.
@@ -600,8 +654,10 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                     a.MonitorId == monitor.Id && a.ClosedUtc == null && a.Revision == monitor.Revision, ct);
                 if ((success.Value ? open : !open) &&
                     !(await NetworkDependencies.ReadAsync(db, now, ct)).Blocked.Contains(-target.Id))
-                    await AlertLifecycle.ApplyAsync(db, -target.Id, target.Name, monitor.Id, monitor.Name, monitor.Revision,
-                        now, success.Value ? null : settings.Severity, null, ct, metricDetail ?? state.Detail);
+                    await AlertLifecycle.ApplyAsync(db, -target.Id, target.Name, monitor.Id,
+                        outageCheck && target.AvailabilityCheckId != null ? $"Device offline ({monitor.Name})" : monitor.Name, monitor.Revision,
+                        now, success.Value ? null : job.Availability && monitor.AutomaticSnmp ? MonitorSeverity.Critical : settings.Severity,
+                        null, ct, metricDetail ?? state.Detail);
             }
         }
         await db.SaveChangesAsync(ct);

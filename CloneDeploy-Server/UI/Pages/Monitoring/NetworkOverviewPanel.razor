@@ -23,7 +23,7 @@
     <dl class="readings">
         <div class="reading">
             <dt>@Loc["Monitoring.Status"]</dt>
-            <dd class="result" data-health="@Row.Status">@(service == null ? Loc["Monitoring." + Row.Status].Value : Status)</dd>
+            <dd class="result" data-health="@Row.Status">@Loc["Monitoring." + Row.Status]</dd>
         </div>
         @if (service == null)
         {
@@ -56,6 +56,10 @@
         }
         else
         {
+            <div class="reading">
+                <dt>@Loc["Monitoring.LastResult"]</dt>
+                <dd>@NetworkHeader.Result(check?.Detail, Loc)</dd>
+            </div>
             @Metric("Latency", check?.Milliseconds, "ms")
             @if (service.Type == MonitorType.CertificateExpiry)
             {
@@ -102,13 +106,11 @@
         }
     }
 
-    @ChildContent
-
     @if (service == null)
     {
-        <div class="configuration">
+        <NetworkConfiguration>
             <section>
-                <h3><MudIcon Icon="@Icons.Material.Outlined.Settings" Size="Size.Small" />@Loc["Monitoring.CheckSettings"]</h3>
+                <h3><MudIcon Icon="@Icons.Material.Outlined.Settings" Size="Size.Small" />@Loc["Monitoring.Details"]</h3>
                 <dl>
                     @Setting("Address", Row.Target.Address)
                     @Setting("Source", Row.Probe ?? Loc["Monitoring.Server"].Value)
@@ -130,69 +132,18 @@
                     </dl>
                 </section>
             }
-        </div>
-    }
-    else
-    {
-        var settings = (NetworkSettings)service.ReadSettings();
-        <div class="configuration">
-            <section>
-                <h3><MudIcon Icon="@Icons.Material.Outlined.Settings" Size="Size.Small" />@Loc["Monitoring.CheckSettings"]</h3>
-                <dl>
-                    @if (settings.Internet is { } internet && check?.Destinations != null)
-                    {
-                        @Setting("MinimumSuccessful", $"{internet.MinimumSuccessful} / {internet.Destinations.Length}")
-                    }
-                    else
-                    {
-                        @Setting(service.Type == MonitorType.Internet ? "Destinations" : "Address", Row.Target.DisplayAddress)
-                    }
-                    @Setting("Source", Row.Probe ?? Loc["Monitoring.Server"].Value)
-                    @Setting("CheckInterval", $"{service.SampleSeconds} s")
-                    @Setting("TimeoutLabel", $"{settings.TimeoutSeconds} s")
-                </dl>
-            </section>
-            <section>
-                <h3><MudIcon Icon="@Icons.Material.Outlined.Notifications" Size="Size.Small" />@Loc["Monitoring.AlertSettings"]</h3>
-                <dl>
-                    @Setting("Severity", Loc["Monitoring.Severity" + settings.Severity])
-                    @Setting("AlertAfter", Delay(settings.DurationSeconds))
-                    @Setting("ResolveAfter", Delay(settings.RecoverySeconds))
-                    @if (settings.MaxMilliseconds is int maxTime)
-                    {
-                        @Setting("MaxLatency", maxTime.ToString())
-                    }
-                    @if (settings.MaxLossPercent is int maxLoss)
-                    {
-                        @Setting("MaxLoss", maxLoss.ToString())
-                    }
-                    @if (service.Type == MonitorType.Ntp)
-                    {
-                        @Setting("MaxOffset", settings.MaxOffsetMilliseconds.ToString())
-                    }
-                    @if (service.Type == MonitorType.CertificateExpiry)
-                    {
-                        @Setting("CertificateDays", settings.CertificateDays.ToString())
-                    }
-                </dl>
-            </section>
-        </div>
+        </NetworkConfiguration>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired] public NetworkRow Row { get; set; } = null!;
-    [Parameter, EditorRequired] public string Status { get; set; } = "";
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-
     private static string? Uptime(uint? ticks)
     {
         if (ticks == null) return null;
         var t = TimeSpan.FromMilliseconds(ticks.Value * 10d);
         return $"{t.Days}d {t.Hours:00}:{t.Minutes:00}:{t.Seconds:00}";
     }
-
-    private string Delay(int seconds) => seconds == 0 ? Loc["Monitoring.Immediate"].Value : $"{seconds} s";
 
     private RenderFragment Metric(string key, double? value, string unit) => @<div class="reading">
         <dt>@Loc["Monitoring." + key]</dt>

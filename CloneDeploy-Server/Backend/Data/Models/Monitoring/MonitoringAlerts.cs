@@ -7,7 +7,7 @@ namespace CloneDeploy_Server.Backend.Data.Models;
 public enum AlertEventKind
 {
     Opened, Escalated, Recovered, Retired, Acknowledged, Note, Muted, Unmuted,
-    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder, BaselineAccepted, FileChanged, BaselineChanged
+    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder, BaselineAccepted, FileChanged, BaselineChanged, RemediationQueued, RemediationSkipped
 }
 public enum MaintenanceRepeat { Once, Daily, Weekly }
 
@@ -26,6 +26,8 @@ public sealed class MonitorIncident
     public MonitorSeverity Severity { get; set; }
     public double? Value { get; set; }
     // Older incidents implicitly used percent. Preserve the unit across check edits and removal.
+    public Guid? PendingRemediation { get; set; }
+    public MonitorType? CheckType { get; set; }
     public string? ValueUnit { get; set; }
     public string FormatValue(double value) => $"{value:0.##}{ValueUnit ?? "%"}";
     public DateTime StartedUtc { get; set; }
@@ -141,6 +143,7 @@ public sealed class MonitoringAlertsModel : IEntityTypeConfiguration<MonitorInci
     public void Configure(EntityTypeBuilder<MonitorIncident> b)
     {
         b.ToTable("MonitorIncidents");
+        b.HasIndex(i => i.PendingRemediation).HasFilter("\"PendingRemediation\" IS NOT NULL");
         b.HasIndex(i => new { i.DeviceId, i.MonitorId }).IsUnique().HasFilter("\"ClosedUtc\" IS NULL");
         b.HasIndex(i => new { i.DeviceId, i.MonitorId, i.ChangedUtc });
         b.HasIndex(i => i.StartedUtc);

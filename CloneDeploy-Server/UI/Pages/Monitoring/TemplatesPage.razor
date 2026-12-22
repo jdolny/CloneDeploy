@@ -63,12 +63,18 @@ else if (_plan != null)
 }
 else if (_items != null)
 {
-    <ConfigurationActions CanEdit="true" Busy="_busy" Label="@Loc["Monitoring.NewTemplate"]" Create="@(() => Start(null))" Refresh="Load">
+    <ConfigurationActions CanEdit="true" Busy="_busy" Label="@Loc["Monitoring.NewTemplate"]" Create="@(() => Start(null))">
         <Extra>
-            <MudButton HtmlTag="label" for="template-import" StartIcon="@Icons.Material.Filled.Upload" Disabled="_busy">@Loc["Monitoring.ImportTemplate"]</MudButton>
+            <MudMenuItem Icon="@Icons.Material.Filled.Upload" Label="@Loc["Monitoring.ImportTemplate"]"
+                         Disabled="_busy" OnClick="@(() => _importPicker.OpenFilePickerAsync())" />
         </Extra>
     </ConfigurationActions>
-    <InputFile @key="_upload" id="template-import" hidden accept=".json,application/json" OnChange="Import" disabled="@_busy" />
+    <MudFileUpload T="IBrowserFile" @key="_upload" @ref="_importPicker" Hidden="true"
+                   Accept=".json,application/json" OnFilesChanged="Import" Disabled="_busy">
+        <CustomContent>
+            @* Import JSON in the actions menu is the only file picker trigger. *@
+        </CustomContent>
+    </MudFileUpload>
     <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
         <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
             Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined"
@@ -175,6 +181,7 @@ else if (_items != null)
             throw new JsonException();
         return file;
     }
+    private MudFileUpload<IBrowserFile> _importPicker = null!;
     private async Task Import(InputFileChangeEventArgs args)
     {
         if (_busy) return;

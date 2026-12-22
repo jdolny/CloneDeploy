@@ -12,7 +12,8 @@ public sealed class NetworkProbe
     public DateTime? ConfirmedUtc { get; set; }
 }
 
-public enum NetworkDeviceType { Generic, Switch, Router, Firewall, AccessPoint, Ups, Printer, GenericSnmp }
+// Value 7 was Generic SNMP. Keep it reserved for existing records.
+public enum NetworkDeviceType { Generic, Switch, Router, Firewall, AccessPoint, Ups, Printer }
 
 public sealed class NetworkDependency
 {
@@ -28,7 +29,8 @@ public enum NetworkInheritance { None = 0, DeviceType = 1, Template = 2, Credent
 
 public sealed class NetworkTarget
 {
-    // Null selects Ping automatically. Zero disables same-device suppression.
+    // Null preserves legacy assigned-Ping behavior until the next edit. Positive IDs select a specific check.
+    public bool OfflineAlerts { get; set; } = true;
     public int? AvailabilityCheckId { get; set; }
     public bool IsService { get; set; }
     public NetworkInheritance Inherit { get; set; }

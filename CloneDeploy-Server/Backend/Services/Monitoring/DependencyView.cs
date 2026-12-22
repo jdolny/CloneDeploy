@@ -11,21 +11,6 @@ public sealed record DependencyView(Dictionary<int, DependencyNode> Nodes, List<
 
 public sealed partial class MonitoringAdministration
 {
-    private static string TargetHealth(bool enabled, bool blocked, IEnumerable<bool?> checks)
-    {
-        if (!enabled) return "Disabled";
-        if (blocked) return "Unreachable";
-        var any = false;
-        var unknown = false;
-        foreach (var check in checks)
-        {
-            any = true;
-            if (check == false) return "Failed";
-            unknown |= check == null;
-        }
-        return any && !unknown ? "Healthy" : "Unknown";
-    }
-
     public Task<ServiceResult<DependencyView>> DependencyViewAsync(int subject,
         int[] upstream, int[] downstream) => ServiceOperations.RunAsync(async () =>
     {
@@ -65,36 +50,35 @@ public sealed partial class MonitoringAdministration
         var blocked = (await NetworkDependencies.ReadAsync(db, now, default, links)).Blocked;
         var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync();
         var targets = await db.Set<NetworkTarget>().Where(n => networkIds.Contains(n.Id)).Select(n => new
-            { n.Id, n.Name, n.Enabled, n.CheckRevision }).ToDictionaryAsync(n => -n.Id);
+            { n.Id, n.Name, n.Enabled, n.CheckRevision, n.AvailabilityCheckId }).ToDictionaryAsync(n => -n.Id);
         var checks = await (from t in NetworkAssignments.Targets(db)
             join m in db.Set<MonitorDefinition>() on t.MonitorId equals m.Id
             where networkIds.Contains(-t.DeviceId)
-            select new { t.DeviceId, m.Id, m.SampleSeconds, m.Revision, m.Type }).Distinct().ToListAsync();
+            select new { t.DeviceId, m.Id, m.SampleSeconds, m.Revision, m.Type, m.AutomaticSnmp }).Distinct().ToListAsync();
         var states = await db.Set<NetworkCheckState>().Where(s => networkIds.Contains(s.TargetId)).Select(s => new
-            { s.TargetId, s.MonitorId, s.TargetRevision, s.MonitorRevision, s.CheckedUtc, s.Healthy })
+            { s.TargetId, s.MonitorId, s.TargetRevision, s.MonitorRevision, s.CheckedUtc, s.Healthy, s.Detail })
             .ToDictionaryAsync(s => (-s.TargetId, s.MonitorId));
         var results = checks.ToDictionary(c => (c.DeviceId, c.Id), c =>
             !blocked.Contains(c.DeviceId) && !unavailable.Contains(c.DeviceId) &&
             targets.TryGetValue(c.DeviceId, out var n) && states.TryGetValue((c.DeviceId, c.Id), out var s) &&
             s.TargetRevision == n.CheckRevision && s.MonitorRevision == c.Revision &&
-            s.CheckedUtc >= now.AddSeconds(-2 * c.SampleSeconds - 30) ? s.Healthy : null);
-        var down = (await DeviceAvailability.GatesAsync(db, now, default, scope: networkIds)).Where(g => g.Healthy == false).Select(g => -g.TargetId).ToHashSet();
+            s.CheckedUtc >= now.AddSeconds(-2 * c.SampleSeconds - 30) ? DeviceAvailability.IsPingThreshold(n.AvailabilityCheckId, c.Type, s.Detail) ? true : HealthResult(c.AutomaticSnmp, s.Healthy) : null);
+        var gates = (await DeviceAvailability.GatesAsync(db, now, default, scope: networkIds)).ToDictionary(g => -g.TargetId);
         var byTarget = results.ToLookup(r => r.Key.DeviceId, r => r.Value);
-        var nodes = targets.Select(t => new DependencyNode(t.Key, t.Value.Name,
-            down.Contains(t.Key) && !blocked.Contains(t.Key) && !unavailable.Contains(t.Key) ? "AvailabilityOffline" :
-            TargetHealth(t.Value.Enabled, blocked.Contains(t.Key), byTarget[t.Key]), parents[t.Key].Count(), children[t.Key].Count())).ToList();
+        var alerts = await NetworkAlertsAsync(db, networkIds, default);
+        var nodes = targets.Select(t =>
+        {
+            var availability = DeviceAvailability.Status(t.Value.Enabled, blocked.Contains(t.Key), unavailable.Contains(t.Key),
+                gates.GetValueOrDefault(t.Key), byTarget[t.Key]);
+            var health = TargetHealth(availability, byTarget[t.Key], alerts.GetValueOrDefault(t.Key));
+            return new DependencyNode(t.Key, t.Value.Name, HealthKey(health), parents[t.Key].Count(), children[t.Key].Count());
+        }).ToList();
         var ids = subjects.Where(x => x > 0).ToArray();
         if (canView && ids.Length != 0)
         {
-            var open = db.Set<MonitorIncident>().Where(a => a.ClosedUtc == null);
-            var online = DeviceAvailability.Online(db, now);
-            var devices = await DeviceGroupMembershipQuery.AllDevices(db).Where(d => ids.Contains(d.Id))
-                .Select(d => new { d.Id, d.Name, Online = online.Contains(d.Id),
-                    Critical = open.Any(a => a.DeviceId == d.Id && a.Severity == MonitorSeverity.Critical),
-                    Alert = open.Any(a => a.DeviceId == d.Id) }).ToListAsync();
-            nodes.AddRange(devices.Select(d => new DependencyNode(d.Id, d.Name,
-                blocked.Contains(d.Id) ? "Unreachable" : !d.Online ? "AvailabilityOffline" : d.Critical ? "HealthCritical" :
-                d.Alert ? "HealthWarning" : "AvailabilityOnline", parents[d.Id].Count(), 0)));
+            var devices = await ManagedHealth(db, now, blocked.Where(id => id > 0).ToArray())
+                .Where(d => ids.Contains(d.Id)).ToListAsync();
+            nodes.AddRange(devices.Select(d => new DependencyNode(d.Id, d.Name, HealthKey(d.Health), parents[d.Id].Count(), 0)));
         }
         var monitorIds = selected.Select(l => l.MonitorId).Distinct().ToArray();
         var monitors = await db.Set<MonitorDefinition>().Where(m => monitorIds.Contains(m.Id))

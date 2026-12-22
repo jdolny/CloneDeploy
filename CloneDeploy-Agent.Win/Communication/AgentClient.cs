@@ -294,7 +294,7 @@ public sealed class AgentClient(AgentOptions options, AgentIdentity identity, IL
                 ComputerName = WindowsDeviceName.Read(),
                 ClientVersion = typeof(AgentClient).Assembly.GetName().Version?.ToString() ?? "0.0.0",
                 Architecture = CloneDeploy_Agent.Contracts.WindowsArchitecture.Process,
-                CertificateRenewalCsr = identity.PrepareRenewal(), SupportsPerformanceMonitoring = true, SupportsMonitorChecks = true, SupportsSecurityChecks = true, SupportsLogChecks = true, SupportsCertificateRenewal = true,
+                CertificateRenewalCsr = identity.PrepareRenewal(), SupportsPerformanceMonitoring = true, SupportsMonitorChecks = true, SupportsSecurityChecks = true, SupportsLogChecks = true, SupportsSecurityDetections = true, SupportsCertificateRenewal = true,
                 UserLogins = logins
             },
             cancellationToken);

@@ -4,8 +4,8 @@ Open **Monitoring > Configuration > SNMP Templates** with administrator access a
 
 ## Choose and test a template
 
-1. Save a [network device](targets.md) with its SNMP credential, address and monitoring source. On **Overview**, run **Discover SNMP**. Suggested templates match the system object ID prefix or text in the system description. Confirm the match before assigning it.
-2. Open **SNMP Templates**. Search by name, category, reading or metric OID. Select the template name to review its readings and test it. Choose **Copy template** to customize it. You can also start with **New template** or **Import JSON**.
+1. Save a [network device](targets.md) with its SNMP credential, address and monitoring source.
+2. Open **SNMP Templates**. Search by name, category, reading or metric OID. Select the template name to review its readings and test it. Choose **Copy template** to customize it. To start from scratch, select **New template**. To import a file, open the dropdown beside **New template** and select **Import JSON**.
 3. Select a **Test device** and choose **Test template**. The test uses the saved device’s credential, port and monitoring source. It leaves its assignment, saved readings, history and alerts unchanged. A dash indicates an unavailable reading. Check the SNMP view, device model, indexes and permissions.
 4. To reuse the original template, choose **Cancel** and select it on the device or profile. To save changes, give the copy a unique **Template name**, choose **Save template** and assign the new copy.
 5. Review the next scheduled reading under **Overview**. Use **Performance** for history and **Alerts** for incidents. Built-in templates and templates assigned to devices or profiles cannot be deleted.
@@ -21,7 +21,7 @@ Open **Monitoring > Configuration > SNMP Templates** with administrator access a
 | Printers | Generic Printer for indexed supply levels and lifetime counters. Check whether a supply reports remaining material or waste container fill. |
 | Storage | Synology or QNAP for hardware and indexed Host Resources storage readings. |
 
-Models and firmware can implement different parts of a MIB. On the [SNMP browser](target-overview.md), use **Named metric** for one exact OID or **Table metric** for all indexes under a value column. Select the numeric column itself as the root before mapping a table.
+Models and firmware can implement different parts of a MIB. Use **Test template** to confirm which readings your device supplies.
 
 ## Add a metric
 
@@ -35,7 +35,7 @@ Use **Add metric** and expand the new row. Enter a display name, group and uniqu
 
 **Value** uses the reported number. Percentage calculations divide the value by its total, subtract the resulting percentage from 100, or divide used by used plus free. **Counter per second** needs two scheduled observations. A reset or excessive gap starts a new baseline. **Average**, **Minimum** and **Maximum** combine numeric rows into a single reading. The multiplier applies after calculation. Decimal places and value labels affect display only. For a status, use **Add label** to associate each numeric code with its meaning.
 
-Templates allow up to 48 metrics, including eight table mappings. Each column is limited to 128 rows. A poll returns up to 256 mapped readings within its timeout and message budget. **Partial results** indicates a collection limit. Polling retries missing readings periodically. Discovery and template tests request fresh readings.
+Templates allow up to 48 metrics, including eight table mappings. Each column is limited to 128 rows. A poll returns up to 256 mapped readings within its timeout and message budget. **Partial results** indicates a collection limit. Polling retries missing readings periodically. Template tests request fresh readings.
 
 ## Example — pfSense
 

@@ -23,7 +23,8 @@ internal static class NetworkDependencies
     internal static IQueryable<ParentCheck> Options(CloneDeployDbContext db, int subject) =>
         (from a in NetworkAssignments.Targets(db)
          join m in db.Set<MonitorDefinition>() on a.MonitorId equals m.Id
-         where a.DeviceId != subject && !m.AutomaticSnmp && Availability.Contains(m.Type)
+         where a.DeviceId != subject && Availability.Contains(m.Type) &&
+            (!m.AutomaticSnmp || db.Set<NetworkTarget>().Any(n => n.Id == -a.DeviceId && n.AvailabilityCheckId == DeviceAvailability.SnmpOnly))
          orderby a.DeviceName, m.Name
          select new ParentCheck(-a.DeviceId, m.Id, a.DeviceName, m.Name));
 
@@ -53,7 +54,7 @@ internal static class NetworkDependencies
             where db.Set<NetworkDependency>().Any(d => d.ParentId == n.Id && d.MonitorId == m.Id) &&
                 n.CheckRevision == s.TargetRevision && s.MonitorRevision == m.Revision && Availability.Contains(m.Type) &&
                 !unavailable.Contains(-n.Id) && NetworkAssignments.Targets(db).Any(a => a.DeviceId == -n.Id && a.MonitorId == m.Id)
-            select new { s.TargetId, s.MonitorId, s.Healthy, s.CheckedUtc, s.NextUtc, s.Lease, m.SampleSeconds })
+            select new { s.TargetId, s.MonitorId, s.Healthy, s.CheckedUtc, s.NextUtc, s.Lease, m.SampleSeconds, n.AvailabilityCheckId, m.Type, s.Detail })
             .ToDictionaryAsync(s => (s.TargetId, s.MonitorId), ct);
 
         var remaining = links.GroupBy(l => l.DeviceId ?? -l.TargetId!.Value).ToDictionary(g => g.Key, g => g.Count());
@@ -70,7 +71,7 @@ internal static class NetworkDependencies
         foreach (var link in links)
         {
             if (!samples.TryGetValue((link.ParentId, link.MonitorId), out var s)) continue;
-            if (s.Healthy == false && s.CheckedUtc >= now.AddSeconds(-2 * s.SampleSeconds - 30)) Mark(link);
+            if (s.Healthy == false && !DeviceAvailability.IsPingThreshold(s.AvailabilityCheckId, s.Type, s.Detail) && s.CheckedUtc >= now.AddSeconds(-2 * s.SampleSeconds - 30)) Mark(link);
             // Give a due parent a chance to finish before starting its children.
             if (s.NextUtc <= now || s.Lease != Guid.Empty)
                 pending.Add(link);

@@ -1,23 +1,25 @@
 using CloneDeploy_Agent.Contracts;
 using CloneDeploy_Server.Backend.Common;
+using CloneDeploy_Server.Backend.Data;
 using CloneDeploy_Server.Backend.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace CloneDeploy_Server.Backend.Services;
 
-public enum MonitoringHealth { NoAlerts, Warning, Critical, Unreachable, Unknown }
+public enum MonitoringHealth { NoAlerts, Warning, Critical, Unreachable, Unknown, Offline, Disabled }
 public sealed record MonitoredDevice(int Id, string Name, string Platform, MonitoringHealth Health, int Alerts, bool Offline)
 {
     public Dictionary<MonitorType, double> Metrics { get; } = [];
 }
 public sealed record NetworkSummary(int Id, string Name, MonitoringHealth Health, int Alerts, bool IsService, string Availability)
 {
-    public bool Failed { get; init; }
+    public bool HasAlert => Health is MonitoringHealth.Warning or MonitoringHealth.Critical;
 }
 public sealed record DashboardUsage(int DeviceId, string Name, double Value);
 public sealed record MonitoringOverview(Dictionary<MonitoringHealth, int> Counts, List<MonitoredDevice> Devices,
     int Matching, List<MonitorIncident> Active, List<MonitorIncident> Recoveries, bool CanViewDevices, DateTime AsOfUtc)
 {
+    public Dictionary<DashboardCard, List<MonitorIncident>> Security { get; init; } = [];
     public Dictionary<DashboardCard, List<DashboardUsage>> Highest { get; init; } = [];
     public List<NetworkSummary> Network { get; init; } = [];
 }
@@ -28,6 +30,7 @@ public sealed record DeviceCheckAlert(int MonitorId, MonitorSeverity Severity);
 public sealed record DeviceMonitoring(DateTime StartUtc, DateTime EndUtc, List<string> Profiles,
     List<MonitorDefinition> Definitions, List<MonitorIncident> Active, List<MonitorIncident> Recent, List<MonitorSeries> Charts)
 {
+    public Dictionary<int, bool> ThresholdExceeded { get; init; } = [];
     public List<DeviceCheckAlert> CheckAlerts { get; init; } = [];
     public Dictionary<int, List<string?>> Sources { get; init; } = [];
     public ILookup<int, string>? Inherited { get; init; }
@@ -35,6 +38,65 @@ public sealed record DeviceMonitoring(DateTime StartUtc, DateTime EndUtc, List<s
 
 public sealed partial class MonitoringAdministration
 {
+    private sealed record OpenAlerts(int Count, bool Critical);
+
+    private static Task<Dictionary<int, OpenAlerts>> NetworkAlertsAsync(CloneDeployDbContext db, int[]? scope, CancellationToken ct)
+    {
+        var open = db.Set<MonitorIncident>().Where(a => a.DeviceId < 0 && a.ClosedUtc == null);
+        if (scope != null) open = open.Where(a => scope.Contains(-a.DeviceId));
+        return open.GroupBy(a => a.DeviceId)
+            .Select(g => new { Id = g.Key, Count = g.Count(), Critical = g.Any(a => a.Severity == MonitorSeverity.Critical) })
+            .ToDictionaryAsync(a => a.Id, a => new OpenAlerts(a.Count, a.Critical), ct);
+    }
+
+    // Inventory collection has no alert rule. An unsuccessful collection supplies no health result.
+    private static bool? HealthResult(bool automaticSnmp, bool? result) =>
+        automaticSnmp && result == false ? null : result;
+
+    // A fresh threshold violation is a check result. Only the alert lifecycle applies duration and recovery.
+    private static MonitoringHealth TargetHealth(string availability, IEnumerable<bool?> results, OpenAlerts? alerts) =>
+        availability switch
+        {
+            "Disabled" => MonitoringHealth.Disabled,
+            "Unreachable" => MonitoringHealth.Unreachable,
+            "AvailabilityOffline" => MonitoringHealth.Offline,
+            _ when alerts != null => alerts.Critical ? MonitoringHealth.Critical : MonitoringHealth.Warning,
+            _ when !results.Any() || results.Any(r => r == null) => MonitoringHealth.Unknown,
+            _ => MonitoringHealth.NoAlerts
+        };
+
+    internal static string HealthKey(MonitoringHealth health) => health switch
+    {
+        MonitoringHealth.NoAlerts => "Healthy",
+        MonitoringHealth.Offline => "AvailabilityOffline",
+        MonitoringHealth.Warning or MonitoringHealth.Critical => "Health" + health,
+        _ => health.ToString()
+    };
+
+    private sealed class ManagedStatus
+    {
+        public int Id { get; init; }
+        public required string Name { get; init; }
+        public required string AgentPlatform { get; init; }
+        public MonitoringHealth Health { get; init; }
+        public bool Offline { get; init; }
+    }
+
+    private static IQueryable<ManagedStatus> ManagedHealth(CloneDeployDbContext db, DateTime now, int[] unreachable)
+    {
+        var open = db.Set<MonitorIncident>().Where(a => a.ClosedUtc == null);
+        var online = DeviceAvailability.Online(db, now);
+        return DeviceGroupMembershipQuery.AllDevices(db).Select(d => new ManagedStatus
+        {
+            Id = d.Id, Name = d.Name, AgentPlatform = d.AgentPlatform, Offline = !online.Contains(d.Id),
+            Health = unreachable.Contains(d.Id) ? MonitoringHealth.Unreachable :
+                open.Any(a => a.DeviceId == d.Id && a.CheckType == MonitorType.DeviceOffline) ? MonitoringHealth.Offline :
+                open.Any(a => a.DeviceId == d.Id && a.Severity == MonitorSeverity.Critical) ? MonitoringHealth.Critical :
+                open.Any(a => a.DeviceId == d.Id) ? MonitoringHealth.Warning :
+                online.Contains(d.Id) ? MonitoringHealth.NoAlerts : MonitoringHealth.Unknown
+        });
+    }
+
     public Task<ServiceResult<MonitoringOverview>> OverviewAsync(string? search, MonitoringHealth? health,
         int page, int size, CancellationToken ct, bool dashboard = false, IReadOnlySet<DashboardCard>? cards = null) => ServiceOperations.RunAsync(async () =>
     {
@@ -48,21 +110,13 @@ public sealed partial class MonitoringAdministration
         var targets = AlertLifecycle.Targets(db).Where(t => supported.Contains(t.MonitorId)).Select(t => t.DeviceId);
         var incidents = db.Set<MonitorIncident>().AsNoTracking();
         var open = incidents.Where(a => a.ClosedUtc == null);
-        var online = DeviceAvailability.Online(db, now);
         bool Show(DashboardCard card) => cards == null || cards.Contains(card);
         var networkNeeded = dashboard && (Show(DashboardCard.Health) || Show(DashboardCard.Unreachable) || Show(DashboardCard.FailedServices));
         var dependencies = cards == null || networkNeeded || Show(DashboardCard.Active);
         List<NetworkDependency> links = dependencies ? await db.Set<NetworkDependency>().AsNoTracking().ToListAsync(ct) : [];
         HashSet<int> blocked = dependencies ? (await NetworkDependencies.ReadAsync(db, now, ct, links)).Blocked : [];
         var unreachable = blocked.Where(id => id > 0).ToArray();
-        var devices = DeviceGroupMembershipQuery.AllDevices(db).Where(d => targets.Contains(d.Id))
-            .Select(d => new
-            {
-                d.Id, d.Name, d.AgentPlatform,
-                Health = unreachable.Contains(d.Id) ? MonitoringHealth.Unreachable :
-                    open.Any(a => a.DeviceId == d.Id && a.Severity == MonitorSeverity.Critical) ? MonitoringHealth.Critical :
-                    open.Any(a => a.DeviceId == d.Id) ? MonitoringHealth.Warning : MonitoringHealth.NoAlerts
-            });
+        var devices = ManagedHealth(db, now, unreachable).Where(d => targets.Contains(d.Id));
         var counts = Show(DashboardCard.Health) ? await devices.GroupBy(d => d.Health).Select(g => new { Health = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Health, g => g.Count, ct) : new Dictionary<MonitoringHealth, int>();
         // The home dashboard needs managed-device rows only for the unreachable list.
@@ -80,7 +134,7 @@ public sealed partial class MonitoringAdministration
         List<MonitoredDevice> rows = Show(DashboardCard.Unreachable) ? await devices.OrderByDescending(d => d.Health).ThenBy(d => d.Name).ThenBy(d => d.Id)
             .Skip(Math.Max(0, page) * size).Take(size)
             .Select(d => new MonitoredDevice(d.Id, d.Name, d.AgentPlatform, d.Health,
-                open.Count(a => a.DeviceId == d.Id), !online.Contains(d.Id))).ToListAsync(ct) : [];
+                open.Count(a => a.DeviceId == d.Id), d.Offline)).ToListAsync(ct) : [];
         var network = new List<NetworkSummary>();
         if (networkNeeded)
         {
@@ -92,30 +146,23 @@ public sealed partial class MonitoringAdministration
                 join s in db.Set<NetworkCheckState>() on new { TargetId = n.Id, MonitorId = m.Id }
                     equals new { s.TargetId, s.MonitorId } into all
                 from s in all.DefaultIfEmpty()
-                select new { n.Id, n.Name, n.IsService, m.SampleSeconds, s.CheckedUtc,
+                select new { n.Id, n.Name, n.IsService, m.SampleSeconds, m.AutomaticSnmp, s.CheckedUtc,
                     Healthy = s.TargetRevision == n.CheckRevision && s.MonitorRevision == m.Revision ? s.Healthy : null })
                 .ToListAsync(ct);
-            var alerts = await open.Where(a => a.DeviceId < 0).GroupBy(a => a.DeviceId)
-                .Select(g => new { Id = g.Key, Count = g.Count(), Critical = g.Any(a => a.Severity == MonitorSeverity.Critical) })
-                .ToDictionaryAsync(a => a.Id, ct);
+            var alerts = await NetworkAlertsAsync(db, null, ct);
             foreach (var group in states.GroupBy(s => s.Id))
             {
                 var alert = alerts.GetValueOrDefault(-group.Key);
                 var results = group.Select(s => !unavailable.Contains(-group.Key) &&
-                    s.CheckedUtc >= now.AddSeconds(-2 * s.SampleSeconds - 30) ? s.Healthy : null).ToArray();
-                var status = TargetHealth(true, blocked.Contains(-group.Key), results);
+                    s.CheckedUtc >= now.AddSeconds(-2 * s.SampleSeconds - 30) ? HealthResult(s.AutomaticSnmp, s.Healthy) : null).ToArray();
                 var availability = DeviceAvailability.Status(true, blocked.Contains(-group.Key), unavailable.Contains(-group.Key),
                     gates.GetValueOrDefault(group.Key), results);
-                var h = status == "Unreachable" ? MonitoringHealth.Unreachable :
-                    alert?.Critical == true ? MonitoringHealth.Critical :
-                    alert != null || status == "Failed" ? MonitoringHealth.Warning :
-                    status == "Unknown" ? MonitoringHealth.Unknown : MonitoringHealth.NoAlerts;
+                var h = TargetHealth(availability, results, alert);
                 counts[h] = counts.GetValueOrDefault(h) + 1;
                 if ((health == null || health == h) && (cards == null ||
                     Show(DashboardCard.Unreachable) && h == MonitoringHealth.Unreachable ||
-                    Show(DashboardCard.FailedServices) && group.First().IsService && status == "Failed"))
-                    network.Add(new(group.Key, group.First().Name, h, alert?.Count ?? 0, group.First().IsService, availability)
-                        { Failed = status == "Failed" });
+                    Show(DashboardCard.FailedServices) && group.First().IsService && h is MonitoringHealth.Warning or MonitoringHealth.Critical))
+                    network.Add(new(group.Key, group.First().Name, h, alert?.Count ?? 0, group.First().IsService, availability));
             }
         }
         else if (rows.Count != 0)
@@ -153,11 +200,16 @@ public sealed partial class MonitoringAdministration
                     select new DashboardUsage(d.Id, d.Name, r.Average)).Take(5).ToListAsync(ct);
             }
         }
+        var security = new Dictionary<DashboardCard, List<MonitorIncident>>();
+        if (cards != null)
+            foreach (var card in cards.Where(DashboardLayout.Security))
+                security[card] = await SecurityFilter(db, card == DashboardCard.SecurityHistory ? incidents : open, card)
+                    .OrderByDescending(a => a.ChangedUtc).Take(5).ToListAsync(ct);
         List<MonitorIncident> active = Show(DashboardCard.Active) ? await open.OrderByDescending(a => a.Severity).ThenByDescending(a => a.ChangedUtc).Take(5).ToListAsync(ct) : [];
         List<MonitorIncident> recovered = Show(DashboardCard.Recoveries) ? await incidents.Where(a => a.ClosedUtc != null && !a.Retired)
             .OrderByDescending(a => a.ClosedUtc).Take(5).ToListAsync(ct) : [];
         if (active.Count > 0) await AddImpactAsync(db, active, links: links, blocked: blocked, ct: ct);
-        return ServiceResult<MonitoringOverview>.Ok(new(counts, rows, total, active, recovered, canView, now) { Network = network, Highest = highest });
+        return ServiceResult<MonitoringOverview>.Ok(new(counts, rows, total, active, recovered, canView, now) { Network = network, Highest = highest, Security = security });
     }, logger);
 
     public Task<ServiceResult<DeviceMonitoring>> DeviceMonitoringAsync(int deviceId, int hours, CancellationToken ct,
@@ -196,6 +248,22 @@ public sealed partial class MonitoringAdministration
         {
             var assigned = await definitions.Where(m => targets.Any(t => t.MonitorId == m.Id)).OrderBy(m => m.Name).ToListAsync(ct);
             var ids = assigned.Select(m => m.Id).ToArray();
+            var performance = assigned.Where(m => m.Reporting == MonitorReporting.AlertsAndHistory &&
+                m.ReadSettings() is PerformanceSettings).ToDictionary(m => m.Id);
+            if (performance.Count != 0)
+            {
+                var tracked = performance.Keys.ToArray();
+                var latest = await db.Set<MonitorReading>().Where(r => r.DeviceId == deviceId && tracked.Contains(r.MonitorId)
+                    && r.Previous == null && r.Current == null)
+                    .GroupBy(r => r.MonitorId).Select(g => g.OrderByDescending(r => r.ObservedUtc).First()).ToListAsync(ct);
+                foreach (var reading in latest)
+                {
+                    var monitor = performance[reading.MonitorId];
+                    if (reading.Revision == monitor.Revision &&
+                        reading.ObservedUtc >= end.AddSeconds(-120 * monitor.HistoryMinutes - monitor.SampleSeconds))
+                        data.ThresholdExceeded[monitor.Id] = reading.Average >= ((PerformanceSettings)monitor.ReadSettings()).Thresholds().Warning;
+                }
+            }
             var memberships = DeviceGroupMembershipQuery.ForDevice(db, deviceId).Select(g => g.Id);
             var inherited = await (from p in db.Set<MonitoringProfile>()
                 where p.DirectCheckId != null && ids.Contains(p.DirectCheckId.Value) && p.Enabled

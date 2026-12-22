@@ -1,5 +1,5 @@
 <ConfigurationActions CanEdit="_canEdit" Busy="_busy" Label="@Loc[_windows ? "Monitoring.NewWindow" : "Monitoring.NewRule"]"
-                      Create="@(() => OpenAsync(null))" Refresh="LoadAsync" />
+                      Create="@(() => OpenAsync(null))" />
 <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
     <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
         Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"

@@ -135,7 +135,7 @@ public sealed class AgentController(AgentEnrollmentService enrollment, AgentChec
                 try
                 {
                     monitoring = await MonitoringConfigurationService.AgentAsync(db, deviceId, request.Platform, ct,
-                        request.SupportsMonitorChecks, request.SupportsSecurityChecks, request.SupportsLogChecks);
+                        request.SupportsMonitorChecks, request.SupportsSecurityChecks, request.SupportsLogChecks, request.SupportsSecurityDetections);
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {

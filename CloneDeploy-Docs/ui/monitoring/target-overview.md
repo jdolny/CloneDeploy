@@ -1,40 +1,12 @@
-# Network device overview
+# Network device and service overview
 
-The header shows the most recent check and the earliest scheduled check across the device. The checks table shows each check’s own times, assignment source, interval, current result and alert settings. A dash means no time is available. A hardware threshold uses the most recent successful SNMP system reading.
+Open **Monitoring > Network Devices** or **Monitoring > Services** and select a name. **Overview** shows current health and key readings. The header shows the most recent check and the earliest scheduled check in the server's local time zone. A dash means no time is available.
 
-Open **Monitoring > Network Devices** and select a target name. The overview shows its device type, address, source, assigned profiles and individual check results. Check times use the server’s local time zone. Select **Refresh** to request current data or **Edit** to change the target.
+Select [Checks](target-checks.md) for individual results, thresholds, schedules and service details. Select **Refresh** for current data or **Edit** to change the configuration.
 
 ## Template metrics
 
-The assigned [SNMP template](templates.md) groups current readings on the overview. Enable **Record history** in a template copy to keep selected metrics on **Performance**. Select **Named metric** or **Table metric** from the browser mapping menu to add custom readings.
-
-## Discover SNMP
-
-Save an [SNMP credential and monitoring source](targets.md) on a target, then open **Overview** and select **Discover SNMP**. You need administrator access, Monitoring View and Monitoring Edit. You can test a disabled target without a profile or template. A designated agent must be connected to the server handling the request. The server never silently substitutes itself for a disconnected probe.
-
-The report shows the current system identity, interface count, CPU, memory, temperature, port VLANs and PoE totals. A Cisco template also checks for stack members. A custom per-port power column adds a count of ports with power readings. The VLAN list shows up to 32 distinct IDs from the returned ports. **Partial results** means the interface snapshot was truncated.
-
-- **Available** means the device returned a usable reading, including zero.
-- **No reading** means the tested sources yielded no usable value. Check the SNMP view, instance indexes and device support. A slow device can also exhaust the poll deadline.
-- If the system check fails, check the selected source, UDP port and credentials. **Test OID** can test an individual numeric object even when the system group is inaccessible.
-
-Discovery runs the system and interface check with a 15-second timeout. It tries standard hardware tables and honors explicit OIDs on the selected template. The probe can request missing CPU and memory readings together and check temperature separately. The [Net-SNMP](https://www.net-snmp.org/docs/mibs/ucdavis.html) alternatives calculate CPU usage from idle time and non-free memory from free and total RAM. That memory figure can include caches. The [LM-SENSORS](https://ipnetwork-monitor.com/mibs/LM-SENSORS-MIB/lmTempSensorsValue.shtml) alternative tests temperature instance 1 in thousandths of a degree Celsius. Discovery checks these specific sources only.
-
-## Browse and map numeric readings
-
-1. On a saved target, select **SNMP browser**. Choose a **MIB branch** or select **Custom numeric column** and enter a column OID without its row index. Custom columns need at least 11 numeric components under 1.3.6.1.2.1 or 1.3.6.1.4.1.
-2. Select **Read branch**. Each request examines up to 128 objects using the configured source and credential. Only numeric values appear. Use **Load more** to continue, up to 1,024 displayed values. Search filters the loaded OIDs, names and values.
-3. Choose **Map reading** on a row and select its role. The draft starts with the assigned template if present. You can read another branch to add more readings. Check the units and indexes against the device MIB.
-4. Enter a unique **Template name** and select **Save template**. Edit the target, select the saved [template](targets.md) and save the target to use it for scheduled checks. Other targets can reuse the template.
-
-For example, select the UCD-SNMP-MIB memory branch (1.3.6.1.4.1.2021.4) and map memAvailReal as **Free memory OID**. CloneDeploy pairs it with memTotalReal and selects **Free and total**. This explicit mapping is optional when **Host resources** already finds the reading.
-
-## Test a numeric OID
-
-1. Select **Test OID** and enter a **Value OID**. Include the full instance, such as 1.3.6.1.2.1.33.1.2.4.0 for UPS charge. Use digits and dots without a leading dot.
-2. Optionally enter a **Capacity OID** for a percentage. Set a **Multiplier** and **Unit** to convert the reading.
-3. Select **Read value**. Compare the raw values with the calculated result. The calculation matches an [SNMP value check](monitors.md). For example, 50 out of 200 with a multiplier of 1 gives 25%.
-4. Use **Close SNMP results** to dismiss the report. A test never saves a check, changes a template, replaces scheduled inventory or affects alerts. To collect a reading regularly, configure the appropriate template or check separately.
+The assigned [SNMP template](templates.md) groups current readings on the overview. Enable **Record history** in a template copy to keep selected metrics on **Performance**. Choose **Add metric** in the template editor to include custom readings.
 
 ## SNMP system information
 
@@ -50,20 +22,8 @@ The standard host readings average processor loads and calculate the used percen
 
 ## Target status
 
-**Failed** means a check returned a failure. **Unknown** means a current result is unavailable. **Unreachable** means all configured paths through [parent targets](target-dependencies.md) are down. Disabled targets are excluded from polling.
+**Status** shows [overall health](overview.md). **Warning** and **Critical** reflect open alerts, including port alerts. **Offline** means the designated availability check failed. **Unknown** indicates missing or stale data with no open alert. Services show the most recent check outcome under **Last result**.
 
-## TLS certificate expiry
+Numeric checks show **Normal**, **Threshold exceeded** or **No data**. A reading can cross a threshold before the configured alert duration elapses. The check result can return to normal while an alert waits for its recovery duration.
 
-**Days remaining** is measured at the last check. A value of zero means fewer than 24 hours remain. Negative values indicate an expired certificate. **Certificate subject** identifies the presented leaf certificate and **Expires** shows its expiration date and time. The subject can include a wildcard or several distinguished name fields. An empty subject falls back to the certificate’s DNS name when available.
-
-Review the check status alongside the dates. An invalid certificate can still have time remaining. A validation failure remains a failed check even when the certificate details are available.
-
-## Service identity and time
-
-TLS checks show the issuer, hostname match and SHA-256 fingerprint when a certificate is available. SSH checks show the host key fingerprint. When change alerts are enabled, compare the baseline and current fingerprints. After verifying a planned change, select **Accept fingerprint** with Monitoring Edit permission. A fresh check and the configured healthy duration determine recovery. An invalid TLS certificate still fails validation.
-
-For NTP, a positive clock offset means the remote clock is ahead of the monitoring source. Compare readings from multiple servers if the source's own clock may be wrong.
-
-## DNS results
-
-For [DNS resolution](services.md#dns-resolution), review the record type, resolver and **Resolved values**. When the answer set changes, compare it with **Baseline**. If you have Monitoring Edit permission and the change is intentional, select **Accept baseline**. Refresh the page if the check has run again since you opened it.
+**Unreachable** means all configured paths through [parent targets](target-dependencies.md) are down. Disabled targets are excluded from polling.

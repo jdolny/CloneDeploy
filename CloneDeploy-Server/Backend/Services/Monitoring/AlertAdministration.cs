@@ -1,5 +1,6 @@
 using CloneDeploy_Agent.Contracts;
 using CloneDeploy_Server.Backend.Common;
+using CloneDeploy_Server.Backend.Data;
 using CloneDeploy_Server.Backend.Data.Models;
 using CloneDeploy_Server.Backend.Enum;
 using Microsoft.EntityFrameworkCore;
@@ -17,12 +18,31 @@ public sealed record AlertTargets(List<MonitoringOption> Profiles, List<Monitori
 
 public sealed partial class MonitoringAdministration
 {
+    private static readonly MonitorType[] SecurityChecks = MonitorCatalog.Entries.Where(s => s.Category == MonitorCategory.Security ||
+        s.Type == MonitorType.FileChanged).Select(s => s.Type).ToArray();
+
+    private static IQueryable<MonitorIncident> SecurityFilter(CloneDeployDbContext db, IQueryable<MonitorIncident> source,
+        DashboardCard? card)
+    {
+        if (card == null || !DashboardLayout.Security(card.Value)) return source;
+        if (card == DashboardCard.PendingChanges)
+            return source.Where(a => a.FileHash != null && a.BaselineAcceptedUtc == null && a.ClosedUtc == null);
+        if (card == DashboardCard.ProtectionDisabled)
+            return source.Where(a => a.CheckType == MonitorType.DefenderDisabled || a.CheckType == MonitorType.FirewallDisabled);
+        if (card == DashboardCard.AuthenticationFailures)
+            return source.Where(a => a.CheckType == MonitorType.FailedLogins ||
+                (a.CheckType == MonitorType.SecurityEvent || a.CheckType == MonitorType.SecurityJournal || a.CheckType == MonitorType.SecurityWeb)
+                && db.Set<MonitorDefinition>().Any(m => m.Id == a.MonitorId && m.Revision == a.Revision &&
+                    EF.Functions.JsonContains(m.SettingsJson, "{\"authentication\":true}")));
+        return source.Where(a => a.CheckType != null && SecurityChecks.Contains(a.CheckType.Value));
+    }
+
     public Task<ServiceResult<AlertPage>> AlertsAsync(bool history, string? search, MonitorSeverity? severity,
-        int page, int size) => ServiceOperations.RunAsync(async () =>
+        int page, int size, DashboardCard? filter = null) => ServiceOperations.RunAsync(async () =>
     {
         if (!await ViewAsync()) return ServiceResult<AlertPage>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
-        var query = db.Set<MonitorIncident>().AsNoTracking().Where(x => history || x.ClosedUtc == null);
+        var query = SecurityFilter(db, db.Set<MonitorIncident>().AsNoTracking().Where(x => history || x.ClosedUtc == null), filter);
         if (severity != null) query = query.Where(x => x.Severity == severity);
         if (!string.IsNullOrWhiteSpace(search))
         {

@@ -1,0 +1,33 @@
+.network-checks {
+    container-type: inline-size;
+    padding: 4px 8px;
+    color: var(--mud-palette-text-primary);
+}
+.network-checks ::deep .destination-status::before {
+    content: "";
+    display: inline-block;
+    flex: none;
+    height: 9px;
+    width: 9px;
+    border-radius: 50%;
+    background: var(--mud-palette-text-secondary);
+}
+.network-checks ::deep .destination-status[data-outcome="Available"]::before {
+    background: var(--mud-palette-success);
+}
+.network-checks ::deep .destination-status[data-outcome="MetricTriggered"]::before {
+    background: var(--mud-palette-warning);
+}
+.network-checks ::deep .destination-status[data-outcome="NoResponse"]::before,
+.network-checks ::deep .destination-status[data-outcome="ResolutionFailed"]::before {
+    background: var(--mud-palette-error);
+}
+.network-checks ::deep .destination-status::before { margin-right: 8px; }
+.network-checks ::deep .destination-results :is(th, td):nth-child(n+3) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.network-checks ::deep .device-checks .mud-table-container { overflow-x: auto; }
+.network-checks ::deep .device-checks td { font-variant-numeric: tabular-nums; }
+.network-checks ::deep .device-checks :is(th, td:nth-last-child(-n+3)),
+.network-checks ::deep .destination-results th { white-space: nowrap; }

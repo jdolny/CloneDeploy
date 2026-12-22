@@ -77,6 +77,7 @@ public sealed class MonitoringAlertWorker(IServiceScopeFactory scopes, TimeProvi
                 {
                     await offline.EvaluateAsync(db, ct);
                     await scope.ServiceProvider.GetRequiredService<MonitorNotifications>().EvaluateAsync(db, ct);
+                    await Remediation.ProcessAsync(factory, scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>(), ct);
                 }
                 finally { await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_unlock(68333, 0)", CancellationToken.None); }
             }

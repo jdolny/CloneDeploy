@@ -1,0 +1,88 @@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">@Loc["Monitoring.Remediation"] · @Name</MudText></TitleContent>
+    <DialogContent>
+        @if (_plan is { } plan)
+        {
+            @if (!plan.Current) { <MudAlert Severity="Severity.Warning">@Loc["Monitoring.RemediationChanged"]</MudAlert> }
+            <MudSelect T="Guid?" @bind-Value="_script" Label="@Loc["Monitoring.RemediationScript"]" Clearable="true"
+                       Variant="Variant.Outlined" Disabled="_busy" Class="mt-3">
+                @foreach (var script in plan.Choices)
+                {
+                    <MudSelectItem T="Guid?" Value="@((Guid?)script.Id)">@script.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSwitch T="bool" Color="Color.Primary" Disabled="@(_script == null || _busy)" @bind-Value="_automatic"
+                       Label="@Loc["Monitoring.RunOnOpen"]" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Disabled="_busy" OnClick="Instance.Cancel">@Loc["Common.Cancel"]</MudButton>
+        <MudButton Disabled="@(_busy || _plan == null)" Variant="Variant.Outlined" Color="Color.Primary" OnClick="Save">@Loc["Common.Save"]</MudButton>
+        @if (Incident != null)
+        {
+            <MudButton Disabled="@(_busy || _script == null || _plan?.Current != true || _plan.Action != _script || _plan.Automatic != _automatic)"
+                       Variant="Variant.Filled" Color="Color.Primary" OnClick="Run">@Loc["Monitoring.RunRemediation"]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter] public int DeviceId { get; set; }
+    [Parameter] public int MonitorId { get; set; }
+    [Parameter] public Guid Revision { get; set; }
+    [Parameter] public Guid? Incident { get; set; }
+    [Parameter] public string Name { get; set; } = "";
+    private RemediationPlan? _plan;
+    private Guid? _script;
+    private bool _automatic, _busy;
+
+    internal static async Task Open(IDialogService dialog, int deviceId, int monitor, Guid revision, string name, Guid? incident = null)
+    {
+        var args = new DialogParameters<RemediationDialog>
+        {
+            { x => x.DeviceId, deviceId }, { x => x.MonitorId, monitor }, { x => x.Revision, revision },
+            { x => x.Name, name }, { x => x.Incident, incident }
+        };
+        var popup = await dialog.ShowAsync<RemediationDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small });
+        await popup.Result;
+    }
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        var result = await Monitoring.RemediationAsync(DeviceId, MonitorId, Revision);
+        if (!result.HasData) { Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error); Instance.Cancel(); return; }
+        _plan = result.Data;
+        _script = _plan.Choices.Any(s => s.Id == _plan.Action) ? _plan.Action : null;
+        _automatic = _plan.Current && _plan.Automatic;
+    }
+
+    private async Task Save()
+    {
+        if (_busy || _plan == null) return;
+        _busy = true;
+        try
+        {
+            var result = await Monitoring.SaveRemediationAsync(DeviceId, MonitorId, Revision, _plan.Revision, _script, _automatic);
+            if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
+            else if (Incident == null || _script == null) Instance.Close();
+            else { await Load(); Snackbar.Add(Loc["Monitoring.PlanSaved"], Severity.Success); }
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task Run()
+    {
+        if (_busy || _plan == null || Incident == null) return;
+        _busy = true;
+        try
+        {
+            var result = await Monitoring.RunRemediationAsync(Incident.Value, _plan.Revision);
+            if (result.Success) { Snackbar.Add(Loc["Monitoring.RemediationQueued"], Severity.Success); Instance.Close(); }
+            else Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
+        }
+        finally { _busy = false; }
+    }
+}

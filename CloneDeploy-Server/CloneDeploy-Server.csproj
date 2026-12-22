@@ -2,6 +2,7 @@
     <Import Project="../Build/ServerRuntime.props" />
 
     <ItemGroup>
+    <None Update="CrowdSecurity-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <!-- Installation-specific overrides must never enter an upgrade payload. -->
       <Content Update="server.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
       <None Update="server.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />

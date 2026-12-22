@@ -56,9 +56,29 @@ internal static class WindowsSecurity
     internal static int Failures(OccurrenceSettings settings, CancellationToken ct) =>
         CountEvents("Security", 4625, settings, ct);
 
-    internal static int CountEvents(string channel, int eventId, OccurrenceSettings settings, CancellationToken ct)
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    private static extern bool EvtRender(nint context, nint handle, int flags, int size, [Out] byte[]? buffer,
+        out int used, out int properties);
+
+    private static Dictionary<string, string> EventFields(nint handle)
     {
-        // Query newest first and count handles only. Never render event payloads.
+        EvtRender(0, handle, 1, 0, null, out var size, out _);
+        if (size is <= 0 or > 1048576) throw new InvalidDataException();
+        var buffer = new byte[size];
+        if (!EvtRender(0, handle, 1, size, buffer, out var used, out _)) throw new Win32Exception();
+        var xml = System.Xml.Linq.XElement.Parse(System.Text.Encoding.Unicode.GetString(buffer, 0, used).TrimEnd('\0'));
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var data in xml.Descendants().Where(x => x.Name.LocalName == "Data"))
+            if ((string?)data.Attribute("Name") is { } name) fields[name] = data.Value;
+        var time = xml.Descendants().FirstOrDefault(x => x.Name.LocalName == "TimeCreated");
+        if ((string?)time?.Attribute("SystemTime") is { } timestamp) fields["@timestamp"] = timestamp;
+        return fields;
+    }
+
+    internal static int CountEvents(string channel, int eventId, OccurrenceSettings settings, CancellationToken ct,
+        Action<Dictionary<string, string>>? consume = null)
+    {
+        // Basic counts use handles only. Detection rules inspect selected fields locally.
         const int channelPath = 1, reverse = 0x200, noMoreItems = 259;
         var filter = $"*[System[EventID={eventId} and TimeCreated[timediff(@SystemTime) <= {settings.WindowMinutes * 60000}]]]";
         var query = EvtQuery(0, channel, filter, channelPath | reverse);
@@ -67,7 +87,7 @@ internal static class WindowsSecurity
         {
             int count = 0;
             var events = new nint[64];
-            while (count < settings.Count)
+            while (consume != null || count < settings.Count)
             {
                 ct.ThrowIfCancellationRequested();
                 if (!EvtNext(query, events.Length, events, 5000, 0, out int returned))
@@ -76,7 +96,12 @@ internal static class WindowsSecurity
                     if (error == noMoreItems) break;
                     throw new Win32Exception(error);
                 }
-                for (int i = 0; i < returned; i++) EvtClose(events[i]);
+                try
+                {
+                    if (consume != null)
+                        for (int i = 0; i < returned; i++) consume(EventFields(events[i]));
+                }
+                finally { for (int i = 0; i < returned; i++) EvtClose(events[i]); }
                 count += returned;
             }
             return count;

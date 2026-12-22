@@ -21,13 +21,20 @@ internal static class AlertLifecycle
         public Guid Revision { get; init; }
     }
 
+    private static MonitorType[] For(string platform) => MonitorCatalog.Entries.Where(s => s.Platforms.Contains(platform))
+        .Select(s => s.Type).ToArray();
+    private static readonly MonitorType[] WindowsChecks = For(AgentPlatform.Windows);
+    private static readonly MonitorType[] MacChecks = For(AgentPlatform.MacOS);
+    private static readonly MonitorType[] LinuxChecks = For(AgentPlatform.Linux);
+
     internal static IQueryable<Target> Targets(CloneDeployDbContext db) =>
         from p in db.Set<MonitoringProfile>()
         where !p.Network && p.Enabled
         from m in p.Monitors
         from d in DeviceGroupMembershipQuery.AllDevices(db)
-        where (m.Type != MonitorType.WindowsEvent || d.AgentPlatform == AgentPlatform.Windows) &&
-              (m.Type != MonitorType.JournalPattern && m.Type != MonitorType.LoadAverage || d.AgentPlatform == AgentPlatform.Linux) &&
+        where (d.AgentPlatform == AgentPlatform.Windows && WindowsChecks.Contains(m.Type) ||
+               d.AgentPlatform == AgentPlatform.MacOS && MacChecks.Contains(m.Type) ||
+               d.AgentPlatform == AgentPlatform.Linux && LinuxChecks.Contains(m.Type)) &&
               (m.Type != MonitorType.Script ||
                d.AgentPlatform == AgentPlatform.Windows && m.WindowsScriptId != null ||
                d.AgentPlatform == AgentPlatform.Linux && m.LinuxScriptId != null ||
@@ -82,6 +89,9 @@ internal static class AlertLifecycle
                 a.MonitorId == monitorId && a.Revision == revision && a.ClosedUtc >= at && !a.Retired, ct)) return;
             alert = new MonitorIncident { DeviceId = deviceId, MonitorId = monitorId, DeviceName = deviceName,
                 MonitorName = name, ValueUnit = unit, Revision = revision, StartedUtc = at };
+            if (monitorId > 0)
+                alert.CheckType = await db.Set<MonitorDefinition>().Where(m => m.Id == monitorId)
+                    .Select(m => (MonitorType?)m.Type).SingleOrDefaultAsync(ct);
             db.Add(alert);
             kind = AlertEventKind.Opened;
         }
@@ -108,6 +118,10 @@ internal static class AlertLifecycle
         alert.Severity = level ?? alert.Severity;
         var windows = await db.Set<MonitorMaintenance>().AsNoTracking().Where(w => w.Enabled).ToArrayAsync(ct);
         alert.InMaintenance = await MaintenanceAsync(db, alert, windows, at, ct);
+        if (deviceId > 0 && kind == AlertEventKind.Opened && !alert.InMaintenance)
+            alert.PendingRemediation = await db.Set<DeviceRemediation>().Where(p => p.DeviceId == deviceId &&
+                p.MonitorId == monitorId && p.Automatic && p.MonitorRevision == revision)
+                .Select(p => (Guid?)p.Revision).SingleOrDefaultAsync(ct);
         alert.Record(kind, at, detail, notify: true);
         if (deviceId < 0 || monitorId == 0)
         {

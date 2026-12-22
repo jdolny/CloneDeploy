@@ -2,26 +2,19 @@
     <TitleContent>
         <MudText Typo="Typo.h6" Style="overflow-wrap:anywhere">
             <MudIcon Icon="@Icons.Material.Filled.SettingsEthernet" Color="Color.Primary" Class="mr-2" />
-            @(Rows.Count == 1 ? Names : $"{Loc["Monitoring.PortSelected"]} ({Rows.Count})")
+            @(Watch?.DisplayName ?? PortSelection.Identity(Row))
         </MudText>
     </TitleContent>
     <DialogContent>
-        @if (Rows.Count == 1)
-        {
-            <MudGrid Spacing="2" Class="mb-3">
-                @foreach (var item in Details)
-                {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudText Typo="Typo.caption" Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring." + item.Key]</MudText>
-                        <MudText Style="overflow-wrap:anywhere">@item.Value</MudText>
-                    </MudItem>
-                }
-            </MudGrid>
-        }
-        else
-        {
-            <MudText Style="overflow-wrap:anywhere">@Names</MudText>
-        }
+        <MudGrid Spacing="2" Class="mb-3">
+            @foreach (var item in Details)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudText Typo="Typo.caption" Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring." + item.Key]</MudText>
+                    <MudText Style="overflow-wrap:anywhere">@item.Value</MudText>
+                </MudItem>
+            }
+        </MudGrid>
         @if (CanEdit)
         {
             <MudDivider Class="my-4" />
@@ -36,6 +29,9 @@
                     {
                         <MudItem xs="12" sm="6" md="4"><MudSwitch @bind-Value="_edit.History" Color="Color.Primary" Label="@Loc["Monitoring.TrafficHistory"]" /></MudItem>
                         <MudItem xs="12" sm="6" md="4"><MudSwitch @bind-Value="_edit.Utilization" Color="Color.Primary" Label="@Loc["Monitoring.HighTraffic"]" /></MudItem>
+                        <MudItem xs="12">
+                            <MudTextField T="string" @bind-Value="_edit.Label" Label="@Loc["Monitoring.PortLabel"]" MaxLength="@PortOptions.MaxLabelLength" Clearable="true" Variant="Variant.Outlined" />
+                        </MudItem>
                         <MudItem xs="12" sm="6"><MudNumericField T="double?" @bind-Value="_edit.InMbps" Min="0.001" Max="100000000" Clearable="true" Label="@Loc["Monitoring.InCapacity"]" Variant="Variant.Outlined" /></MudItem>
                         <MudItem xs="12" sm="6"><MudNumericField T="double?" @bind-Value="_edit.OutMbps" Min="0.001" Max="100000000" Clearable="true" Label="@Loc["Monitoring.OutCapacity"]" Variant="Variant.Outlined" /></MudItem>
                         @if (_edit.Utilization)
@@ -68,7 +64,7 @@
         }
     </DialogContent>
     <DialogActions>
-        @if (Single is { Options.Bandwidth: true } watch)
+        @if (Watch is { Options.Bandwidth: true } watch)
         {
             <MudButton StartIcon="@Icons.Material.Filled.ShowChart" Color="Color.Primary" Disabled="_busy"
                        OnClick="@(() => DialogInstance.Close(DialogResult.Ok(watch.Port.Index)))">@Loc["Monitoring.ViewBandwidth"]</MudButton>
@@ -78,20 +74,18 @@
         @if (CanEdit)
         {
             <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Save" Disabled="_busy">
-                @(Rows.Count > 1 ? Loc["Monitoring.ApplyPorts"] : Loc[LocKeys.Common.Save])
+                @Loc[LocKeys.Common.Save]
             </MudButton>
         }
     </DialogActions>
 </MudDialog>
 @code {
     [CascadingParameter] private IMudDialogInstance DialogInstance { get; set; } = null!;
-    [Parameter] public string Names { get; set; } = "";
     [Parameter] public (string Key, string Value)[] Details { get; set; } = [];
     [Parameter, EditorRequired] public NetworkEdit Target { get; set; } = null!;
-    [Parameter, EditorRequired] public List<SnmpInterface> Rows { get; set; } = [];
-    [Parameter, EditorRequired] public Dictionary<int, PortView> Watches { get; set; } = [];
+    [Parameter, EditorRequired] public SnmpInterface Row { get; set; } = null!;
+    [Parameter] public PortView? Watch { get; set; }
     [Parameter] public bool CanEdit { get; set; }
-    private PortView? Single => Rows.Count == 1 ? Watches.GetValueOrDefault(Rows[0].Index) : null;
     private PortOptions _edit = new();
     private string? _error;
     private bool _busy;
@@ -102,7 +96,7 @@
         set => _edit.ExpectedSpeed = value.HasValue ? (long)Math.Round(value.Value * 1e6) : null;
     }
 
-    protected override void OnInitialized() => _edit = Single is { } watch ? watch.Options with { } : new PortOptions();
+    protected override void OnInitialized() => _edit = Watch is { } watch ? watch.Options with { } : new PortOptions();
     private void Bandwidth(bool enabled)
     {
         _edit.Bandwidth = enabled;
@@ -110,14 +104,13 @@
     }
     private async Task Save()
     {
-        if (_busy || !CanEdit || Rows.Count == 0) return;
+        if (_busy || !CanEdit) return;
         await _form.ValidateAsync();
         if (!_form.IsValid) return;
         _busy = true;
         _error = null;
-        var selected = Rows.Select(row => new PortSelection(row.Index, PortSelection.Identity(row), row.Type,
-            Watches.GetValueOrDefault(row.Index)?.Port.Revision ?? Guid.Empty)).ToList();
-        var result = await Monitoring.SavePortsAsync(Target.Id, Target.Revision, selected, _edit);
+        var selected = new PortSelection(Row.Index, PortSelection.Identity(Row), Row.Type, Watch?.Port.Revision ?? Guid.Empty);
+        var result = await Monitoring.SavePortsAsync(Target.Id, Target.Revision, [selected], _edit);
         if (result.Success)
         {
             Snackbar.Add(Loc["Monitoring.PortsSaved"], Severity.Success);

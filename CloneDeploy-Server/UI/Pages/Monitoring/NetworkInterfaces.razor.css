@@ -17,9 +17,10 @@
     align-items: center;
     gap: 6px;
 }
-.ports { flex-wrap: wrap; align-items: flex-start; row-gap: 16px; }
-.pair { display: grid; gap: 6px; }
-.pair:nth-child(6n) { margin-right: 10px; }
+.port-groups { display: flex; gap: 24px; overflow-x: auto; }
+.ports { align-items: flex-start; padding: 4px; }
+.pair { display: grid; flex: none; gap: 6px; }
+.pair:nth-child(6n):not(:last-child) { margin-right: 10px; }
 .port {
     position: relative;
     display: flex;
@@ -47,7 +48,7 @@
     background: var(--mud-palette-primary);
 }
 .port:hover { border-color: var(--mud-palette-primary); }
-.port:focus-visible, .port[aria-pressed="true"] { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
+.port:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
 .socket {
     width: 26px;
     height: 20px;

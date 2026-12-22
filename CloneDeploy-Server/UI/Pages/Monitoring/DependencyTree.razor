@@ -35,14 +35,7 @@
     private string? _error;
     private const int PageSize = 10;
 
-    private RenderFragment Health(string status) => @<MudChip T="string" Size="Size.Small" Color="@Tone(status)">@Loc["Monitoring." + status]</MudChip>;
-    private static Color Tone(string status) => status switch
-    {
-        "Healthy" or "AvailabilityOnline" => Color.Success,
-        "Failed" or "AvailabilityOffline" or "HealthCritical" => Color.Error,
-        "Unreachable" or "HealthWarning" => Color.Warning,
-        _ => Color.Default
-    };
+    private RenderFragment Health(string status) => @<MudChip T="string" Size="Size.Small" Color="@NetworkHeader.StatusColor(status)">@Loc["Monitoring." + status]</MudChip>;
 
     private RenderFragment Branch(int id, bool up, string path) => @<div class="ml-3 pl-3" style="border-left:1px solid var(--mud-palette-lines-default)">
         @{
@@ -65,7 +58,7 @@
                 <MudLink Href="@(node.Id < 0 ? $"/monitoring/targets/{-node.Id}?dependencies=true" : $"/devices/manage/{node.Id}?tab=monitoring")">@node.Name</MudLink>
                 @if (count > 0) { <MudText Typo="Typo.caption">(@count)</MudText> }
                 @Health(node.Status)
-                <MudText Typo="Typo.caption" Color="@Tone(link.Status)">@link.Monitor · @Loc["Monitoring." + link.Status]</MudText>
+                <MudText Typo="Typo.caption" Color="@NetworkHeader.StatusColor(link.Status)">@link.Monitor · @Loc["Monitoring." + link.Status]</MudText>
             </div>
             @if (expanded && count > 0) { @Branch(node.Id, up, key) }
         }

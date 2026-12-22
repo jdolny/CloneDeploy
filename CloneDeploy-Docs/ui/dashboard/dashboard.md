@@ -24,8 +24,10 @@ Users with Monitoring View can select these cards.
 | Active alerts and Recent recoveries | Up to five alerts or recoveries. Select a check to see its timeline. |
 | Bandwidth | Up to five monitored interfaces ordered by utilization. Select a port to open its bandwidth graph. |
 | Unreachable devices | Devices blocked by an upstream dependency. |
-| Failed services | Services with a failed current check. |
+| Services with alerts | Services with active warnings or critical alerts. |
 | Highest CPU utilization, Highest memory utilization and Highest disk usage | The five highest latest reported averages for each metric from the past hour. These require checks with history enabled. |
+
+The optional security cards are **Security alerts**, **Changes awaiting approval**, **Recent security incidents**, **Disabled protection** and **Excessive authentication failures**. Each lists up to five incidents. Select **View all** to open a filtered [alert report](../monitoring/alerts.md).
 
 Monitoring cards refresh every 30 seconds. The rest of the dashboard refreshes every five minutes. Automatic refresh pauses while the browser tab is hidden or the layout is being edited. Select **Refresh** to update all visible cards and notices.
 

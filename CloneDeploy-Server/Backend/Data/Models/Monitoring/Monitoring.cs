@@ -20,6 +20,7 @@ public sealed class MonitorDefinition
     public int HistoryMinutes { get; set; } = 5;
 
     public bool AutomaticSnmp { get; set; }
+    public bool AutomaticPing { get; set; }
     public bool Local { get; set; }
     public bool ServiceOnly { get; set; }
     public string? BuiltInKey { get; set; }

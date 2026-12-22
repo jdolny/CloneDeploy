@@ -5,6 +5,17 @@ namespace CloneDeploy_Server.Backend.Services;
 
 public sealed record PortOptions
 {
+    public const int MaxLabelLength = 80;
+    public string? Label { get; set; }
+    internal string DisplayName(string name) => Bandwidth && !string.IsNullOrWhiteSpace(Label) ? $"{Label} · {name}" : name;
+    internal string AlertName(string name, PortCondition condition) => $"{DisplayName(name)} · " + (condition switch
+    {
+        PortCondition.Down => "Link down",
+        PortCondition.Speed => "Link speed changed",
+        PortCondition.Errors => "Errors or discards",
+        _ => "High utilization"
+    });
+
     public bool Bandwidth { get; set; }
     public bool History { get; set; }
     public bool Down { get; set; }
@@ -22,7 +33,8 @@ public sealed record PortOptions
 
     public bool Enabled => Bandwidth || Down || Speed || Errors;
     private static bool Capacity(double? value) => value is null or (>= 0.001 and <= 100000000);
-    internal bool Valid() => IntervalSeconds is >= 30 and <= 3600 && DurationSeconds is >= 0 and <= 86400 &&
+    internal bool Valid() => (Label == null || Label.Length <= MaxLabelLength && !Label.Any(char.IsControl)) &&
+        IntervalSeconds is >= 30 and <= 3600 && DurationSeconds is >= 0 and <= 86400 &&
         (!History && !Utilization || Bandwidth) && WarningPercent is > 0 and < 100 &&
         CriticalPercent > WarningPercent && CriticalPercent <= 100 && Capacity(InMbps) && Capacity(OutMbps) &&
         ErrorCount > 0 && (!Speed || ExpectedSpeed is > 0);
@@ -79,7 +91,7 @@ internal sealed record PortMetrics(double? InBps, double? OutBps, double? Percen
     }
 
     // Null = unavailable. Never recover an active alert from a missing counter.
-    internal (bool? Failed, bool Critical, string Label, string? Detail) Condition(PortCondition kind,
+    internal (bool? Failed, bool Critical, string? Detail) Condition(PortCondition kind,
         PortReading r, PortOptions options) => kind switch
     {
         PortCondition.Down => (r.Admin == InterfaceAdmin.Down ? false :
@@ -88,12 +100,12 @@ internal sealed record PortMetrics(double? InBps, double? OutBps, double? Percen
                 InterfaceOper.Up => false,
                 InterfaceOper.Down or InterfaceOper.LowerLayerDown or InterfaceOper.NotPresent => true,
                 _ => (bool?)null
-            }, true, "Link down", r.Oper.ToString()),
+            }, true, r.Oper.ToString()),
         PortCondition.Speed => (r.Oper == InterfaceOper.Up && r.SpeedBps != null ? r.SpeedBps != options.ExpectedSpeed : null,
-            false, "Link speed changed", $"{r.SpeedBps} bps"),
+            false, $"{r.SpeedBps} bps"),
         PortCondition.Errors => (Errors.HasValue ? Errors >= options.ErrorCount : null,
-            false, "Errors or discards", $"{Errors} errors or discards"),
+            false, $"{Errors} errors or discards"),
         _ => (Percent.HasValue ? Percent >= options.WarningPercent : null,
-            Percent >= options.CriticalPercent, "High utilization", $"{Percent:0.#}%")
+            Percent >= options.CriticalPercent, $"{Percent:0.#}%")
     };
 }

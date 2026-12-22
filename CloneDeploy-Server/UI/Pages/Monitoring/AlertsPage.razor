@@ -4,77 +4,107 @@
 @implements IDisposable
 
 <AppPageTitle Text="@Title" />
-<MonitoringTabs />
-<MudPaper Class="device-list-filters device-search-panel" Elevation="0">
-    <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" @bind-Value:after="Reset" DebounceInterval="300" Clearable="true"
-        Placeholder="@Loc["Monitoring.AlertSearch"]" aria-label="@Loc["Monitoring.AlertSearch"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-        Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
-    <MudSelect T="MonitorSeverity?" Label="@Loc["Monitoring.Severity"]" @bind-Value="_severity" @bind-Value:after="Reset"
-               Clearable="true" Margin="Margin.Dense" Variant="Variant.Outlined">
-        @foreach (var level in System.Enum.GetValues<MonitorSeverity>())
-        {
-            <MudSelectItem T="MonitorSeverity?" Value="@level">@Loc["Monitoring.Severity" + level]</MudSelectItem>
-        }
-    </MudSelect>
-</MudPaper>
-<MudDataGrid @key="_version" @ref="_grid" T="MonitorIncident" ServerData="LoadAsync" SortMode="SortMode.None"
-             Dense="true" Outlined="true" Elevation="0" Hover="true" RowsPerPage="@Constants.UI.DefaultPageSize"
-             HorizontalScrollbar="true" Class="device-list-grid mb-8">
-    <ToolBarContent>
-        <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" Color="Color.Primary" />
-        <MudText Typo="Typo.h6">@Title</MudText>
-        <MudSpacer />
-        <MudButton OnClick="RefreshAsync">@Loc["Common.Refresh"]</MudButton>
-    </ToolBarContent>
-    <Columns>
-        <TemplateColumn Title="@Loc["Monitoring.Severity"]">
-            <CellTemplate>
-                <MudChip T="string" Size="Size.Small" Color="@(context.Item.Severity == MonitorSeverity.Critical ? Color.Error : Color.Warning)">
-                    @Loc["Monitoring.Severity" + context.Item.Severity]
-                </MudChip>
-            </CellTemplate>
-        </TemplateColumn>
-        <PropertyColumn Property="x => x.DeviceName" Title="@Loc["Monitoring.Subject"]" />
-        <TemplateColumn Title="@Loc["Monitoring.EditMonitor"]">
-            <CellTemplate><button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item.Id))">@context.Item.MonitorName</button></CellTemplate>
-        </TemplateColumn>
-        @if (!_history)
-        {
-            <TemplateColumn Title="@Loc["Monitoring.Impact"]">
-                <CellTemplate>
-                    @if (context.Item.Impact is { } impact)
-                    {
-                        <button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item.Id))">
-                            @Loc["Monitoring.AffectedCount", impact.AffectedCount]
-                        </button>
-                        <MudText Typo="Typo.caption">@Loc["Monitoring.PausedAlerts", impact.PausedAlerts]</MudText>
-                    }
-                    else { <span>—</span> }
-                </CellTemplate>
-            </TemplateColumn>
-        }
-        <TemplateColumn Title="@Loc["Monitoring.Value"]">
-            <CellTemplate>@(context.Item.Value is double v ? context.Item.FormatValue(v) : "—")</CellTemplate>
-        </TemplateColumn>
-        <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.StartedUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
-        @if (_history)
-        {
-            <TemplateColumn Title="@Loc["Monitoring.Closed"]"><CellTemplate>@context.Item.ClosedUtc?.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
-        }
-        <TemplateColumn Title="@Loc["Monitoring.Elapsed"]"><CellTemplate>@Elapsed(context.Item)</CellTemplate></TemplateColumn>
-        <TemplateColumn Title="@Loc["Monitoring.Status"]">
-            <CellTemplate>
-                @Loc["Monitoring." + Status(context.Item)]
-                @if (context.Item.Muted) { <MudIcon Icon="@Icons.Material.Filled.NotificationsOff" Size="Size.Small" Title="@Loc["Monitoring.Muted"]" /> }
-                @if (context.Item.InMaintenance) { <MudIcon Icon="@Icons.Material.Filled.Build" Size="Size.Small" Title="@Loc["Monitoring.Maintenance"]" /> }
-            </CellTemplate>
-        </TemplateColumn>
-    </Columns>
-    <PagerContent><MudDataGridPager T="MonitorIncident" /></PagerContent>
-    <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
-</MudDataGrid>
+<ActionButtons>
+    <MainButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Refresh" OnClick="RefreshAsync">@Loc["Common.Refresh"]</MudButton>
+    </MainButton>
+</ActionButtons>
+<NetworkDetailTabs ActivePanelIndex="@(_history ? 1 : 0)" ActivePanelIndexChanged="SelectTab">
+    <MudTabPanel Text="@Loc["Monitoring.Alerts"]" Icon="@Icons.Material.Outlined.MonitorHeart">
+        <TabHelp Href="ui/monitoring/alerts.html" Title="@Loc["Monitoring.Alerts"]" />
+        @AlertGrid
+    </MudTabPanel>
+    <MudTabPanel Text="@Loc["Monitoring.AlertHistory"]" Icon="@Icons.Material.Outlined.History">
+        <TabHelp Href="ui/monitoring/history.html" Title="@Loc["Monitoring.AlertHistory"]" />
+        @AlertGrid
+    </MudTabPanel>
+</NetworkDetailTabs>
 
 @code {
+    private void SelectTab(int index)
+    {
+        if ((index == 1) != _history)
+            Navigation.NavigateTo(index == 1 ? "/monitoring/history" : "/monitoring/alerts");
+    }
+
+    private RenderFragment AlertGrid => @<text>
+        <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
+            <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" @bind-Value:after="Reset" DebounceInterval="300" Clearable="true"
+                Placeholder="@Loc["Monitoring.AlertSearch"]" aria-label="@Loc["Monitoring.AlertSearch"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+            <MudSelect T="DashboardCard?" Label="@Loc["Monitoring.Security"]" @bind-Value="_security" @bind-Value:after="Reset"
+                       Clearable="true" Margin="Margin.Dense" Variant="Variant.Outlined">
+                @foreach (var card in System.Enum.GetValues<DashboardCard>().Where(DashboardLayout.Security))
+                {
+                    <MudSelectItem T="DashboardCard?" Value="@((DashboardCard?)card)">@Loc["Dashboard." + card]</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="MonitorSeverity?" Label="@Loc["Monitoring.Severity"]" @bind-Value="_severity" @bind-Value:after="Reset"
+                       Clearable="true" Margin="Margin.Dense" Variant="Variant.Outlined">
+                @foreach (var level in System.Enum.GetValues<MonitorSeverity>())
+                {
+                    <MudSelectItem T="MonitorSeverity?" Value="@level">@Loc["Monitoring.Severity" + level]</MudSelectItem>
+                }
+            </MudSelect>
+        </MudPaper>
+        <MudDataGrid @key="_version" @ref="_grid" T="MonitorIncident" ServerData="LoadAsync" SortMode="SortMode.None"
+                     Dense="true" ShowMenuIcon="false" Elevation="0" Hover="true" RowsPerPage="@Constants.UI.DefaultPageSize"
+                     HorizontalScrollbar="true" Class="device-list-grid device-search-grid mb-10">
+            <ToolBarContent>
+                <MudIcon Icon="@(_history ? Icons.Material.Filled.History : Icons.Material.Filled.MonitorHeart)" Color="Color.Primary" />
+                <MudText Typo="Typo.h6">@Title</MudText>
+            </ToolBarContent>
+            <Columns>
+                <TemplateColumn Title="@Loc["Monitoring.Severity"]">
+                    <CellTemplate>
+                        <MudChip T="string" Size="Size.Small" Color="@(context.Item.Severity == MonitorSeverity.Critical ? Color.Error : Color.Warning)">
+                            @Loc["Monitoring.Severity" + context.Item.Severity]
+                        </MudChip>
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="x => x.DeviceName" Title="@Loc["Monitoring.Subject"]" />
+                <TemplateColumn Title="@Loc["Monitoring.EditMonitor"]">
+                    <CellTemplate><button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item.Id))">@context.Item.MonitorName</button></CellTemplate>
+                </TemplateColumn>
+                @if (!_history)
+                {
+                    <TemplateColumn Title="@Loc["Monitoring.Impact"]">
+                        <CellTemplate>
+                            @if (context.Item.Impact is { } impact)
+                            {
+                                <button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item.Id))">
+                                    @Loc["Monitoring.AffectedCount", impact.AffectedCount]
+                                </button>
+                                <MudText Typo="Typo.caption">@Loc["Monitoring.PausedAlerts", impact.PausedAlerts]</MudText>
+                            }
+                            else { <span>—</span> }
+                        </CellTemplate>
+                    </TemplateColumn>
+                }
+                <TemplateColumn Title="@Loc["Monitoring.Value"]">
+                    <CellTemplate>@(context.Item.Value is double v ? context.Item.FormatValue(v) : "—")</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@Loc["Monitoring.Started"]"><CellTemplate>@context.Item.StartedUtc.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
+                @if (_history)
+                {
+                    <TemplateColumn Title="@Loc["Monitoring.Closed"]"><CellTemplate>@context.Item.ClosedUtc?.ToLocalTime().ToString("g")</CellTemplate></TemplateColumn>
+                }
+                <TemplateColumn Title="@Loc["Monitoring.Elapsed"]"><CellTemplate>@Elapsed(context.Item)</CellTemplate></TemplateColumn>
+                <TemplateColumn Title="@Loc["Monitoring.Status"]">
+                    <CellTemplate>
+                        @Loc["Monitoring." + Status(context.Item)]
+                        @if (context.Item.Muted) { <MudIcon Icon="@Icons.Material.Filled.NotificationsOff" Size="Size.Small" Title="@Loc["Monitoring.Muted"]" /> }
+                        @if (context.Item.InMaintenance) { <MudIcon Icon="@Icons.Material.Filled.Build" Size="Size.Small" Title="@Loc["Monitoring.Maintenance"]" /> }
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <PagerContent><MudDataGridPager T="MonitorIncident" /></PagerContent>
+            <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+        </MudDataGrid>
+    </text>;
+
+    [SupplyParameterFromQuery(Name = "security")] public string? Filter { get; set; }
+    private DashboardCard? _security;
     private bool _history;
     private int _version;
     private MudDataGrid<MonitorIncident>? _grid;
@@ -85,6 +115,7 @@
 
     protected override void OnParametersSet()
     {
+        _security = System.Enum.TryParse<DashboardCard>(Filter, out var card) && DashboardLayout.Security(card) ? card : null;
         _history = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/history", StringComparison.OrdinalIgnoreCase);
         Reset();
     }
@@ -101,6 +132,7 @@
     private void Reset() => _version++;
     private Task RefreshAsync() => _grid?.ReloadServerData() ?? Task.CompletedTask;
     private static string Status(MonitorIncident a) => a.Retired ? "Retired" : a.ClosedUtc != null ? "Recovered" :
+        a.FileHash != null ? a.BaselineAcceptedUtc == null ? "AwaitingApproval" : "Accepted" :
         a.AcknowledgedBy != null ? "Acknowledged" : "Open";
     private static string Elapsed(MonitorIncident a)
     {
@@ -109,7 +141,7 @@
     }
     private async Task<GridData<MonitorIncident>> LoadAsync(GridState<MonitorIncident> state, CancellationToken ct)
     {
-        var result = await Monitoring.AlertsAsync(_history, _search, _severity, state.Page, state.PageSize);
+        var result = await Monitoring.AlertsAsync(_history, _search, _severity, state.Page, state.PageSize, _security);
         if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
         return new() { Items = result.Data?.Items ?? [], TotalItems = result.Data?.Total ?? 0 };
     }

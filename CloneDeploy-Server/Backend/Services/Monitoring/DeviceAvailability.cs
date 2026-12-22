@@ -7,6 +7,16 @@ namespace CloneDeploy_Server.Backend.Services;
 
 internal static class DeviceAvailability
 {
+    // Negative values here are reserved for built-in modes, outside the range of temporary editor IDs.
+    internal const int Automatic = int.MinValue;
+    internal const int PingOnly = int.MinValue + 1;
+    internal const int SnmpOnly = int.MinValue + 2;
+    internal const int None = 0;
+    internal static bool UsesPing(int? selection) => selection is Automatic or PingOnly;
+
+    internal static bool IsPingThreshold(int? selection, MonitorType type, string? detail) =>
+        UsesPing(selection) && type == MonitorType.Ping && detail is "SlowResponse" or "ExcessLoss";
+
     internal static IQueryable<int> Online(CloneDeployDbContext db, DateTime now)
     {
         var cutoff = now - AgentConnectionService.PresenceLifetime;
@@ -29,17 +39,19 @@ internal static class DeviceAvailability
             join n in db.Set<NetworkTarget>() on -a.DeviceId equals n.Id
             join m in db.Set<MonitorDefinition>() on a.MonitorId equals m.Id
             where !n.IsService && (onlyTarget == null || n.Id == onlyTarget) && types.Contains(m.Type) &&
-                (n.AvailabilityCheckId == null ? m.Type == MonitorType.Ping : n.AvailabilityCheckId == m.Id)
+                (n.AvailabilityCheckId == SnmpOnly ? m.Type == MonitorType.SnmpSystem :
+                    n.AvailabilityCheckId == null || n.AvailabilityCheckId == Automatic || n.AvailabilityCheckId == PingOnly
+                        ? m.Type == MonitorType.Ping : n.AvailabilityCheckId == m.Id)
             join state in db.Set<NetworkCheckState>() on new { TargetId = n.Id, MonitorId = m.Id }
                 equals new { state.TargetId, state.MonitorId } into states
             from s in states.DefaultIfEmpty()
-            select new { TargetId = n.Id, MonitorId = m.Id, m.SampleSeconds, s.CheckedUtc,
+            select new { TargetId = n.Id, MonitorId = m.Id, m.SampleSeconds, s.CheckedUtc, n.AvailabilityCheckId, m.Type, s.Detail,
                 Current = s != null && s.TargetRevision == n.CheckRevision && s.MonitorRevision == m.Revision,
                 s.Healthy, Pending = s == null || s.NextUtc <= now || s.Lease != Guid.Empty })
             .ToListAsync(ct);
         return rows.OrderBy(r => r.MonitorId).DistinctBy(r => r.TargetId)
             .Select(r => new Gate(r.TargetId, r.MonitorId,
-                r.Current && r.CheckedUtc >= now.AddSeconds(-2 * r.SampleSeconds - 30) ? r.Healthy : null,
+                r.Current && r.CheckedUtc >= now.AddSeconds(-2 * r.SampleSeconds - 30) ? IsPingThreshold(r.AvailabilityCheckId, r.Type, r.Detail) ? true : r.Healthy : null,
                 !r.Current || r.Pending, r.Current ? r.CheckedUtc : null)).ToList();
     }
 

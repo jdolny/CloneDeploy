@@ -16,6 +16,7 @@ public sealed record PortView(int TargetId, string Target, PortSelection Port, P
     DateTime? ObservedUtc, double? InBps, double? OutBps, PortReading? Reading)
 {
     internal int WatchId { get; init; }
+    public string DisplayName => Options.DisplayName(Port.Name);
     public double? Utilization => PortMetrics.Utilization(Options, Reading?.SpeedBps, InBps, OutBps);
 }
 public sealed record TrafficPoint(DateTime AtUtc, double InBps, double OutBps, double PeakIn, double PeakOut, int Samples = 1);
@@ -78,7 +79,11 @@ public sealed partial class MonitoringAdministration
             var matches = existing.Where(w => w.Index == row.Index).ToArray();
             var watch = matches.SingleOrDefault(w => w.Name == selection.Name && w.InterfaceType == selection.Type);
             if ((watch?.Revision ?? Guid.Empty) != selection.Revision) return ServiceResult.Fail(Conflict);
-            var options = input with { ExpectedSpeed = input.Speed ? input.ExpectedSpeed ?? row.SpeedBps : null };
+            var options = input with
+            {
+                Label = input.Bandwidth && !string.IsNullOrWhiteSpace(input.Label) ? input.Label.Trim() : null,
+                ExpectedSpeed = input.Speed ? input.ExpectedSpeed ?? row.SpeedBps : null
+            };
             if (!options.Valid()) return ServiceResult.Fail("Monitoring.InvalidPort");
             foreach (var old in matches.Where(w => w != watch && w.Enabled))
             {
@@ -94,7 +99,26 @@ public sealed partial class MonitoringAdministration
                     Index = row.Index, Name = selection.Name, InterfaceType = row.Type };
                 db.Add(watch);
             }
-            else if (watch.Enabled == options.Enabled && JsonSerializer.Deserialize<PortOptions>(watch.SettingsJson) == options) continue;
+            else if (watch.Enabled == options.Enabled &&
+                     JsonSerializer.Deserialize<PortOptions>(watch.SettingsJson) is { } previous &&
+                     (previous with { Label = options.Label }) == options)
+            {
+                if (previous.Label == options.Label) continue;
+                // A display-only edit must not reset counters, threshold timers or open incidents.
+                var revisionBefore = watch.Revision;
+                watch.Revision = Guid.NewGuid();
+                watch.SettingsJson = JsonSerializer.Serialize(options);
+                var conditions = watch.Rules.ToDictionary(r => -r.Id, r => r.Condition);
+                var ids = conditions.Keys.ToArray();
+                var open = await db.Set<MonitorIncident>().Where(a => a.DeviceId == -id && a.ClosedUtc == null &&
+                    a.Revision == revisionBefore && ids.Contains(a.MonitorId)).ToListAsync();
+                foreach (var incident in open)
+                {
+                    incident.Revision = watch.Revision;
+                    incident.MonitorName = options.AlertName(watch.Name, conditions[incident.MonitorId]);
+                }
+                continue;
+            }
             retired.AddRange(watch.Rules.Select(r => -r.Id));
             watch.Revision = Guid.NewGuid();
             watch.Lease = Guid.Empty;

@@ -1,0 +1,33 @@
+<MudPaper Class="@(ShowCard ? "device-list-filters device-search-panel" : "mud-background-transparent")" Elevation="0">
+    <MudGrid Spacing="3">
+        @foreach (var health in StatusOrder)
+        {
+            if (health == MonitoringHealth.Disabled && Counts.GetValueOrDefault(health) == 0 && Selected != health) continue;
+            <MudItem xs="12" sm="6" md="1" Style="flex-grow:1;max-width:none;min-width:140px">
+                <MudButton FullWidth="true" Color="@Tint(health)" OnClick="@(() => SelectedChanged.InvokeAsync(Selected == health ? null : health))"
+                           Variant="@(Selected == health ? Variant.Filled : Variant.Outlined)" aria-pressed="@(Selected == health)">
+                    <div class="py-2">
+                        <MudText Typo="Typo.h4">@Counts.GetValueOrDefault(health)</MudText>
+                        @Loc[health == MonitoringHealth.Disabled ? "Monitoring.Disabled" : "Monitoring.Health" + health]
+                    </div>
+                </MudButton>
+            </MudItem>
+        }
+    </MudGrid>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public Dictionary<MonitoringHealth, int> Counts { get; set; } = [];
+    [Parameter] public MonitoringHealth? Selected { get; set; }
+    [Parameter] public EventCallback<MonitoringHealth?> SelectedChanged { get; set; }
+    [Parameter] public bool ShowCard { get; set; } = true;
+
+    internal static Color Tint(MonitoringHealth health) => health switch
+    {
+        MonitoringHealth.Critical or MonitoringHealth.Offline => Color.Error, MonitoringHealth.Warning => Color.Warning,
+        MonitoringHealth.NoAlerts => Color.Success, _ => Color.Default
+    };
+
+    private static readonly MonitoringHealth[] StatusOrder = [MonitoringHealth.NoAlerts, MonitoringHealth.Warning,
+        MonitoringHealth.Critical, MonitoringHealth.Offline, MonitoringHealth.Unknown, MonitoringHealth.Unreachable, MonitoringHealth.Disabled];
+}

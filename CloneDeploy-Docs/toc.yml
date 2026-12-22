@@ -177,6 +177,8 @@
       items:
       - name: "Overview"
         href: ui/monitoring/target-overview.md
+      - name: "Checks"
+        href: ui/monitoring/target-checks.md
       - name: "Interfaces"
         href: ui/monitoring/target-interfaces.md
       - name: "Performance"

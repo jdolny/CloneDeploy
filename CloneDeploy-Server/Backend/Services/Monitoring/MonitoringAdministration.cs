@@ -37,6 +37,25 @@ public sealed class ProfileEdit
     public List<MonitoringOption> Monitors { get; init; } = [];
     public List<MonitoringOption> Groups { get; init; } = [];
     public List<MonitoringOption> Devices { get; init; } = [];
+
+    // Start unassigned. Each check becomes a new local draft owned by the copy.
+    public ProfileEdit Duplicate(bool canBindSnmp) => new()
+    {
+        Description = Description, Enabled = Enabled, Network = Network, Platforms = Platforms,
+        DefaultDeviceType = DefaultDeviceType,
+        DefaultTemplateId = canBindSnmp ? DefaultTemplateId : null,
+        DefaultCredentialId = canBindSnmp ? DefaultCredentialId : null,
+        DefaultPort = canBindSnmp ? DefaultPort : null,
+        Monitors = Monitors.Select((option, index) =>
+        {
+            var draft = option.Definition!.Copy();
+            draft.Id = 0;
+            draft.Revision = default;
+            draft.BuiltInKey = null;
+            draft.Local = true;
+            return option with { Id = -index - 1, Definition = null, Draft = draft };
+        }).ToList()
+    };
 }
 
 public sealed partial class MonitoringAdministration(ICloneDeployDbFactory factory, SharedResourceAccess access,
@@ -51,7 +70,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
     {
         if (!await ViewAsync()) return ServiceResult<List<MonitorDefinition>>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
-        return ServiceResult<List<MonitorDefinition>>.Ok(await db.Set<MonitorDefinition>().AsNoTracking().Where(m => !m.AutomaticSnmp && !m.ServiceOnly).OrderBy(m => m.Name).ToListAsync());
+        return ServiceResult<List<MonitorDefinition>>.Ok(await db.Set<MonitorDefinition>().AsNoTracking().Where(m => !m.AutomaticSnmp && !m.AutomaticPing && !m.ServiceOnly).OrderBy(m => m.Name).ToListAsync());
     }, logger);
 
     public Task<ServiceResult<List<ProfileSummary>>> ProfilesAsync() => ServiceOperations.RunAsync(async () =>
@@ -70,7 +89,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         var edit = await db.Set<MonitoringProfile>().AsSplitQuery().Where(p => p.DirectCheckId == null && p.Id == id).Select(p => new ProfileEdit
         {
             Id = p.Id, Revision = p.Revision, Name = p.Name, Description = p.Description, Platforms = p.Platforms, Enabled = p.Enabled, Network = p.Network,
-            DefaultDeviceType = p.DefaultDeviceType, DefaultTemplateId = p.DefaultTemplateId, DefaultCredentialId = p.DefaultCredentialId, DefaultPort = p.DefaultPort,
+            DefaultDeviceType = p.DefaultDeviceType.HasValue ? ReadDeviceType(p.DefaultDeviceType.Value) : null, DefaultTemplateId = p.DefaultTemplateId, DefaultCredentialId = p.DefaultCredentialId, DefaultPort = p.DefaultPort,
             Monitors = p.Monitors.OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name) { Definition = m }).ToList(),
             Groups = p.Groups.OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)).ToList(),
             Devices = p.Devices.OrderBy(d => d.Name).Select(d => new MonitoringOption(d.Id, d.Name)).ToList()
@@ -139,7 +158,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
 
         var item = input.Id == 0 ? new MonitorDefinition() : await db.Set<MonitorDefinition>().FindAsync(input.Id);
         if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
-        if (input.Id != 0 && item.Local != input.Local || input.ServiceOnly != service || input.Id != 0 && item.ServiceOnly != service || item.AutomaticSnmp || input.AutomaticSnmp || item.BuiltInKey != null || input.BuiltInKey != null) return ServiceResult.Fail(Forbidden);
+        if (input.Id != 0 && item.Local != input.Local || input.ServiceOnly != service || input.Id != 0 && item.ServiceOnly != service || item.AutomaticSnmp || input.AutomaticSnmp || item.AutomaticPing || input.AutomaticPing || item.BuiltInKey != null || input.BuiltInKey != null) return ServiceResult.Fail(Forbidden);
         if (item.Type == MonitorType.Script && !await CanDeployAsync()) return ServiceResult.Fail(Forbidden);
         if ((input.Type == MonitorType.SnmpValue || item.Type == MonitorType.SnmpValue) && !await CanBindSnmpAsync())
             return ServiceResult.Fail(Forbidden);
@@ -212,7 +231,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
             {
                 if (option.Id != check.Id || !assigned.Contains(check.Id)) return ServiceResult.Fail(Conflict);
                 var previous = await db.Set<MonitorDefinition>().FindAsync(check.Id);
-                if (previous == null || previous.Revision != check.Revision || previous.ServiceOnly || previous.AutomaticSnmp) return ServiceResult.Fail(Conflict);
+                if (previous == null || previous.Revision != check.Revision || previous.ServiceOnly || previous.AutomaticSnmp || previous.AutomaticPing) return ServiceResult.Fail(Conflict);
                 if (previous.Type == MonitorType.Script && !await CanDeployAsync() ||
                     previous.Type == MonitorType.SnmpValue && !await CanBindSnmpAsync()) return ServiceResult.Fail(Forbidden);
                 if (targetId != null && previous.Type != check.Type && await db.Set<NetworkDependency>()
@@ -275,7 +294,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         var groups = input.Groups.Select(x => x.Id).Distinct().ToArray();
         var devices = input.Devices.Select(x => x.Id).Distinct().ToArray();
         var hadScripts = item.Monitors.Any(m => m.Type == MonitorType.Script);
-        item.Monitors = await db.Set<MonitorDefinition>().Where(m => !m.AutomaticSnmp && !m.ServiceOnly && monitors.Contains(m.Id)).ToListAsync();
+        item.Monitors = await db.Set<MonitorDefinition>().Where(m => !m.AutomaticSnmp && !m.AutomaticPing && !m.ServiceOnly && monitors.Contains(m.Id)).ToListAsync();
         if ((hadScripts || item.Monitors.Any(m => m.Type == MonitorType.Script)) && !await CanDeployAsync())
             return ServiceResult.Fail(Forbidden);
         if (item.Monitors.Any(m => input.Network ? !NetworkAssignments.Types.Contains(m.Type) :
@@ -300,7 +319,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         object? item = profile ? await db.Set<MonitoringProfile>().FindAsync(id) : await db.Set<MonitorDefinition>().FindAsync(id);
         if (item == null || (Guid)db.Entry(item).Property("Revision").CurrentValue! != revision)
             return ServiceResult.Fail(Conflict);
-        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { BuiltInKey: not null } or MonitorDefinition { ServiceOnly: true } or MonitorDefinition { AutomaticSnmp: true })
+        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { BuiltInKey: not null } or MonitorDefinition { ServiceOnly: true } or MonitorDefinition { AutomaticSnmp: true } or MonitorDefinition { AutomaticPing: true })
             return ServiceResult.Fail(Forbidden);
         if (!profile && await db.Set<MonitoringProfile>().SingleOrDefaultAsync(p => p.DirectCheckId == id) is { } direct)
         {
@@ -332,6 +351,38 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
 
     private static async Task InvalidateAsync(CloneDeployDbContext db, NetworkTarget target, bool deleting)
     {
+        if (!deleting && !target.IsService && db.Entry(target).Property(t => t.CheckRevision).OriginalValue == target.CheckRevision &&
+            (db.Entry(target).Property(t => t.AvailabilityCheckId).OriginalValue != target.AvailabilityCheckId ||
+             db.Entry(target).Property(t => t.OfflineAlerts).OriginalValue != target.OfflineAlerts))
+        {
+            await AlertLifecycle.LockAsync(db, -target.Id, default);
+            var now = DateTime.UtcNow;
+            var old = (await DeviceAvailability.GatesAsync(db, now, default, target.Id)).SingleOrDefault();
+            var available = target.Profiles.Where(p => p.Enabled).SelectMany(p => p.Monitors
+                .Where(m => p.DirectCheckId != null || !target.ExcludedChecks.Contains(m.Id))).ToList();
+            var next = available.Where(m => target.AvailabilityCheckId switch
+            {
+                DeviceAvailability.SnmpOnly => m.Type == MonitorType.SnmpSystem,
+                DeviceAvailability.Automatic or DeviceAvailability.PingOnly or null => m.Type == MonitorType.Ping,
+                _ => m.Id == target.AvailabilityCheckId
+            }).OrderBy(m => m.Id).FirstOrDefault();
+            // Recheck the old and new availability sources without touching unrelated metrics or port history.
+            var affected = available.Where(m => m.AutomaticSnmp).Select(m => m.Id)
+                .Append(old?.MonitorId ?? 0).Append(next?.Id ?? 0).Where(id => id > 0).Distinct().ToArray();
+            var modeChanged = db.Entry(target).Property(t => t.AvailabilityCheckId).OriginalValue != target.AvailabilityCheckId;
+            var retire = modeChanged ? affected : new[] { old?.MonitorId ?? 0 };
+            var incidents = await db.Set<MonitorIncident>().Where(a => a.DeviceId == -target.Id &&
+                a.ClosedUtc == null && retire.Contains(a.MonitorId)).ToListAsync();
+            foreach (var incident in incidents) await AlertLifecycle.RetireAsync(db, incident, now, default);
+            var refresh = db.Set<NetworkCheckState>().Where(s => s.TargetId == target.Id && affected.Contains(s.MonitorId));
+            if (modeChanged)
+                await refresh.ExecuteUpdateAsync(u => u.SetProperty(s => s.Lease, Guid.Empty).SetProperty(s => s.NextUtc, now)
+                    .SetProperty(s => s.Healthy, (bool?)null).SetProperty(s => s.CheckedUtc, (DateTime?)null)
+                    .SetProperty(s => s.SinceUtc, (DateTime?)null));
+            else if (old != null)
+                await refresh.Where(s => s.MonitorId == old.MonitorId).ExecuteUpdateAsync(u => u
+                    .SetProperty(s => s.Lease, Guid.Empty).SetProperty(s => s.NextUtc, now).SetProperty(s => s.SinceUtc, (DateTime?)null));
+        }
         if (!deleting && db.Entry(target).Property(t => t.SnmpTemplateId).OriginalValue != target.SnmpTemplateId)
         {
             // Refresh inventory without retiring existing availability and port incidents.

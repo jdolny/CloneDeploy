@@ -11,6 +11,11 @@ internal sealed class SecurityChecks(string directory)
     {
         switch (rule.Type)
         {
+            case MonitorType.DefenderDisabled:
+                return await SecurityInventory.DefenderAsync(settings, ct);
+            case var _ when settings is SnapshotSettings snapshot:
+                var inventory = await SecurityInventory.CollectAsync(rule.Type, ct);
+                return await CompareAsync(device, rule, snapshot, inventory, ct);
             case MonitorType.GroupChanged:
                 var group = (GroupChangeSettings)settings;
                 var members = OperatingSystem.IsWindows() ? WindowsSecurity.Group(group.Group) :
@@ -46,13 +51,15 @@ internal sealed class SecurityChecks(string directory)
         IEnumerable<string> entries, CancellationToken ct)
     {
         var group = settings as GroupChangeSettings;
-        var key = Hash($"{rule.Type}/{group?.Group}");
+        var snapshot = settings as SnapshotSettings;
+        var exclude = snapshot?.Exclusion();
+        var key = Hash($"{rule.Type}/{group?.Group}" + (snapshot == null ? "" : "/" + snapshot.Exclude));
         var root = Path.Combine(directory, "monitor-baselines");
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(root);
         else Directory.CreateDirectory(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         var path = Path.Combine(root, $"{device:N}-{rule.Id}-{key}.json");
-        var lines = entries.Order(StringComparer.Ordinal).ToArray();
-        var current = new Snapshot(Hash(JsonSerializer.Serialize(lines)), group == null ? [] : lines);
+        var lines = entries.Where(e => exclude?.IsMatch(e.Split('\t')[0]) != true).Order(StringComparer.Ordinal).ToArray();
+        var current = new Snapshot(Hash(JsonSerializer.Serialize(lines)), group == null && snapshot == null ? [] : lines);
         var previous = File.Exists(path)
             ? JsonSerializer.Deserialize<Baselines>(await File.ReadAllTextAsync(path, ct)) ?? throw new InvalidDataException()
             : null;
@@ -64,6 +71,7 @@ internal sealed class SecurityChecks(string directory)
             baseline = current.Hash == accepted ? current : pending.FirstOrDefault(s => s.Hash == accepted);
             if (baseline == null)
             {
+                if (snapshot != null) return new(settings.Severity, "Snapshot differs from approved state", current.Hash);
                 if (group != null)
                     return new(settings.Severity, $"{group.Group} differs from the approved membership", current.Hash);
                 baseline = new(accepted, []);
@@ -81,6 +89,26 @@ internal sealed class SecurityChecks(string directory)
             changed = added.Length + removed.Length > 0;
             detail = changed ? $"{group.Group} {Describe("added", added)} {Describe("removed", removed)}".Trim()
                 : "No monitored membership changes";
+        }
+        if (snapshot != null && changed)
+        {
+            var before = baseline.Members.Select(s => s.Split('\t')).ToDictionary(s => s[0]);
+            var after = lines.Select(s => s.Split('\t')).ToDictionary(s => s[0]);
+            var differences = new List<string>();
+            if (snapshot.Added)
+                foreach (var name in after.Keys.Except(before.Keys)) differences.Add($"Added {name} {after[name][2]}".Trim());
+            if (snapshot.Removed)
+                foreach (var name in before.Keys.Except(after.Keys)) differences.Add($"Removed {name} {before[name][2]}".Trim());
+            if (snapshot.Modified)
+                foreach (var name in before.Keys.Intersect(after.Keys))
+                    if (before[name][1] != after[name][1])
+                    {
+                        var old = before[name][2];
+                        var value = after[name][2];
+                        differences.Add(old == value ? $"Modified {name} (content changed)" : $"Modified {name}: {old} -> {value}");
+                    }
+            changed = differences.Count > 0;
+            detail = changed ? $"{differences.Count} changes: " + string.Join("; ", differences.Take(12)) : "No monitored changes";
         }
         // Keep bounded local history for directional comparisons after an approval.
         if (previous?.Approved.Hash != baseline.Hash || changed && pending.FirstOrDefault()?.Hash != current.Hash)

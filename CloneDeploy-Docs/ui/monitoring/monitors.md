@@ -42,7 +42,7 @@ Choose **Network** and **SNMP value**. Creating or changing an OID check require
 | [UniFi AP connected clients](https://mibs.librenms.org/object/ubnt/UBNT-UniFi-MIB/unifiVapNumStations/) | Stations on one virtual AP. Replace the last index with the desired virtual AP index. |
 | [FortiGate active sessions](https://docs.fortinet.com/document/fortigate/latest/fortigate-mib-information-overview/293724/fortigate-system-mibs) | Current session count. |
 
-Use **Test OID** on the [target overview](target-overview.md) to check the OID instances against your device. Changing presets replaces the reading fields and threshold. For **Value OID**, enter a numeric instance under 1.3.6.1.2.1 or 1.3.6.1.4.1 without a leading dot. Include .0 for scalars. Integer, gauge and counter readings are supported. Counters show their current total.
+Changing presets replaces the reading fields and threshold. For **Value OID**, enter a numeric instance under 1.3.6.1.2.1 or 1.3.6.1.4.1 without a leading dot. Include .0 for scalars. Integer, gauge and counter readings are supported. Counters show their current total.
 
 An optional **Capacity OID** converts the value to a percentage of capacity. The **Multiplier** applies after conversion. Set **Unit** for display. For example, a temperature in tenths of degrees uses a multiplier of 0.1 and °C.
 
@@ -138,7 +138,38 @@ On Linux the agent checks the systemd journal MESSAGE field. For example, enter 
 
 ## Security checks
 
-Select **Security** in **Devices > Configure Monitoring > Add check** and assign the check from [Devices > Configure Monitoring](devices.md) or through an enabled [profile](profiles.md). Set a severity, check interval, failure duration and healthy duration. New security checks default to 60 seconds between samples, or 300 seconds for firewall rule changes. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
+Select **Security** in **Devices > Configure Monitoring > Add check** and assign the check from [Devices > Configure Monitoring](devices.md) or through an enabled [profile](profiles.md). Set a severity, check interval, failure duration and healthy duration. New security checks default to 60 seconds between samples, or 300 seconds for configuration snapshots. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
+
+### Change detection
+
+| Check | Windows | Linux |
+|---|---|---|
+| Service changes | Service name, image, service DLL, account, type and startup configuration | systemd service units, enabled state, unit files and drop-ins |
+| Startup program changes | Run and RunOnce entries for the machine and loaded user hives, common and local profile Startup folders | Enabled system services, rc.local, global XDG autostart files and profile scripts |
+| Scheduled task changes | Task Scheduler definition files, including program and trigger where available | systemd timers, system crontab, cron directories and user cron spool |
+| Local account changes | Local user name, SID and enabled state | Local passwd entries including UID, GID, home and shell |
+| SSH authorized key changes | — | authorized_keys in local account home directories |
+| Sudoers changes | — | /etc/sudoers and files under /etc/sudoers.d |
+| Hosts file changes | Windows hosts file | /etc/hosts |
+| Microsoft Defender protection disabled | Antivirus or real-time protection disabled | — |
+
+Choose **Detect additions**, **Detect modifications** or **Detect removals**. Use **Exclude names (regular expression)** to omit matching names or paths. Checks that read configuration files compare fingerprints. An edited cron file, for example, counts as a modification. A change that occurs and reverts between samples may not be observed. The initial sample establishes the local baseline. Changing the exclusion expression changes the baseline scope.
+
+Review the affected items on the device before accepting. Alert details show a bounded summary. A single approval covers the entire reported snapshot, including items outside the displayed summary. Command arguments, private key contents and script bodies are excluded. The Windows account and Defender checks require the corresponding PowerShell modules. Linux checks use local files and systemd, not directory accounts or remote home inventories.
+
+### Security detection library
+
+Choose **Windows security event**, **Linux security journal** or **Web server security log**. Select a **Detection preset** or enter an original rule. The preset fills in editable check settings. Saving or deleting a preset does not change previously assigned checks.
+
+- **Windows security event** uses an event log channel and event ID. **Event data field** selects a named XML data value. **Field regular expression** filters that value. Leave both empty to count all matching IDs. Presets include audit changes, remote login failures, Defender events and PowerShell script blocks. The relevant audit or script block logging must already be enabled. The RDP preset selects remote interactive failures and may miss network-level authentication failures.
+- **Linux security journal** reads journal messages. **Journal identifier** restricts the source, for example sshd. Choose a suitable identifier for the distribution. SSH, sudo, account creation and SELinux rules depend on what the journal receives.
+- **Web server security log** reads new entries from the **File path**. Choose a **Log format** matching the actual server. Apache / NGINX combined uses a standard access log. IIS W3C expects the default 15 fields including the client IP, user agent and referer. Use Raw line for custom layouts. **Match field** selects the decoded request path and query, HTTP status or user agent. Adjust the file path before deploying. These patterns flag potential probes and do not confirm compromise.
+
+**Group matches by** selects all matches, source IP or username. The threshold applies separately to each group. The alert reports the largest matching group, its count and the first and last times. For text rules on journal messages or raw lines, capture the selected value with a named group such as `(?<ip>[0-9a-fA-F.:]+)` or `(?<user>\S+)`. **Excluded IPs or usernames (comma separated)** accepts exact values. Review client IP logging behind proxies. Mark **Authentication failure** to include a detector in the corresponding dashboard card.
+
+Use **Test detection** with a sanitized sample log line or **Event data fields (JSON)** such as `{"LogonType":"10","IpAddress":"192.0.2.1"}`. The test checks the match and grouping key. It does not query a device or simulate the time window. Avoid entering sensitive log content. Patterns use bounded .NET regular expressions without backtracking.
+
+Open **Detection library** and enter a unique **Name**. **Save as new preset** makes a shared copy. **Delete preset** removes a custom entry. **Export JSON** and **Import JSON** transfer a versioned definition of the same check type. Import loads a draft. Save the check or a new preset to retain it.
 
 ### Local group membership changed
 
@@ -176,7 +207,7 @@ Linux uses the first installed backend in the order firewalld, UFW, nftables. Ve
 
 ### Review a change
 
-The first successful group or firewall reading establishes a local baseline. Restarts preserve it. A change can recover when the original state returns. To approve an intentional change, verify it on the device and open the matching [active alert](alerts.md). Choose **Accept baseline**. This requires Monitoring Edit and records the administrator in the timeline. The agent receives the approved fingerprint on its next check-in. A subsequent change needs a separate review.
+The first successful snapshot, group or firewall reading establishes a local baseline. Restarts preserve it. A change can recover when the original state returns. To approve an intentional change, verify it on the device and open the matching [active alert](alerts.md). Choose **Accept changes**. This requires Monitoring Edit and records the administrator in the timeline. The agent receives the approved fingerprint on its next check-in. A subsequent change needs a separate review.
 
 ## Services and processes
 
@@ -188,7 +219,7 @@ For **Process missing**, enter the process name without a directory. The Windows
 
 Use an absolute local file path. **File missing** checks for the presence of the file. **File changed** saves a SHA-256 baseline on the device at the first successful read and compares subsequent reads with it. Changing the timing or severity preserves the baseline. A different path has its own baseline. A missing file also raises an alert. Choose a longer interval for large files because the agent reads the file at each check.
 
-Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept baseline**. The server records who approved the hash. Only that device and check receive the approved hash at the next check-in. The alert clears after the file matches for the healthy duration. A different hash needs separate review.
+Open the alert to review the reported SHA-256 hash. After verifying an intentional change, select **Accept changes**. The server records who approved the hash. Only that device and check receive the approved hash at the next check-in. The alert clears after the file matches for the healthy duration. A different hash needs separate review.
 
 ## Custom scripts
 

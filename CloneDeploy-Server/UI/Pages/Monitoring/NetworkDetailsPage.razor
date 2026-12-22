@@ -5,69 +5,15 @@
 @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
 @if (_row is { } Row)
 {
-    <NetworkHeader Row="Row" CanBindSnmp="_canDiscover" CanEdit="_canEdit" Refresh="Load" Edit="Edit" Duplicate="@(() => Edit(true))" />
+    <NetworkHeader Row="Row" CanBindSnmp="_canBindSnmp" CanEdit="_canEdit" Refresh="Load" Edit="Edit" Duplicate="@(() => Edit(true))" />
     <NetworkDetailTabs @key="(Id, Row.Target.ShowPerformance, Row.Target.SnmpCredentialId != null)" @bind-ActivePanelIndex="_tab">
         <MudTabPanel Text="@Loc["Monitoring.Overview"]" Icon="@Icons.Material.Outlined.Dashboard">
             <TabHelp Href="ui/monitoring/target-overview.html" Title="@Loc["Monitoring.Overview"]" />
-            <NetworkOverviewPanel Row="Row" Status="@Status(Row.Checks.FirstOrDefault()?.Detail)">
-                @if (!Row.Target.IsService)
-                {
-                    <MudSimpleTable Dense="true" Elevation="0" Outlined="true" Class="mt-4 device-checks">
-                        <thead><tr>
-                            <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.AssignedBy"]</th><th>@Loc["Monitoring.CheckInterval"]</th><th>@Loc["Monitoring.Status"]</th>
-                            <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.LastChecked"]</th><th>@Loc["Monitoring.NextCheck"]</th>
-                        </tr></thead>
-                        <tbody>
-                            @foreach (var check in Row.Checks)
-                            {
-                                <tr>
-                                    <td>
-                                        @check.Name
-                                        @if (!check.AutomaticSnmp && check.Settings is { } settings)
-                                        {
-                                            <MudText Typo="Typo.caption">
-                                                @if (settings.Metric is { } metric)
-                                                {
-                                                    @Loc["Monitoring.Metric" + metric.Comparison]
-                                                    @if (metric.Comparison != SnmpComparison.Observe) { <span>@metric.Threshold @metric.Unit</span> }
-                                                }
-                                                @if (settings.Metric?.Comparison != SnmpComparison.Observe)
-                                                {
-                                                    <span>@Loc["Monitoring.Severity" + settings.Severity] · @(settings.DurationSeconds == 0 ? Loc["Monitoring.Immediate"].Value : $"{settings.DurationSeconds} s")</span>
-                                                }
-                                            </MudText>
-                                        }
-                                    </td>
-                                    <td>@(check.AutomaticSnmp ? Loc["Monitoring.AutomaticSnmp"].Value : string.Join(", ", check.Sources.Select(s => s ?? Loc["Monitoring.Direct"].Value)))</td><td>@(check.Interval) s</td>
-                                    <td>
-                                        <span class="destination-status" data-outcome="@(check.Healthy switch { true => "Available", false => "NoResponse", _ => "" })">@Status(check.Detail)</span>
-                                        @if (check.PacketLoss is double loss)
-                                        {
-                                            <MudText Typo="Typo.body2">@Loc["Monitoring.PacketLoss"] · @loss.ToString("0.#")%</MudText>
-                                        }
-                                        @if (check.Info?.OffsetMilliseconds is double offset)
-                                        {
-                                            <MudText Typo="Typo.body2">@Loc["Monitoring.Offset"] · @offset.ToString("0.##") ms · @Loc["Monitoring.Stratum"] @check.Info.Stratum</MudText>
-                                        }
-                                        @if (check.CertificateDaysRemaining is int days)
-                                        {
-                                            <MudText Typo="Typo.body2">@Loc["Monitoring.DaysRemaining", days]</MudText>
-                                        }
-                                    </td>
-                                    <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
-                                    <td>@(check.CheckedUtc?.ToLocalTime().ToString("G") ?? "—")</td>
-                                    <td>@(check.NextCheckUtc?.ToLocalTime().ToString("G") ?? "—")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </MudSimpleTable>
-                }
-                <NetworkReadings Row="Row" CanEdit="_canEdit" AcceptDns="AcceptDns" AcceptFingerprint="AcceptFingerprint" />
-            </NetworkOverviewPanel>
-            @if (!Row.Target.IsService && _canDiscover && Row.Target.SnmpCredentialId != null)
-            {
-                <SnmpDiscoveryPanel @key="Row.Target.Revision" Target="Row.Target" />
-            }
+            <NetworkOverviewPanel Row="Row" />
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Monitors"]" Icon="@Icons.Material.Outlined.Checklist">
+            <TabHelp Href="ui/monitoring/target-checks.html" Title="@Loc["Monitoring.Monitors"]" />
+            <NetworkChecksPanel Row="Row" CanEdit="_canEdit" AcceptDns="AcceptDns" AcceptFingerprint="AcceptFingerprint" />
         </MudTabPanel>
         @if (Row.Target.SnmpCredentialId != null)
         {
@@ -114,11 +60,21 @@ else if (_error == null)
     [SupplyParameterFromQuery(Name = "bandwidth")] public int? Bandwidth { get; set; }
     private int? _initialPort, _bandwidthPort;
     private int _tab;
+
+    // Keep deep links and the selected panel stable when optional tabs appear or disappear.
+    internal enum Section { Overview, Checks, Interfaces, Performance, Alerts, Dependencies }
+    internal static List<Section> Sections(NetworkEdit target) =>
+    [
+        Section.Overview, Section.Checks,
+        .. target.SnmpCredentialId != null ? new[] { Section.Interfaces } : Array.Empty<Section>(),
+        .. target.ShowPerformance ? new[] { Section.Performance } : Array.Empty<Section>(),
+        Section.Alerts, Section.Dependencies
+    ];
     private bool _openDependencies;
     private NetworkRow? _row;
     private List<MonitorIncident> _active = [], _recent = [];
     private string? _error;
-    private bool _canEdit, _canDiscover;
+    private bool _canEdit, _canBindSnmp;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -126,9 +82,9 @@ else if (_error == null)
         _openDependencies = Dependencies;
         _initialPort = Port;
         _bandwidthPort = null;
-        _tab = Port is > 0 ? 1 : 0;
+        _tab = 0;
         _canEdit = await Monitoring.CanEditAsync();
-        _canDiscover = _canEdit && await Monitoring.CanBindSnmpAsync();
+        _canBindSnmp = _canEdit && await Monitoring.CanBindSnmpAsync();
         await Load();
     }
 
@@ -150,23 +106,18 @@ else if (_error == null)
             Navigation.NavigateTo($"/monitoring/{section}/{id}{uri.Query}{uri.Fragment}", replace: true);
             return;
         }
-        var performance = _row.Target.ShowPerformance;
+        var sections = Sections(_row.Target);
+        var selected = previous == null ? Section.Overview : Sections(previous).ElementAtOrDefault(_tab);
         if (Dependencies && _openDependencies)
-            _tab = 2 + (performance ? 1 : 0) + (_row.Target.SnmpCredentialId != null ? 1 : 0);
+            selected = Section.Dependencies;
         else if (previous == null && Bandwidth is > 0 && !_row.Target.IsService && _row.Target.SnmpCredentialId != null)
         {
-            _tab = 2;
+            selected = Section.Performance;
             _bandwidthPort = Bandwidth;
         }
-        else if (previous != null && _tab > 0)
-        {
-            var hadInterfaces = previous.SnmpCredentialId != null;
-            var interfaces = _row.Target.SnmpCredentialId != null;
-            if (hadInterfaces != interfaces)
-                _tab += interfaces ? 1 : -1;
-            if (performance != previous.ShowPerformance)
-                _tab += performance ? 1 : -1;
-        }
+        else if (previous == null && Port is > 0)
+            selected = Section.Interfaces;
+        _tab = Math.Max(0, sections.IndexOf(selected));
         _openDependencies = false;
         var alerts = await Monitoring.TargetAlertsAsync(id);
         if (id != Id) return;
@@ -181,7 +132,7 @@ else if (_error == null)
         else
         {
             _bandwidthPort = index;
-            _tab = 2;
+            _tab = Sections(_row!.Target).IndexOf(Section.Performance);
         }
     }
 
@@ -218,11 +169,5 @@ else if (_error == null)
         var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, _row }, { x => x.CanEdit, true }, { x => x.Duplicate, duplicate } };
         var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is { Canceled: false }) await Load();
-    }
-
-    private string Status(string? detail)
-    {
-        var parts = (detail ?? "Unknown").Split(' ', 2);
-        return Loc["Monitoring." + (parts[0] == "Unavailable" ? "CheckUnavailable" : parts[0])].Value + (parts.Length == 2 ? " " + parts[1] : "");
     }
 }

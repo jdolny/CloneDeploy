@@ -303,6 +303,17 @@
     {
         <MudItem xs="12"><MudTextField @bind-Value="named.Name" Required="true" Label="@Loc[Definition.Type == MonitorType.ServiceStopped ? "Monitoring.Service" : "Monitoring.Process"]" Variant="Variant.Outlined" /></MudItem>
     }
+    @if (condition is SnapshotSettings snapshot)
+    {
+        <MudItem xs="12" sm="4"><MudCheckBox @bind-Value="snapshot.Added" Label="@Loc["Monitoring.NewItems"]" Color="Color.Primary" /></MudItem>
+        <MudItem xs="12" sm="4"><MudCheckBox @bind-Value="snapshot.Modified" Label="@Loc["Monitoring.ModifiedItems"]" Color="Color.Primary" /></MudItem>
+        <MudItem xs="12" sm="4"><MudCheckBox @bind-Value="snapshot.Removed" Label="@Loc["Monitoring.RemovedItems"]" Color="Color.Primary" /></MudItem>
+        <MudItem xs="12"><MudTextField @bind-Value="snapshot.Exclude" Label="@Loc["Monitoring.ExcludeNames"]" MaxLength="512" Variant="Variant.Outlined" /></MudItem>
+    }
+    @if (condition is IDetection detection)
+    {
+        <DetectionFields @key="Definition.Type" Type="Definition.Type" Rule="detection" Changed="@(value => _settings = value)" />
+    }
     @if (condition is GroupChangeSettings group)
     {
     <MudItem xs="12"><MudTextField @bind-Value="group.Group" Label="@Loc["Monitoring.Group"]" Required="true" Variant="Variant.Outlined" /></MudItem>
@@ -434,7 +445,7 @@
         await TypeChanged.InvokeAsync(type);
         if (Spec.Category == MonitorCategory.Network) Definition.SampleSeconds = type switch { MonitorType.CertificateExpiry => 3600, MonitorType.SnmpSystem or MonitorType.SnmpValue => 300, _ => 60 };
         if (Spec.Category == MonitorCategory.Security)
-            Definition.SampleSeconds = type == MonitorType.FirewallChanged ? 300 : 60;
+            Definition.SampleSeconds = _settings is SnapshotSettings || type == MonitorType.FirewallChanged ? 300 : 60;
         if (type == MonitorType.Script)
         {
             Definition.SampleSeconds = 900;

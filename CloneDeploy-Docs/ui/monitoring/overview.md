@@ -5,12 +5,15 @@ On the [Dashboard](../dashboard/dashboard.md), select **View all** on the **Moni
 | Status | Meaning |
 |---|---|
 | Critical | A critical alert is open. |
-| Warning | A warning is open or a network check failed. |
-| No active alerts | No alerts are open. Check **Availability** for agent connectivity. |
-| Unknown | A network target has missing or stale results. |
-| Unreachable | A parent path is down. |
+| Warning | A warning alert is open and no critical alert is open. |
+| Healthy | Results are current and no alerts are open. |
+| Offline | The network device failed its designated availability check or the managed device has an open offline alert. |
+| Unknown | A result is missing or stale, or an agent has no recent contact and no open alert. |
+| Unreachable | All configured parent paths are down. |
 
-The **Availability** column shows connectivity separately from alert status. A device can be online with a failed service or offline with no active alerts.
+The **Availability** column shows connectivity separately from alert status. An agent can lose connectivity before its offline alert opens. Without an offline check, a disconnected agent does not generate an offline alert.
+
+A threshold crossing changes the individual result immediately. **Warning** and **Critical** follow the alert and recovery durations. An acknowledged alert still counts until it closes. **Unreachable** and **Offline** take priority over alert severity. Disabled targets show **Disabled** in their lists and are excluded from health counts.
 
 Select a status to filter the lists. Select it again to clear the filter. Search by device name. With Device View permission, select a device to see its [monitoring details](../devices/device-details-monitoring.md).
 

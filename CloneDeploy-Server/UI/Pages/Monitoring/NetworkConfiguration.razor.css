@@ -1,0 +1,33 @@
+.configuration {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 36px;
+}
+.configuration ::deep h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0 0 6px;
+}
+.configuration ::deep dl, .configuration ::deep dd { margin: 0; }
+.configuration ::deep dt { font-size: .8125rem; color: var(--mud-palette-text-secondary); }
+.configuration ::deep dd { overflow-wrap: anywhere; font-weight: 500; }
+.configuration ::deep h3 svg { color: var(--mud-palette-primary); }
+.configuration ::deep .setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    font-size: .875rem;
+    padding: 10px 0;
+}
+.configuration ::deep .setting + .setting { border-top: 1px solid var(--mud-palette-lines-default); }
+@container (max-width: 720px) {
+    .configuration { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 380px) {
+    .configuration ::deep .setting { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}

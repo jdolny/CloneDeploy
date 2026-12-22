@@ -18,7 +18,7 @@
     "href": "ui/monitoring/target-interfaces.html",
     "kind": "configuration",
     "dialogs": 1,
-    "requiredText": ["Port monitoring", "Save", "Cancel", "Apply to selected ports"]
+    "requiredText": ["Port monitoring", "Save", "Cancel", "Bandwidth label"]
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkTargetDialog.razor",
@@ -37,6 +37,13 @@
       "Create"
     ]
   },
+{
+  "source": "CloneDeploy-Server/UI/Pages/Monitoring/RemediationDialog.razor",
+  "href": "ui/monitoring/alerts.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": ["Remediation script", "Run automatically when a new alert opens", "Run now", "Save", "Cancel"]
+},
 {
   "source": "CloneDeploy-Server/UI/Pages/Monitoring/AlertDetailsDialog.razor",
   "href": "ui/monitoring/alerts.html",

@@ -23,22 +23,6 @@ else
             <MudChip T="string" Color="Color.Warning" Size="Size.Small">@Loc["Monitoring.PartialSnapshot"]</MudChip>
         }
         <MudSpacer />
-        @if (HasPortMap)
-        {
-            <MudAutocomplete T="SnmpInterface" @key="_searchVersion" Label="@Loc["Monitoring.InterfaceSearch"]"
-                             SearchFunc="Search" ValueChanged="Pick" ToStringFunc="@(r => r == null ? "" : Name(r))"
-                             Variant="Variant.Outlined" Margin="Margin.Dense" MaxItems="50" Style="max-width:300px">
-                <ItemTemplate>
-                    <span>@Name(context) · #@context.Index @context.Alias</span>
-                </ItemTemplate>
-            </MudAutocomplete>
-            @if (_canEdit)
-            {
-                <MudButton Color="Color.Primary" OnClick="ToggleSelection" StartIcon="@Icons.Material.Outlined.Checklist">
-                    @Loc[_selecting ? LocKeys.Common.Cancel : "Monitoring.SelectPorts"]
-                </MudButton>
-            }
-        }
         <MudText Typo="Typo.caption">@Loc["Monitoring.SnmpCollected"] @_inventory.CollectedUtc?.ToLocalTime().ToString("g")</MudText>
     </div>
     @if (snapshot.MemberMacs is { Count: > 0 } members)
@@ -47,21 +31,6 @@ else
             @foreach (var member in members.OrderBy(m => m.Key))
             {
                 <MudText Typo="Typo.body2">@Loc["Monitoring.StackMember", member.Key] · <code>@member.Value</code></MudText>
-            }
-        </div>
-    }
-    @if (_bulk.Count > 0 && _canEdit)
-    {
-        <div class="d-flex align-center flex-wrap gap-2 mb-3">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Open(_bulk.OrderBy(r => r.Index).ToList()))">
-                @Loc["Monitoring.PortMonitoring"] (@_bulk.Count)
-            </MudButton>
-            @if (HasPortMap)
-            {
-                @foreach (var row in _bulk.OrderBy(r => r.Index))
-                {
-                    <MudChip T="string" Size="Size.Small" OnClose="@(() => _bulk.Remove(row))">@Name(row)</MudChip>
-                }
             }
         </div>
     }
@@ -90,43 +59,55 @@ else
                     <span><i class="swatch @group.Key"></i>@Legend(group.Key) (@group.Count())</span>
                 }
             </div>
-            @foreach (var bank in _ports.GroupBy(p => p.Group))
+            @foreach (var panel in Panels(_ports))
             {
+                var rowsPerColumn = panel.Sum(bank => bank.Count()) <= 24 ? 1 : 2;
                 <div class="bank">
-                    <div class="bank-title">@(bank.Key.Length == 0 ? Loc["Monitoring.PortGroup"].Value : bank.Key)
-                        @if (MemberNumber(bank.Key) is int number && snapshot.MemberMacs?.GetValueOrDefault(number) is string mac)
+                    @if (panel.Key.Member is int number)
+                    {
+                        <div class="bank-title">
+                            @Loc["Monitoring.StackMember", number]
+                            @if (snapshot.MemberMacs?.GetValueOrDefault(number) is string mac)
+                            {
+                                <span> · <code>@mac</code></span>
+                            }
+                        </div>
+                    }
+                    <div class="port-groups">
+                        @foreach (var bank in panel)
                         {
-                            <span> · @Loc["Monitoring.StackMember", number] · <code>@mac</code></span>
-                        }
-                    </div>
-                    <div class="ports">
-                        @foreach (var pair in bank.Chunk(2))
-                        {
-                            <div class="pair">
-                                @foreach (var port in pair)
-                                {
-                                    var row = port.Row;
-                                    var label = $"{Name(row)} · {row.Alias} · {State(row)} · {Speed(row.SpeedBps)}";
-                                    @if (row.Pvid != null || row.Trunk == true) { label += $" · {Vlan(row)}"; }
-                                    @if (_watches.GetValueOrDefault(row.Index)?.Utilization is double load)
+                            <div>
+                                <div class="bank-title">@(bank.Key.Length == 0 ? Loc["Monitoring.PortGroup"].Value : bank.Key)</div>
+                                <div class="ports">
+                                    @foreach (var pair in bank.Chunk(rowsPerColumn))
                                     {
-                                        label += $" · {load:0.#}%";
+                                        <div class="pair">
+                                            @foreach (var port in pair)
+                                            {
+                                                var row = port.Row;
+                                                var label = $"{Name(row)} · {row.Alias} · {State(row)} · {Speed(row.SpeedBps)}";
+                                                @if (row.Pvid != null || row.Trunk == true) { label += $" · {Vlan(row)}"; }
+                                                @if (_watches.GetValueOrDefault(row.Index)?.Utilization is double load)
+                                                {
+                                                    label += $" · {load:0.#}%";
+                                                }
+                                                <button type="button" class="port @Key(row)" aria-label="@label" title="@label"
+                                                        aria-haspopup="dialog" @onclick="@(() => Open(row))">
+                                                    <span>@port.Label</span>
+                                                    <i class="socket"></i>
+                                                    @if (_watches.GetValueOrDefault(row.Index)?.Options.Enabled == true)
+                                                    {
+                                                        <span class="watch-indicator" title="@Loc["Monitoring.PortMonitoring"]"></span>
+                                                    }
+                                                    @if (_vlans)
+                                                    {
+                                                        <span class="vlan">@(row.Trunk == true ? "T" : "")@(row.Pvid?.ToString() ?? "—")</span>
+                                                    }
+                                                </button>
+                                            }
+                                        </div>
                                     }
-                                    <button type="button" class="port @Key(row)" aria-label="@label" title="@label"
-                                            aria-pressed="@(_selecting ? (_bulk.Contains(row) ? "true" : "false") : null)"
-                                            aria-haspopup="@(_selecting ? null : "dialog")" @onclick="@(() => Select(row))">
-                                        <span>@port.Label</span>
-                                        <i class="socket"></i>
-                                        @if (_watches.GetValueOrDefault(row.Index)?.Options.Enabled == true)
-                                        {
-                                            <span class="watch-indicator" title="@Loc["Monitoring.PortMonitoring"]"></span>
-                                        }
-                                        @if (_vlans)
-                                        {
-                                            <span class="vlan">@(row.Trunk == true ? "T" : "")@(row.Pvid?.ToString() ?? "—")</span>
-                                        }
-                                    </button>
-                                }
+                                </div>
                             </div>
                         }
                     </div>
@@ -136,17 +117,13 @@ else
     }
     else
     {
-        <MudTextField T="string" @bind-Value="_search" DebounceInterval="200" Clearable="true" Class="mb-3"
-            Placeholder="@Loc["Monitoring.InterfaceSearch"]" aria-label="@Loc["Monitoring.InterfaceSearch"]" Variant="Variant.Outlined"
-            Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
-        <MudDataGrid T="SnmpInterface" Items="snapshot.Rows" MultiSelection="_canEdit" @bind-SelectedItems="_bulk" QuickFilter="Matches" Dense="true" Elevation="0" Outlined="true"
+        <MudDataGrid T="SnmpInterface" Items="snapshot.Rows" Dense="true" Elevation="0" Outlined="true"
                      RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid" HorizontalScrollbar="true">
             <Columns>
-                @if (_canEdit) { <SelectColumn T="SnmpInterface" /> }
                 <PropertyColumn Property="x => x.Index" Title="@Loc["Monitoring.InterfaceIndex"]" />
                 <PropertyColumn Property="x => x.Name" Title="@Loc["Monitoring.InterfaceName"]">
                     <CellTemplate>
-                        <button type="button" class="resource-name-link" aria-haspopup="dialog" @onclick="@(() => Select(context.Item))">@Name(context.Item)</button>
+                        <button type="button" class="resource-name-link" aria-haspopup="dialog" @onclick="@(() => Open(context.Item))">@Name(context.Item)</button>
                     </CellTemplate>
                 </PropertyColumn>
                 <TemplateColumn Title="@Loc["Monitoring.PortMonitoring"]">
@@ -195,15 +172,12 @@ else
     [Parameter] public EventCallback<int> ViewBandwidth { get; set; }
     [Parameter] public EventCallback PortOpened { get; set; }
     private bool _canEdit;
-    private HashSet<SnmpInterface> _bulk = [];
     private Dictionary<int, PortView> _watches = [];
     private bool HasPortMap => _ports.Count > 0;
-    private bool _selecting;
-    private int _searchVersion;
     private InterfaceInventory? _inventory;
     private NetworkRow? _loaded;
     private List<Port> _ports = [];
-    private string? _error, _search;
+    private string? _error;
     private int _mode;
     private int? _pendingPort;
 
@@ -213,10 +187,7 @@ else
         var initialPort = _loaded?.Target.Id != Target.Target.Id ? InitialPort : null;
         _pendingPort = null;
         _inventory = null;
-        _selecting = false;
-        _searchVersion++;
         var current = _loaded = Target;
-        _bulk.Clear();
         _canEdit = await Monitoring.CanEditAsync();
         _error = null;
         var result = await Monitoring.InterfacesAsync(current.Target.Id);
@@ -255,49 +226,23 @@ else
         await PortOpened.InvokeAsync();
         if (_inventory.Snapshot.Rows.FirstOrDefault(r => r.Index == index) is { } row)
         {
-            await Open([row]);
+            await Open(row);
             StateHasChanged();
         }
     }
 
-    private void ToggleSelection()
-    {
-        _bulk.Clear();
-        _selecting = !_selecting;
-    }
-
-    private Task<IEnumerable<SnmpInterface>> Search(string? text, CancellationToken token) =>
-        Task.FromResult((_inventory?.Snapshot?.Rows ?? []).Where(r => Matches(r, text)));
-
-    private Task Pick(SnmpInterface? row)
-    {
-        if (row == null) return Task.CompletedTask;
-        _searchVersion++;
-        return Select(row);
-    }
-
-    private Task Select(SnmpInterface row)
-    {
-        if (!_selecting) return Open([row]);
-        if (!_bulk.Add(row)) _bulk.Remove(row);
-        return Task.CompletedTask;
-    }
-
-    private async Task Open(List<SnmpInterface> rows)
+    private async Task Open(SnmpInterface selected)
     {
         var target = Target;
         var args = new DialogParameters<PortSettings>
         {
-            { x => x.Target, target.Target }, { x => x.Rows, rows }, { x => x.Watches, _watches },
-            { x => x.CanEdit, _canEdit }, { x => x.Names, string.Join(", ", rows.Select(Name)) }
+            { x => x.Target, target.Target }, { x => x.Row, selected }, { x => x.Watch, _watches.GetValueOrDefault(selected.Index) },
+            { x => x.CanEdit, _canEdit },
+            { x => x.Details, new[] { ("InterfaceIndex", selected.Index.ToString()), ("InterfaceType", selected.Type > 0 ? selected.Type.ToString() : "—"),
+                ("AdminStatus", Link(selected.Admin)), ("OperStatus", Link(selected.Oper)), ("LinkSpeed", Speed(selected.SpeedBps)),
+                ("PortVlan", Vlan(selected)), ("PoeWatts", selected.PoeWatts?.ToString("0.##") ?? "—"),
+                ("InterfaceAlias", selected.Alias ?? "—"), ("InterfaceDescription", selected.Description ?? "—") } }
         };
-        if (rows is [var selected])
-        {
-            args.Add(x => x.Details, new[] { ("InterfaceIndex", selected.Index.ToString()), ("InterfaceType", selected.Type > 0 ? selected.Type.ToString() : "—"),
-                    ("AdminStatus", Link(selected.Admin)), ("OperStatus", Link(selected.Oper)), ("LinkSpeed", Speed(selected.SpeedBps)),
-                    ("PortVlan", Vlan(selected)), ("PoeWatts", selected.PoeWatts?.ToString("0.##") ?? "—"),
-                    ("InterfaceAlias", selected.Alias ?? "—"), ("InterfaceDescription", selected.Description ?? "—") });
-        }
         var dialog = await Dialog.ShowAsync<PortSettings>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
         if (await dialog.Result is not { Canceled: false } result || !ReferenceEquals(target, Target)) return;
         if (result.Data is int index)
@@ -305,8 +250,6 @@ else
             await ViewBandwidth.InvokeAsync(index);
             return;
         }
-        _bulk = [];
-        _selecting = false;
         await LoadWatches();
         if (_inventory?.Snapshot is { } snapshot) _ports = Layout(snapshot.Rows);
     }
@@ -319,6 +262,13 @@ else
         return $"{Loc["Monitoring." + key]} {row.Pvid}";
     }
 
+    internal static IEnumerable<IGrouping<(int? Member, string? Group), IGrouping<string, Port>>> Panels(IEnumerable<Port> ports) =>
+        ports.GroupBy(p => p.Group).GroupBy(bank =>
+        {
+            var member = MemberNumber(bank.Key);
+            return (Member: member, Group: member == null ? bank.Key : null);
+        }).OrderBy(panel => panel.Key.Member ?? int.MaxValue);
+
     internal static int? MemberNumber(string group)
     {
         // Gi1/0, Te2/1 and their full IOS names. A two-part port like Gi0/1 is ambiguous.
@@ -326,12 +276,9 @@ else
         return match.Success ? int.Parse(match.Groups[1].Value) : null;
     }
 
-    private static string Name(SnmpInterface row) => row.Name ?? row.Description ?? $"#{row.Index}";
+    private string Name(SnmpInterface row) => _watches.GetValueOrDefault(row.Index)?.DisplayName ?? PortSelection.Identity(row);
     private string Link(object value) => Loc["Monitoring.Link" + value].Value;
     private string State(SnmpInterface r) => r.Admin == InterfaceAdmin.Down ? Link("Disabled") : Link(r.Oper);
-    private bool Matches(SnmpInterface r) => Matches(r, _search);
-    private bool Matches(SnmpInterface r, string? text) => string.IsNullOrWhiteSpace(text) ||
-        $"{r.Index} {r.Name} {r.Alias} {r.Description} {r.Pvid} {State(r)} {Speed(r.SpeedBps)}".Contains(text, StringComparison.OrdinalIgnoreCase);
     private static string Speed(long? bps) => bps switch
     {
         null => "—", >= 1000000000 => $"{bps / 1e9:0.###} Gbps", >= 1000000 => $"{bps / 1e6:0.###} Mbps",

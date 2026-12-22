@@ -15,7 +15,8 @@ public sealed class NetworkEdit
     public bool ShowPerformance => !IsService || ServiceCheck is { } check && SupportsServiceHistory(check.Type)
         && check.ReadSettings() is NetworkSettings { TrackLatency: true };
 
-    public int? AvailabilityCheckId { get; set; }
+    public int? AvailabilityCheckId { get; set; } = DeviceAvailability.Automatic;
+    public bool OfflineAlerts { get; set; } = true;
     public bool IsService { get; set; }
     public MonitorDefinition? ServiceCheck { get; set; }
     public NetworkInheritance Inherit { get; set; }
@@ -45,6 +46,7 @@ public sealed record NetworkStatus(string Name, bool? Healthy, string? Detail, d
     SnmpSystemInfo? SystemInfo = null, DateTime? SnmpCollectedUtc = null, SnmpHardware? Hardware = null)
 {
     public bool AutomaticSnmp { get; init; }
+    public bool AutomaticPing { get; init; }
     public int MonitorId { get; init; }
     public DateTime? NextCheckUtc { get; init; }
     public ServiceInfo? Info { get; init; }
@@ -60,11 +62,9 @@ public sealed record NetworkStatus(string Name, bool? Healthy, string? Detail, d
     public NetworkSettings? Settings { get; init; }
     public List<string?> Sources { get; init; } = [];
 }
-public sealed record NetworkRow(NetworkEdit Target, string? Probe, string Status, List<NetworkStatus> Checks, string Availability = "Unknown")
+public sealed record NetworkRow(NetworkEdit Target, string? Probe, MonitoringHealth Health, List<NetworkStatus> Checks, string Availability = "Unknown")
 {
-    public List<MonitoringOption> Parents { get; init; } = [];
-    public string ParentNames => string.Join(", ", Parents.Select(p => p.Name));
-    public int Dependents { get; init; }
+    public string Status => MonitoringAdministration.HealthKey(Health);
 }
 public sealed record InterfaceInventory(DateTime? CollectedUtc, SnmpInterfaces? Snapshot, bool Stale);
 public sealed record NetworkHistory(DateTime Start, DateTime End, List<MonitorSeries> Charts);
@@ -172,6 +172,36 @@ public sealed partial class MonitoringAdministration
     }, logger, mapError: MapError);
 
     // Use the normal scheduler and inventory pipeline. Preserve the device interval while an explicit check takes over.
+    private static bool SyncPing(NetworkTarget target)
+    {
+        if (target.IsService) return false;
+        var automatic = target.Profiles.SingleOrDefault(p => p.Monitors.Any(m => m.AutomaticPing));
+        var needed = DeviceAvailability.UsesPing(target.AvailabilityCheckId) &&
+            !target.Profiles.Any(p => p.Enabled && p.Network && p.Monitors.Any(m =>
+                m.Type == MonitorType.Ping && !m.AutomaticPing && (p.DirectCheckId != null || !target.ExcludedChecks.Contains(m.Id))));
+        if (automatic == null)
+        {
+            if (!needed) return false;
+            var ping = new MonitorDefinition
+            {
+                AutomaticPing = true, Local = true, Name = "Ping", Revision = Guid.NewGuid(),
+                Type = MonitorType.Ping, SampleSeconds = 60,
+                SettingsJson = MonitorCatalog.Encode(new NetworkSettings { TimeoutSeconds = 3, Retries = 1, Severity = MonitorSeverity.Critical })
+            };
+            target.Profiles.Add(new MonitoringProfile
+            {
+                Name = $"Ping {Guid.NewGuid():N}", Network = true, Enabled = true, Revision = Guid.NewGuid(),
+                DirectCheck = ping, Monitors = [ping]
+            });
+            return true;
+        }
+        if (automatic.Enabled == needed) return false;
+        automatic.Enabled = needed;
+        automatic.Revision = Guid.NewGuid();
+        automatic.Monitors.Single().Revision = Guid.NewGuid();
+        return true;
+    }
+
     private static bool SyncSnmp(NetworkTarget target, int? interval = null)
     {
         if (target.IsService) return false;
@@ -237,7 +267,7 @@ public sealed partial class MonitoringAdministration
         if (named.Count == 1)
         {
             var profile = named[0];
-            if (input.Inherit.HasFlag(NetworkInheritance.DeviceType)) input.DeviceType = profile.DefaultDeviceType ?? NetworkDeviceType.Generic;
+            if (input.Inherit.HasFlag(NetworkInheritance.DeviceType)) input.DeviceType = ReadDeviceType(profile.DefaultDeviceType ?? NetworkDeviceType.Generic);
             if (input.Inherit.HasFlag(NetworkInheritance.Template)) input.SnmpTemplateId = profile.DefaultTemplateId;
             if (input.Inherit.HasFlag(NetworkInheritance.Credential)) input.SnmpCredentialId = profile.DefaultCredentialId;
             if (input.Inherit.HasFlag(NetworkInheritance.Port)) input.SnmpPort = profile.DefaultPort ?? 161;
@@ -274,25 +304,32 @@ public sealed partial class MonitoringAdministration
         var resolved = input.IsService ? await ServiceCheckAsync(db, target, input, checkIds) :
             await ResolveChecksAsync(db, input.Checks, checkIds, target.Profiles.Where(p => p.DirectCheckId != null).Select(p => p.Id).ToArray(), target.Id, replacements);
         if (!resolved.Success) return resolved;
-        if (!input.IsService && await db.Set<MonitorDefinition>().AnyAsync(m => (m.ServiceOnly || m.AutomaticSnmp) && checkIds.Contains(m.Id)))
+        if (!input.IsService && await db.Set<MonitorDefinition>().AnyAsync(m => (m.ServiceOnly || m.AutomaticSnmp || m.AutomaticPing) && checkIds.Contains(m.Id)))
             return ServiceResult.Fail("Monitoring.InvalidTargets");
         var checks = checkIds.ToArray();
         var direct = await DirectAsync(db, checks, true);
         if (direct == null) return ServiceResult.Fail("Monitoring.InvalidTargets");
-        if (input.Enabled && profiles.Length + checks.Length == 0 && input.SnmpCredentialId == null)
+        if (input.IsService) input.AvailabilityCheckId = null;
+        if (input.AvailabilityCheckId == DeviceAvailability.SnmpOnly && input.SnmpCredentialId == null)
+            return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
+        if (input.Enabled && profiles.Length + checks.Length == 0 && input.SnmpCredentialId == null &&
+            !DeviceAvailability.UsesPing(input.AvailabilityCheckId))
             return ServiceResult.Fail("Monitoring.TargetProfileRequired");
         var changed = bindingChanged || input.Id == 0 || target.Address != input.Address!.Trim() || target.Enabled != input.Enabled ||
             target.ProbeId != input.ProbeId;
         // The worker reconciles individual check additions and removals. Keep unaffected checks' state and incidents.
         if (changed) target.CheckRevision = Guid.NewGuid();
         var automatic = target.Profiles.SingleOrDefault(p => p.Monitors.Any(m => m.AutomaticSnmp));
+        var pingProfile = target.Profiles.SingleOrDefault(p => p.Monitors.Any(m => m.AutomaticPing));
         target.Profiles = named;
         target.IsService = input.IsService;
         target.Inherit = input.Inherit;
         target.ExcludedChecks = input.ExcludedChecks.Distinct().ToArray();
         target.Profiles.AddRange(direct);
         target.AvailabilityCheckId = input.AvailabilityCheckId;
-        if (input.AvailabilityCheckId is int selected && selected != 0)
+        target.OfflineAlerts = input.OfflineAlerts;
+        if (input.AvailabilityCheckId is int selected && selected is not (DeviceAvailability.None or
+            DeviceAvailability.Automatic or DeviceAvailability.PingOnly or DeviceAvailability.SnmpOnly))
         {
             var id = replacements.GetValueOrDefault(selected, selected);
             if (input.IsService || !target.Profiles.Any(p => p.Enabled &&
@@ -316,10 +353,12 @@ public sealed partial class MonitoringAdministration
         target.ProbeId = input.ProbeId;
         target.Revision = Guid.NewGuid();
         if (automatic != null) target.Profiles.Add(automatic);
+        if (pingProfile != null) target.Profiles.Add(pingProfile);
+        SyncPing(target);
         SyncSnmp(target, input.SnmpIntervalSeconds);
         if (input.Id == 0) db.Add(target);
         var saved = await CommitAsync(db, target, target.Name, input.Id == 0 ? AuditType.Create : AuditType.Update,
-            new { target.AvailabilityCheckId, target.DeviceType, target.Address, target.Enabled, target.ProbeId, target.ServiceCredentialId, target.SnmpCredentialId, target.SnmpPort, target.SnmpTemplateId, target.IsService, target.Inherit, target.ExcludedChecks, checks, profiles });
+            new { target.AvailabilityCheckId, target.OfflineAlerts, target.DeviceType, target.Address, target.Enabled, target.ProbeId, target.ServiceCredentialId, target.SnmpCredentialId, target.SnmpPort, target.SnmpTemplateId, target.IsService, target.Inherit, target.ExcludedChecks, checks, profiles });
         if (saved.Success) await tx.CommitAsync();
         return saved;
     }, logger, mapError: MapError);
@@ -332,7 +371,7 @@ public sealed partial class MonitoringAdministration
         if (item == null || item.Revision != revision) return ServiceResult.Fail(Conflict);
         if (await db.Set<NetworkDependency>().AnyAsync(l => l.ParentId == id))
             return ServiceResult.Fail("Monitoring.ParentInUse");
-        var owned = item.Profiles.Where(p => p.DirectCheckId != null && p.Monitors.Any(m => m.AutomaticSnmp || item.IsService && m.ServiceOnly))
+        var owned = item.Profiles.Where(p => p.DirectCheckId != null && p.Monitors.Any(m => m.AutomaticSnmp || m.AutomaticPing || item.IsService && m.ServiceOnly))
             .Select(p => new { p.Id, Check = p.DirectCheckId!.Value }).ToArray();
         await using var tx = await db.Database.BeginTransactionAsync();
         db.Remove(item);
@@ -341,7 +380,7 @@ public sealed partial class MonitoringAdministration
         foreach (var entry in owned)
         {
             await db.Set<MonitoringProfile>().Where(p => p.Id == entry.Id).ExecuteDeleteAsync();
-            await db.Set<MonitorDefinition>().Where(m => m.Id == entry.Check && (m.ServiceOnly || m.AutomaticSnmp)).ExecuteDeleteAsync();
+            await db.Set<MonitorDefinition>().Where(m => m.Id == entry.Check && (m.ServiceOnly || m.AutomaticSnmp || m.AutomaticPing)).ExecuteDeleteAsync();
         }
         await tx.CommitAsync();
         return saved;
@@ -402,7 +441,10 @@ public sealed partial class MonitoringAdministration
         return saved;
     }, logger, mapError: MapError);
 
-    public Task<ServiceResult<List<NetworkRow>>> NetworkAsync(int? targetId = null, bool? services = null, bool dependencies = false) => ServiceOperations.RunAsync(async () =>
+    private static NetworkDeviceType ReadDeviceType(NetworkDeviceType type) =>
+        (int)type == 7 ? NetworkDeviceType.Generic : type;
+
+    public Task<ServiceResult<List<NetworkRow>>> NetworkAsync(int? targetId = null, bool? services = null) => ServiceOperations.RunAsync(async () =>
     {
         if (!await ViewAsync()) return ServiceResult<List<NetworkRow>>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
@@ -410,23 +452,12 @@ public sealed partial class MonitoringAdministration
         var unavailable = await NetworkAssignments.Unavailable(db, now).ToHashSetAsync();
         var links = await db.Set<NetworkDependency>().AsNoTracking().ToListAsync();
         var blocked = (await NetworkDependencies.ReadAsync(db, now, default, links)).Blocked;
-        var parentNames = new Dictionary<int, List<MonitoringOption>>();
-        var dependents = new Dictionary<int, int>();
-        if (dependencies && links.Count > 0)
-        {
-            var parentIds = links.Select(l => l.ParentId).Distinct().ToArray();
-            var names = await db.Set<NetworkTarget>().Where(n => parentIds.Contains(n.Id)).ToDictionaryAsync(n => n.Id, n => n.Name);
-            parentNames = links.Where(l => l.TargetId != null).GroupBy(l => l.TargetId!.Value)
-                .ToDictionary(g => g.Key, g => g.Select(l => new MonitoringOption(l.ParentId, names[l.ParentId])).OrderBy(x => x.Name).ToList());
-            var devices = await access.AllowedAsync(Constants.Permissions.DeviceView);
-            dependents = links.Where(l => devices || l.TargetId != null).GroupBy(l => l.ParentId)
-                .ToDictionary(g => g.Key, g => g.Count());
-        }
         var targets = await db.Set<NetworkTarget>().Where(t => (targetId == null || t.Id == targetId) && (services == null || t.IsService == services)).AsNoTracking().AsSplitQuery().Include(t => t.Profiles).ThenInclude(p => p.Monitors)
             .Include(t => t.SnmpTemplate).Include(t => t.Probe!).ThenInclude(p => p.Device).OrderBy(t => t.Name).ToListAsync();
         var states = await db.Set<NetworkCheckState>().Where(s => (targetId == null || s.TargetId == targetId) &&
             (services == null || db.Set<NetworkTarget>().Any(n => n.Id == s.TargetId && n.IsService == services))).AsNoTracking().ToDictionaryAsync(s => (s.TargetId, s.MonitorId));
         var gates = (await DeviceAvailability.GatesAsync(db, now, default, targetId)).ToDictionary(g => g.TargetId);
+        var alerts = await NetworkAlertsAsync(db, targets.Select(t => t.Id).ToArray(), default);
         var result = new List<NetworkRow>();
         foreach (var t in targets)
         {
@@ -451,7 +482,7 @@ public sealed partial class MonitoringAdministration
                     Destinations = s.InternetJson == null || targetId == null ? null :
                         System.Text.Json.JsonSerializer.Deserialize<InternetDestination[]>(s.InternetJson)
                 });
-                rows[^1] = rows[^1] with { MonitorId = m.Id, AutomaticSnmp = m.AutomaticSnmp,
+                rows[^1] = rows[^1] with { MonitorId = m.Id, AutomaticSnmp = m.AutomaticSnmp, AutomaticPing = m.AutomaticPing,
                     // While leased, NextUtc is the lease expiry rather than a scheduled check.
                     NextCheckUtc = current && s?.Lease == Guid.Empty ? s.NextUtc : null,
                     Settings = targetId != null ? (NetworkSettings)m.ReadSettings() : null, Interval = m.SampleSeconds, Sources = t.Profiles.Where(p => p.Enabled && (p.DirectCheckId != null || !t.ExcludedChecks.Contains(m.Id)) && p.Monitors.Any(x => x.Id == m.Id)).Select(p => p.DirectCheckId != null ? null : p.Name).ToList() };
@@ -460,25 +491,21 @@ public sealed partial class MonitoringAdministration
                         Hardware = s.HardwareJson == null ? null : System.Text.Json.JsonSerializer.Deserialize<SnmpHardware>(s.HardwareJson),
                         SnmpCollectedUtc = s.SnmpCollectedUtc };
             }
-            var status = TargetHealth(t.Enabled, blocked.Contains(-t.Id), rows.Select(r => r.Healthy));
             var availability = DeviceAvailability.Status(t.Enabled, blocked.Contains(-t.Id), unavailable.Contains(-t.Id),
                 gates.GetValueOrDefault(t.Id), rows.Select(r => r.Healthy));
+            var health = TargetHealth(availability, rows.Select(r => HealthResult(r.AutomaticSnmp, r.Healthy)), alerts.GetValueOrDefault(-t.Id));
             result.Add(new(new NetworkEdit
             {
                 Plan = targetId != null && t.SnmpTemplate != null ? System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(t.SnmpTemplate.PlanJson) : null,
-                AvailabilityCheckId = t.AvailabilityCheckId, IsService = t.IsService, ServiceCheck = t.IsService ? t.Profiles.SelectMany(p => p.Monitors).Single() : null,
+                AvailabilityCheckId = t.AvailabilityCheckId, OfflineAlerts = t.OfflineAlerts, IsService = t.IsService, ServiceCheck = t.IsService ? t.Profiles.SelectMany(p => p.Monitors).Single() : null,
                 SnmpIntervalSeconds = t.Profiles.SelectMany(p => p.Monitors).FirstOrDefault(m => m.AutomaticSnmp)?.SampleSeconds ?? 300,
                 Inherit = t.Inherit, ExcludedChecks = t.ExcludedChecks,
                 ServiceCredentialId = t.ServiceCredentialId, SnmpTemplateId = t.SnmpTemplateId, SnmpCredentialId = t.SnmpCredentialId, SnmpPort = t.SnmpPort,
-                Id = t.Id, Name = t.Name, DeviceType = t.DeviceType, Revision = t.Revision, Description = t.Description, Address = t.Address,
+                Id = t.Id, Name = t.Name, DeviceType = ReadDeviceType(t.DeviceType), Revision = t.Revision, Description = t.Description, Address = t.Address,
                 Enabled = t.Enabled, ProbeId = t.ProbeId,
-                Checks = t.IsService ? [] : t.Profiles.Where(p => p.DirectCheckId != null).SelectMany(p => p.Monitors).Where(m => !m.AutomaticSnmp).Select(m => new MonitoringOption(m.Id, m.Name) { Definition = m, Snmp = m.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue }).ToList(),
+                Checks = t.IsService ? [] : t.Profiles.Where(p => p.DirectCheckId != null).SelectMany(p => p.Monitors).Where(m => !m.AutomaticSnmp && !m.AutomaticPing).Select(m => new MonitoringOption(m.Id, m.Name) { Definition = m, Snmp = m.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue }).ToList(),
                 Profiles = t.Profiles.Where(p => p.DirectCheckId == null).OrderBy(p => p.Name).Select(p => new MonitoringOption(p.Id, p.Name) { Snmp = p.Monitors.Any(m => m.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue) }).ToList()
-            }, t.Probe?.Device.Name, status, rows, availability)
-            {
-                Parents = parentNames.GetValueOrDefault(t.Id) ?? [],
-                Dependents = dependents.GetValueOrDefault(t.Id)
-            });
+            }, t.Probe?.Device.Name, health, rows, availability));
         }
         return ServiceResult<List<NetworkRow>>.Ok(result);
     }, logger);

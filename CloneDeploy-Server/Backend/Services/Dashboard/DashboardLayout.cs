@@ -8,7 +8,7 @@ public enum DashboardCard
 {
     ServerHealth, Updates, Agents, Certificates, Devices, Overdue, Approvals, Failed, Results, Checkins,
     Deployments, Scheduler, Platforms, Health, Active, Recoveries, Bandwidth, Unreachable, FailedServices,
-    Cpu, Memory, Disk
+    Cpu, Memory, Disk, SecurityAlerts, PendingChanges, SecurityHistory, ProtectionDisabled, AuthenticationFailures
 }
 
 public sealed record DashboardTile(DashboardCard Card, int Width, bool Visible = true);
@@ -27,10 +27,16 @@ public static class DashboardLayout
         new(DashboardCard.Scheduler, 6), new(DashboardCard.Platforms, 6),
         new(DashboardCard.Bandwidth, 12, false), new(DashboardCard.Unreachable, 6, false),
         new(DashboardCard.FailedServices, 6, false), new(DashboardCard.Cpu, 3, false),
-        new(DashboardCard.Memory, 3, false), new(DashboardCard.Disk, 3, false)
+        new(DashboardCard.Memory, 3, false), new(DashboardCard.Disk, 3, false),
+        new(DashboardCard.SecurityAlerts, 6, false), new(DashboardCard.PendingChanges, 6, false),
+        new(DashboardCard.SecurityHistory, 6, false), new(DashboardCard.ProtectionDisabled, 6, false),
+        new(DashboardCard.AuthenticationFailures, 6, false)
     ];
 
-    public static bool Monitoring(DashboardCard card) => card is DashboardCard.Health or DashboardCard.Active
+    public static bool Security(DashboardCard card) => card is DashboardCard.SecurityAlerts or DashboardCard.PendingChanges
+        or DashboardCard.SecurityHistory or DashboardCard.ProtectionDisabled or DashboardCard.AuthenticationFailures;
+
+    public static bool Monitoring(DashboardCard card) => Security(card) || card is DashboardCard.Health or DashboardCard.Active
         or DashboardCard.Recoveries or DashboardCard.Bandwidth or DashboardCard.Unreachable
         or DashboardCard.FailedServices or DashboardCard.Cpu or DashboardCard.Memory or DashboardCard.Disk;
 

@@ -10,14 +10,14 @@ using Microsoft.Win32.SafeHandles;
 namespace CloneDeploy_Agent.Monitoring;
 
 internal sealed class LogFileTail(string directory, Guid device, AgentMonitor rule,
-    LogPatternSettings settings, Func<string, bool> match) : IDisposable
+    LogPatternSettings settings, Func<string, bool> match, DetectionWindow? window = null, DetectionMatcher? matcher = null) : IDisposable
 {
     private const int MaxLine = 65536;
     private const int MaxBytes = 16 * 1024 * 1024;
     private readonly string checkpoint = Path.Combine(directory, "monitor-logs", $"{device:N}-{rule.Id}-{rule.Revision:N}.json");
     private sealed record Position(string Identity, long Offset, string Anchor, bool Skip);
     private sealed record Batch(long At, int Count);
-    private sealed record State(Position Position, List<Batch> Matches);
+    private sealed record State(Position Position, List<Batch> Matches, DetectionWindow.Bucket[]? Groups = null);
     private State? saved;
     private SafeFileHandle? previous;
 
@@ -25,6 +25,7 @@ internal sealed class LogFileTail(string directory, Guid device, AgentMonitor ru
     {
         if (saved == null && File.Exists(checkpoint))
             saved = JsonSerializer.Deserialize<State>(await File.ReadAllTextAsync(checkpoint, ct)) ?? throw new InvalidDataException();
+        window?.Begin(cutoff, saved?.Groups ?? []);
         var path = Resolve(settings.Path);
         SafeFileHandle? current = Open(path);
         try
@@ -45,13 +46,13 @@ internal sealed class LogFileTail(string directory, Guid device, AgentMonitor ru
                     // We keep the old handle open between samples to drain writes made just before a rename.
                     if (previous != null)
                     {
-                        position = Scan(previous, position, ref count, ref remaining, ct);
+                        position = Scan(previous, now, position, ref count, ref remaining, ct);
                         if (position.Offset < RandomAccess.GetLength(previous) && remaining == 0)
                             return await SaveAsync(position, count, now, cutoff, true, ct);
                     }
                     position = new(identity, 0, "", false);
                 }
-                position = Scan(current, position, ref count, ref remaining, ct);
+                position = Scan(current, now, position, ref count, ref remaining, ct);
             }
             var behind = remaining == 0 && position.Offset < RandomAccess.GetLength(current);
             try { return await SaveAsync(position, count, now, cutoff, behind, ct); }
@@ -68,7 +69,7 @@ internal sealed class LogFileTail(string directory, Guid device, AgentMonitor ru
         finally { current?.Dispose(); }
     }
 
-    private Position Scan(SafeFileHandle handle, Position start, ref int count, ref int remaining, CancellationToken ct)
+    private Position Scan(SafeFileHandle handle, long now, Position start, ref int count, ref int remaining, CancellationToken ct)
     {
         var end = RandomAccess.GetLength(handle);
         var offset = start.Offset;
@@ -110,7 +111,9 @@ internal sealed class LogFileTail(string directory, Guid device, AgentMonitor ru
                         if (!skip && count < settings.Count)
                         {
                             if (used > 0 && line[used - 1] == 13) used--;
-                            if (match(Encoding.UTF8.GetString(line, 0, used))) count++;
+                            var text = Encoding.UTF8.GetString(line, 0, used);
+                            if (window != null) window.Add(now, matcher!.Line(text));
+                            else if (match(text)) count++;
                         }
                         used = 0;
                         skip = false;
@@ -140,7 +143,7 @@ internal sealed class LogFileTail(string directory, Guid device, AgentMonitor ru
             var parent = Path.GetDirectoryName(checkpoint)!;
             if (OperatingSystem.IsWindows()) Directory.CreateDirectory(parent);
             else Directory.CreateDirectory(parent, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            var update = new State(position, matches);
+            var update = new State(position, matches, window?.Snapshot());
             var temp = checkpoint + "." + Guid.NewGuid().ToString("N");
             try
             {
@@ -177,7 +180,7 @@ internal sealed class LogFileTail(string directory, Guid device, AgentMonitor ru
             .Max(StringComparer.Ordinal) ?? throw new FileNotFoundException();
     }
 
-    private static SafeFileHandle Open(string path)
+    internal static SafeFileHandle Open(string path)
     {
         if ((File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
             throw new InvalidDataException("Expected a regular log file.");
@@ -191,7 +194,7 @@ internal sealed class LogFileTail(string directory, Guid device, AgentMonitor ru
         return new SafeFileHandle(fd, ownsHandle: true);
     }
 
-    private static string Identity(SafeFileHandle handle)
+    internal static string Identity(SafeFileHandle handle)
     {
         if (OperatingSystem.IsWindows())
         {

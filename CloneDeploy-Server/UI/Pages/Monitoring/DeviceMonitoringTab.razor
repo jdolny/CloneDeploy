@@ -37,6 +37,7 @@
                         <th>@Loc["Monitoring.CheckInterval"]</th>
                         <th>@Loc["Monitoring.AlertConditions"]</th>
                         <th>@Loc["Monitoring.AssignedBy"]</th>
+                        @if (_canRemediate) { <th class="text-right">@Loc["Monitoring.Remediation"]</th> }
                     </tr></thead>
                     <tbody>
                         @foreach (var check in checks.Definitions)
@@ -45,9 +46,23 @@
                             <tr>
                                 <td>@check.Name</td>
                                 <td>
-                                    <MudChip T="string" Size="Size.Small" Color="@(alert == null ? Color.Default : alert.Severity == MonitorSeverity.Critical ? Color.Error : Color.Warning)">
-                                        @Loc[alert == null ? "Monitoring.HealthNoAlerts" : "Monitoring.Severity" + alert.Severity]
-                                    </MudChip>
+                                    @if (check.ReadSettings() is PerformanceSettings && check.Reporting == MonitorReporting.AlertsAndHistory)
+                                    {
+                                        var current = checks.ThresholdExceeded.TryGetValue(check.Id, out var exceeded);
+                                        <MudChip T="string" Size="Size.Small" Color="@(!current ? Color.Default : exceeded ? Color.Warning : Color.Success)">
+                                            @Loc[!current ? "Monitoring.MetricMissing" : exceeded ? "Monitoring.MetricTriggered" : "Monitoring.MetricNormal"]
+                                        </MudChip>
+                                    }
+                                    else if (alert == null)
+                                    {
+                                        <MudChip T="string" Size="Size.Small">@Loc["Monitoring.NoActiveAlerts"]</MudChip>
+                                    }
+                                    @if (alert != null)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="@(alert.Severity == MonitorSeverity.Critical ? Color.Error : Color.Warning)">
+                                            @Loc["Monitoring.Severity" + alert.Severity]
+                                        </MudChip>
+                                    }
                                 </td>
                                 <td>@check.SampleSeconds s</td>
                                 <td>
@@ -77,11 +92,18 @@
                                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Loc["Monitoring.Groups"] · @group</MudChip>
                                     }
                                 </td>
+                                @if (_canRemediate)
+                                {
+                                    <td class="text-right"><MudTooltip Text="@Loc["Monitoring.Remediation"]">
+                                        <MudIconButton Icon="@Icons.Material.Outlined.Build" Size="Size.Small" aria-label="@Loc["Monitoring.Remediation"]"
+                                            OnClick="@(() => RemediationDialog.Open(Dialog, DeviceId, check.Id, check.Revision, DeviceName + " / " + check.Name))" />
+                                    </MudTooltip></td>
+                                }
                             </tr>
                         }
                         @if (checks.Definitions.Count == 0)
                         {
-                            <tr><td colspan="5">@Loc["Monitoring.Empty"]</td></tr>
+                            <tr><td colspan="@(_canRemediate ? 6 : 5)">@Loc["Monitoring.Empty"]</td></tr>
                         }
                     </tbody>
                 </MudSimpleTable>
@@ -153,11 +175,12 @@ else if (_request != null) { <MudProgressLinear Indeterminate="true" /> }
     private DeviceMonitoring? _data;
     private string? _error;
     private CancellationTokenSource? _request;
-    private bool _canEdit, _disposed;
+    private bool _canEdit, _disposed, _canRemediate;
 
     protected override async Task OnInitializedAsync()
     {
         _canEdit = await Monitoring.CanEditAsync();
+        _canRemediate = _canEdit && await Monitoring.CanRemediateAsync();
         await Load();
     }
 

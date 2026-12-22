@@ -1,6 +1,6 @@
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">@Loc[IsProfile ? (New ? "Monitoring.NewProfile" : "Monitoring.EditProfile") : (New ? "Monitoring.NewMonitor" : "Monitoring.EditMonitor")]</MudText>
+        <MudText Typo="Typo.h6">@Loc[DuplicateProfile ? "Monitoring.DuplicateProfile" : IsProfile ? (New ? "Monitoring.NewProfile" : "Monitoring.EditProfile") : (New ? "Monitoring.NewMonitor" : "Monitoring.EditMonitor")]</MudText>
     </TitleContent>
     <DialogContent>
         @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
@@ -50,6 +50,7 @@
 @code {
     [CascadingParameter] private IMudDialogInstance DialogInstance { get; set; } = null!;
     [Parameter] public bool IsProfile { get; set; }
+    [Parameter] public bool DuplicateProfile { get; set; }
     [Parameter] public int ProfileId { get; set; }
     [Parameter] public MonitorDefinition? Definition { get; set; }
     [Parameter] public bool CanEdit { get; set; }
@@ -64,7 +65,7 @@
     private MudForm _form = null!;
     private bool _loading, _saving, _failed;
     private string? _error;
-    private bool New => ProfileId == 0 && Definition == null;
+    private bool New => DuplicateProfile || ProfileId == 0 && Definition == null;
     private bool Locked => !CanEdit || _loading || _saving || _failed;
     private string Name
     {
@@ -85,7 +86,12 @@
         if (ProfileId == 0) return;
         _loading = true;
         var result = await Monitoring.ProfileAsync(ProfileId);
-        if (result.HasData) _profile = result.Data;
+        if (result.HasData)
+        {
+            _profile = DuplicateProfile
+                ? result.Data.Duplicate(result.Data.Network && await Monitoring.CanBindSnmpAsync())
+                : result.Data;
+        }
         else { _failed = true; _error = Loc[result.Error!.Code, result.Error.Args]; }
         _loading = false;
     }

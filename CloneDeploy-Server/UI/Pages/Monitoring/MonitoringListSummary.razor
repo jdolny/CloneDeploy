@@ -1,0 +1,9 @@
+<MudSpacer />
+<MudText Typo="Typo.body2">@Matching / @Total</MudText>
+<MudText Typo="Typo.caption">@Loc["Ui.ActionFiles.LastUpdated"] @AsOfUtc.ToLocalTime().ToString("T")</MudText>
+
+@code {
+    [Parameter] public int Matching { get; set; }
+    [Parameter] public int Total { get; set; }
+    [Parameter] public DateTime AsOfUtc { get; set; }
+}

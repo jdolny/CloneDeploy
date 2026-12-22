@@ -13,6 +13,8 @@ internal sealed class LogChecks : IDisposable
     private readonly Func<string, bool>? match;
     private readonly LogFileTail? file;
     private readonly string source;
+    private readonly DetectionWindow? window;
+    private readonly DetectionMatcher? matcher;
     private string? cursor;
     private SortedDictionary<long, int> journal = [];
 
@@ -20,6 +22,11 @@ internal sealed class LogChecks : IDisposable
     {
         this.settings = settings;
         this.clock = clock;
+        if (settings is IDetection detection)
+        {
+            matcher = new(detection);
+            window = new(settings);
+        }
         if (settings is JournalSettings pattern)
         {
             if (pattern.RegexMatch)
@@ -31,7 +38,7 @@ internal sealed class LogChecks : IDisposable
         }
 
         if (settings is LogPatternSettings log)
-            file = new LogFileTail(directory, device, rule, log, match!);
+            file = new LogFileTail(directory, device, rule, log, match!, window, matcher);
         source = settings switch
         {
             EventCheckSettings evt => $"{evt.Channel} event {evt.EventId}",
@@ -44,6 +51,14 @@ internal sealed class LogChecks : IDisposable
     {
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var cutoff = now - settings.WindowMinutes * 60;
+        if (settings is SecurityEventSettings security && OperatingSystem.IsWindows())
+        {
+            window!.Begin(cutoff, []);
+            WindowsSecurity.CountEvents(security.Channel, security.EventId, security, ct,
+                fields => window.Add(DateTimeOffset.TryParse(fields.GetValueOrDefault("@timestamp"), out var time)
+                    ? time.ToUnixTimeSeconds() : now, matcher!.Event(fields)));
+            return window.Result(cutoff);
+        }
         var count = settings switch
         {
             EventCheckSettings evt when OperatingSystem.IsWindows() =>
@@ -52,6 +67,7 @@ internal sealed class LogChecks : IDisposable
             JournalSettings when OperatingSystem.IsLinux() => await JournalAsync(cutoff, ct),
             _ => throw new PlatformNotSupportedException()
         };
+        if (window != null) return window.Result(cutoff);
         var exceeded = count >= settings.Count;
         var status = exceeded ? $"At least {settings.Count}" : $"{count}";
         return new(exceeded ? settings.Severity : null, $"{status} matches in {settings.WindowMinutes} min ({source})");
@@ -62,7 +78,9 @@ internal sealed class LogChecks : IDisposable
         // Rebuild the window from journal timestamps on restart or after losing a cursor.
         var position = cursor == null ? $"--since=@{cutoff}" : "--after-cursor=" + cursor;
         var command = UnixSecurity.Command("/usr/bin/journalctl", "--quiet", "--no-pager", "--output=json",
-            "--output-fields=MESSAGE", position);
+            "--output-fields=MESSAGE,SYSLOG_IDENTIFIER", position);
+        if (settings is SecurityJournalSettings { Identifier.Length: > 0 } filter)
+            command.ArgumentList.Add("SYSLOG_IDENTIFIER=" + filter.Identifier);
         try
         {
             return await ReadJournalAsync(cutoff, consume => UnixSecurity.ExecuteAsync(command, consume, ct));
@@ -76,6 +94,7 @@ internal sealed class LogChecks : IDisposable
 
     internal async Task<int> ReadJournalAsync(long cutoff, Func<Action<string>, Task> read)
     {
+        window?.Begin(cutoff, cursor == null ? [] : null);
         var next = cursor;
         var counts = cursor == null ? new SortedDictionary<long, int>() : new SortedDictionary<long, int>(journal);
         while (counts.Count != 0 && counts.First().Key <= cutoff) counts.Remove(counts.First().Key);
@@ -94,7 +113,8 @@ internal sealed class LogChecks : IDisposable
                 JsonValueKind.Array => Encoding.UTF8.GetString(message.EnumerateArray().Select(x => x.GetByte()).ToArray()),
                 _ => null
             };
-            if (text != null && match!(text)) counts[at] = Math.Min(settings.Count, counts.GetValueOrDefault(at) + 1);
+            if (window != null && text != null) window.Add(at, matcher!.Line(text));
+            else if (text != null && match!(text)) counts[at] = Math.Min(settings.Count, counts.GetValueOrDefault(at) + 1);
         });
         // Only the newest threshold-sized set of matches can influence the next sample.
         long total = counts.Values.Sum(x => (long)x);

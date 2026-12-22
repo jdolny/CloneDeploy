@@ -103,7 +103,7 @@ internal sealed class ConditionScheduler(string directory, Func<Guid, HttpClient
             await Task.Delay(Random.Shared.Next(5000), ct);
             var state = new ConditionState(rule, settings);
             var category = MonitorCatalog.Get(rule.Type).Category;
-            using var logs = category == MonitorCategory.Logs
+            using var logs = category == MonitorCategory.Logs || settings is IDetection
                 ? new LogChecks(directory, owner, rule, (OccurrenceSettings)settings, TimeProvider.System) : null;
             var unavailable = false;
             var watch = Stopwatch.StartNew();

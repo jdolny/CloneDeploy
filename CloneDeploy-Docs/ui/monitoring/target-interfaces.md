@@ -6,11 +6,11 @@ Open **Monitoring > Network Devices**, select an SNMP target and choose **Interf
 
 Switches, firewalls and other SNMP devices with identifiable physical ports share the same diagram. Use **Status** or **Speed** to color the port diagram. Select a port to open a dialog with its name, interface index, type, description, alias, administrative status, operational status and reported link speed. A dot marks a monitored port. Choose **Cancel** to discard changes or **Close** with view-only access.
 
-Ports are grouped and numbered from interface names such as `Gi1/0/24`. The diagram is a logical view. Its position and ordering can differ from the physical chassis. The diagram uses reported connector information when present and falls back to common Ethernet interface types. Use **Search interfaces** to find any interface, including virtual interfaces and ports missing from the diagram. Select a search result to open the same dialog.
+Ports are grouped and numbered from interface names such as `Gi1/0/24`. The diagram is a logical view. Its position and ordering can differ from the physical chassis. The diagram uses reported connector information when present and falls back to common Ethernet interface types. Ports for the same stack member share a panel with separate labels for each interface type. Panels use one row for up to 24 ports and two rows for larger switches.
 
 ## Interface table
 
-If no physical ports can be identified, the device shows an interface table. Search by name, index, alias, description, speed or status. Select an interface name to view details. Click a column heading to sort.
+If no physical ports can be identified, the device shows an interface table. Select an interface name to view details. Click a column heading to sort.
 
 - **Administrative status** shows the configured state. A disabled port is shown separately from a port with no link.
 - **Operational status** shows the state reported by the device. An unused port can be down without raising an alert.
@@ -18,7 +18,9 @@ If no physical ports can be identified, the device shows an interface table. Sea
 
 ## Port monitoring
 
-Port monitoring starts disabled. Choose a port in the diagram or select its name in the table. Under **Port monitoring**, choose the settings and select **Save**. For multiple ports in the diagram, choose **Select ports**, then select ports on the diagram or from search results. In the table view, select the checkboxes instead. Choose **Port monitoring**, review the selected interfaces, then choose **Apply to selected ports**. This replaces the monitoring settings for every selected interface. Clear all monitoring switches and save to stop extra polling. Editing requires Monitoring Edit.
+Port monitoring starts disabled. Choose a port in the diagram or select its name in the table. Under **Port monitoring**, choose the settings and select **Save**. Clear all monitoring switches and save to stop extra polling. Editing requires Monitoring Edit.
+
+When tracking bandwidth, enter an optional **Bandwidth label** of up to 80 characters, such as `Internet uplink`. The label appears alongside the interface name in the port tooltip, dialog, performance charts, monitoring overview, dashboard and port alerts. Changing only the label preserves readings, history and open alerts. Clear the field and save to return to the interface name alone.
 
 Each selected interface is polled separately from the discovery list, using the target's source and SNMP credential. The **Check interval (seconds)** defaults to 60 and accepts 30 to 3,600 seconds. Polls pause when the target is unreachable or the SNMP system check has no current successful result.
 
@@ -59,7 +61,7 @@ The Cisco template reads the current member number and base MAC from the [StackW
 
 Enable **Port VLANs** in the [SNMP template](targets.md) to display the [PVID](https://www.rfc-editor.org/rfc/rfc4363.html) for untagged traffic. The probe maps [bridge ports to interface indexes](https://www.rfc-editor.org/rfc/rfc4188.html) and omits ambiguous mappings. With **Cisco switch discovery**, the probe checks the [access VLAN](https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-VLAN-MEMBERSHIP-MIB.my) and the [native VLAN of an active trunk](https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-VTP-MIB.my) by interface index. The standard PVID fills gaps where available.
 
-For a device-specific PVID, enter **VLAN column OID** without the row index. The default index is the interface index. Select **Indexed by bridge port** if the device uses bridge port numbers. When mapping a row in the [SNMP browser](target-overview.md), CloneDeploy removes the final index for you.
+For a device-specific PVID, enter **VLAN column OID** without the row index. The default index is the interface index. Select **Indexed by bridge port** if the device uses bridge port numbers.
 
 Turn on **Port VLANs** above the port map to show VLAN IDs. A T prefix identifies a trunk, so T20 means native VLAN 20. Hover over a port or select it for details. The VLAN details distinguish access, trunk native and standard PVID readings. Tagged trunk membership is outside this view.
 

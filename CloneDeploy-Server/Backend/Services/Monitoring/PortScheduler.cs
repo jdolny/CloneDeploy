@@ -121,7 +121,7 @@ internal sealed partial class NetworkScheduler
             a.ClosedUtc == null && a.Revision == watch.Revision).ToDictionaryAsync(a => a.MonitorId, ct);
         foreach (var rule in watch.Rules)
         {
-            var (failed, critical, label, detail) = metrics.Condition(rule.Condition, reading, settings);
+            var (failed, critical, detail) = metrics.Condition(rule.Condition, reading, settings);
             if (failed != true || elapsed > watch.IntervalSeconds * 2 + 15 || prior == null)
                 rule.SinceUtc = rule.CriticalSinceUtc = null;
             if (failed == null) continue;
@@ -136,7 +136,7 @@ internal sealed partial class NetworkScheduler
             }
             var existing = open.GetValueOrDefault(-rule.Id);
             if (level == null ? existing == null : existing != null && existing.Severity >= level) continue;
-            await AlertLifecycle.ApplyAsync(db, -watch.TargetId, watch.Target.Name, -rule.Id, $"{watch.Name} · {label}",
+            await AlertLifecycle.ApplyAsync(db, -watch.TargetId, watch.Target.Name, -rule.Id, settings.AlertName(watch.Name, rule.Condition),
                 watch.Revision, now, level, rule.Condition == PortCondition.Utilization ? metrics.Percent : null, ct, detail);
         }
     }

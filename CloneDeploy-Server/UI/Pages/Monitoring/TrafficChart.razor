@@ -1,7 +1,15 @@
 @using System.Globalization
 <MudPaper Class="pa-4 mt-3" Outlined="true" Elevation="0">
     <div class="d-flex align-center flex-wrap gap-2">
-        <MudText Typo="Typo.h6">@Watch.Port.Name</MudText>
+        <MudText Typo="Typo.h6">@Watch.DisplayName</MudText>
+        @if (Watch.Options.Utilization)
+        {
+            var usage = Watch.Utilization;
+            var exceeded = usage >= Watch.Options.WarningPercent;
+            <MudChip T="string" Size="Size.Small" Color="@(usage == null ? Color.Default : exceeded ? Color.Warning : Color.Success)">
+                @Loc[usage == null ? "Monitoring.MetricMissing" : exceeded ? "Monitoring.MetricTriggered" : "Monitoring.MetricNormal"]
+            </MudChip>
+        }
         @if (!Watch.Options.History)
         {
             <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Loc["Monitoring.LiveOnly"]</MudChip>

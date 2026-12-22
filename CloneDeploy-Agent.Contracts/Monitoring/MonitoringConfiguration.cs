@@ -9,6 +9,17 @@ public enum MonitorType
     CpuUsage = 1, MemoryUsage = 2, DiskUsage = 3, NetworkUsage = 4, LoadAverage = 5,
     ServiceStopped = 100, ProcessMissing = 101, DeviceOffline = 102,
     GroupChanged = 200, FailedLogins = 201, FirewallDisabled = 202, FirewallChanged = 203,
+    ServicesChanged = 204,
+    StartupChanged = 205,
+    TasksChanged = 206,
+    AccountsChanged = 207,
+    AuthorizedKeysChanged = 208,
+    SudoersChanged = 209,
+    HostsChanged = 210,
+    DefenderDisabled = 211,
+    SecurityEvent = 212,
+    SecurityJournal = 213,
+    SecurityWeb = 214,
     FileMissing = 300, FileChanged = 301,
     LogPattern = 400, WindowsEvent = 401, JournalPattern = 402, Script = 500,
     Ping = 600, TcpPort = 601, Http = 602, CertificateExpiry = 603, Dns = 604, Internet = 605, SnmpSystem = 606, SnmpValue = 607,
@@ -22,7 +33,9 @@ public sealed record MonitorSpec(MonitorType Type, MonitorCategory Category, Fun
 {
     public bool AgentCheck => Category is MonitorCategory.Performance or MonitorCategory.Security or MonitorCategory.Logs || Type is MonitorType.ServiceStopped
         or MonitorType.ProcessMissing or MonitorType.FileMissing or MonitorType.FileChanged or MonitorType.Script;
-    public bool HasBaseline => Type is MonitorType.FileChanged or MonitorType.GroupChanged or MonitorType.FirewallChanged;
+    public bool HasBaseline => Type is MonitorType.FileChanged or MonitorType.GroupChanged or MonitorType.FirewallChanged
+        or MonitorType.ServicesChanged or MonitorType.StartupChanged or MonitorType.TasksChanged or MonitorType.AccountsChanged
+        or MonitorType.AuthorizedKeysChanged or MonitorType.SudoersChanged or MonitorType.HostsChanged;
     public bool SupportsHistory => Category == MonitorCategory.Performance;
 }
 
@@ -43,6 +56,17 @@ public static class MonitorCatalog
         new(MonitorType.FailedLogins, MonitorCategory.Security, () => new OccurrenceSettings(), All),
         new(MonitorType.FirewallDisabled, MonitorCategory.Security, () => new ConditionSettings(), All),
         new(MonitorType.FirewallChanged, MonitorCategory.Security, () => new ConditionSettings(), All),
+        new(MonitorType.ServicesChanged, MonitorCategory.Security, () => new SnapshotSettings(), [AgentPlatform.Windows, AgentPlatform.Linux]),
+        new(MonitorType.StartupChanged, MonitorCategory.Security, () => new SnapshotSettings(), [AgentPlatform.Windows, AgentPlatform.Linux]),
+        new(MonitorType.TasksChanged, MonitorCategory.Security, () => new SnapshotSettings(), [AgentPlatform.Windows, AgentPlatform.Linux]),
+        new(MonitorType.AccountsChanged, MonitorCategory.Security, () => new SnapshotSettings(), [AgentPlatform.Windows, AgentPlatform.Linux]),
+        new(MonitorType.AuthorizedKeysChanged, MonitorCategory.Security, () => new SnapshotSettings(), [AgentPlatform.Linux]),
+        new(MonitorType.SudoersChanged, MonitorCategory.Security, () => new SnapshotSettings(), [AgentPlatform.Linux]),
+        new(MonitorType.HostsChanged, MonitorCategory.Security, () => new SnapshotSettings(), [AgentPlatform.Windows, AgentPlatform.Linux]),
+        new(MonitorType.DefenderDisabled, MonitorCategory.Security, () => new ConditionSettings(), [AgentPlatform.Windows]),
+        new(MonitorType.SecurityEvent, MonitorCategory.Security, () => new SecurityEventSettings(), [AgentPlatform.Windows]),
+        new(MonitorType.SecurityJournal, MonitorCategory.Security, () => new SecurityJournalSettings(), [AgentPlatform.Linux]),
+        new(MonitorType.SecurityWeb, MonitorCategory.Security, () => new SecurityWebSettings(), [AgentPlatform.Windows, AgentPlatform.Linux]),
         new(MonitorType.FileMissing, MonitorCategory.Files, () => new FileCheckSettings(), All),
         new(MonitorType.FileChanged, MonitorCategory.Files, () => new FileCheckSettings(), All),
         new(MonitorType.LogPattern, MonitorCategory.Logs, () => new LogPatternSettings(), All),

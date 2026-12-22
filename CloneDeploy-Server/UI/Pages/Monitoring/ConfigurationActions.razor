@@ -1,20 +1,8 @@
 @if (CanEdit)
 {
-    <ActionButtons>
+    <ActionButtons Content="@Extra">
         <MainButton>
             <MudButton StartIcon="@Icons.Material.Filled.Add" Disabled="Busy" OnClick="@(() => Create.InvokeAsync())">@Label</MudButton>
-            @Extra
-        </MainButton>
-        <Content>
-            <MudMenuItem Icon="@Icons.Material.Filled.Refresh" Label="@Loc["Common.Refresh"]" Disabled="Busy" OnClick="@(() => Refresh.InvokeAsync())" />
-        </Content>
-    </ActionButtons>
-}
-else
-{
-    <ActionButtons>
-        <MainButton>
-            <MudButton StartIcon="@Icons.Material.Filled.Refresh" Disabled="Busy" OnClick="@(() => Refresh.InvokeAsync())">@Loc["Common.Refresh"]</MudButton>
         </MainButton>
     </ActionButtons>
 }
@@ -24,6 +12,5 @@ else
     [Parameter] public bool Busy { get; set; }
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter, EditorRequired] public EventCallback Create { get; set; }
-    [Parameter, EditorRequired] public EventCallback Refresh { get; set; }
     [Parameter] public RenderFragment? Extra { get; set; }
 }

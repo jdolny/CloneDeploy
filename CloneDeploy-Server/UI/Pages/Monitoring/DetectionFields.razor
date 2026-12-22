@@ -1,0 +1,175 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+
+<MudItem xs="12">
+    <MudSelect T="string" Value="@Rule.Preset" ValueChanged="Select" Variant="Variant.Outlined" Label="@Loc["Monitoring.DetectionPreset"]">
+        @foreach (var preset in _options)
+        {
+            <MudSelectItem T="string" Value="@preset.Name">@preset.Name</MudSelectItem>
+        }
+    </MudSelect>
+</MudItem>
+@if (Rule is SecurityWebSettings web)
+{
+    <MudItem xs="12" sm="6">
+        <MudSelect T="WebLogFormat" @bind-Value="web.Format" Variant="Variant.Outlined" Label="@Loc["Monitoring.LogFormat"]">
+            @foreach (var format in System.Enum.GetValues<WebLogFormat>())
+            {
+                <MudSelectItem Value="format">@Loc["Monitoring.Format" + format]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    @if (web.Format != WebLogFormat.Raw)
+    {
+        <MudItem xs="12" sm="6">
+            <MudSelect T="WebField" @bind-Value="web.Field" Variant="Variant.Outlined" Label="@Loc["Monitoring.MatchField"]">
+                @foreach (var field in System.Enum.GetValues<WebField>())
+                {
+                    <MudSelectItem Value="field">@Loc["Monitoring.Field" + field]</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    }
+}
+@if (Rule is SecurityJournalSettings journal)
+{
+    <MudItem xs="12"><MudTextField @bind-Value="journal.Identifier" Label="@Loc["Monitoring.Identifier"]" MaxLength="100" Variant="Variant.Outlined" /></MudItem>
+}
+@if (Rule is SecurityEventSettings evt)
+{
+    <MudItem xs="12" sm="6"><MudTextField @bind-Value="evt.Field" Label="@Loc["Monitoring.EventField"]" MaxLength="128" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" sm="6"><MudTextField @bind-Value="evt.Pattern" Label="@Loc["Monitoring.FieldPattern"]" MaxLength="512" Variant="Variant.Outlined" /></MudItem>
+}
+<MudItem xs="12" sm="5">
+    <MudSelect T="DetectionGroup" @bind-Value="Rule.GroupBy" Variant="Variant.Outlined" Label="@Loc["Monitoring.GroupBy"]">
+        @foreach (var group in System.Enum.GetValues<DetectionGroup>())
+        {
+            <MudSelectItem Value="group">@Loc["Monitoring.By" + group]</MudSelectItem>
+        }
+    </MudSelect>
+</MudItem>
+<MudItem xs="12" sm="7">
+    <MudTextField @bind-Value="Rule.Exclude" Label="@Loc["Monitoring.ExcludeSources"]" MaxLength="1024" Variant="Variant.Outlined" />
+</MudItem>
+<MudItem xs="12">
+    <MudCheckBox T="bool" @bind-Value="Rule.Authentication" Label="@Loc["Monitoring.AuthDetection"]" Color="Color.Primary" />
+    <MudExpansionPanels Elevation="0" Outlined="true">
+        <MudExpansionPanel Text="@Loc["Monitoring.TestDetection"]">
+            <MudTextField @bind-Value="_sample" Label="@Loc[Rule is SecurityEventSettings ? "Monitoring.SampleFields" : "Monitoring.SampleLine"]"
+                          Lines="3" MaxLength="16384" Variant="Variant.Outlined" />
+            <MudButton Color="Color.Primary" OnClick="Test">@Loc["Monitoring.TestDetection"]</MudButton>
+            <MudText Typo="Typo.body2">@_test</MudText>
+        </MudExpansionPanel>
+        <MudExpansionPanel Text="@Loc["Monitoring.DetectionLibrary"]">
+            <MudTextField @bind-Value="_name" Label="@Loc[LocKeys.Common.Name]" Variant="Variant.Outlined" Immediate="true" MaxLength="100" />
+            <div class="d-flex gap-2 flex-wrap align-center mt-2">
+                <MudButton Color="Color.Primary" OnClick="Save" Disabled="@(!_edit || string.IsNullOrWhiteSpace(_name))">@Loc["Monitoring.SavePreset"]</MudButton>
+                @if (_edit && _custom.Any(x => x.Name == Rule.Preset))
+                {
+                    <MudButton Color="Color.Error" OnClick="Delete">@Loc["Monitoring.DeletePreset"]</MudButton>
+                }
+                <MudButton Href="@Download()" download="detection.json">@Loc["Monitoring.ExportDetection"]</MudButton>
+                <label class="mud-button-root mud-button mud-button-text mud-button-text-primary" style="cursor:pointer">
+                    @Loc["Monitoring.ImportDetection"]<InputFile OnChange="Import" accept=".json" hidden />
+                </label>
+            </div>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+</MudItem>
+
+@code {
+    [Parameter, EditorRequired] public IDetection Rule { get; set; } = null!;
+    [Parameter] public MonitorType Type { get; set; }
+    [Parameter] public EventCallback<MonitorSettings> Changed { get; set; }
+    private List<DetectionFile> _options = [];
+    private List<DetectionTemplate> _custom = [];
+    private string _sample = "", _name = "", _test = "";
+    private bool _edit;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _edit = await Monitoring.CanEditAsync();
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        var result = await Monitoring.DetectionsAsync(Type);
+        _custom = result.Data ?? [];
+        _options = DetectionLibrary.BuiltIn(Type);
+        _options.AddRange(_custom.Select(x => new DetectionFile(1, x.Name, x.Type, x.SettingsJson)));
+    }
+
+    private async Task Select(string name)
+    {
+        var selected = _options.FirstOrDefault(p => p.Name == name);
+        if (selected == null) return;
+        _test = _name = "";
+        var settings = selected.Read();
+        if (!_custom.Any(x => x.Name == name) && settings is SecurityWebSettings next && Rule is SecurityWebSettings previous && previous.Path.Length > 0)
+        {
+            next.Path = previous.Path;
+            next.Format = previous.Format;
+        }
+        await Changed.InvokeAsync(settings);
+    }
+
+    private DetectionFile FileModel() => new(1, string.IsNullOrWhiteSpace(_name) ?
+        (string.IsNullOrWhiteSpace(Rule.Preset) ? Type.ToString() : Rule.Preset) : _name.Trim(), Type,
+        MonitorCatalog.Encode((MonitorSettings)Rule));
+
+    private string Download() => "data:application/json;base64," + Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(FileModel()));
+
+    private async Task Save()
+    {
+        var file = FileModel();
+        if (((MonitorSettings)Rule).Validate() is { } error) { Snackbar.Add(Loc[error], Severity.Error); return; }
+        var result = await Monitoring.SaveDetectionAsync(file);
+        if (!result.Success) { Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error); return; }
+        Rule.Preset = file.Name;
+        _name = "";
+        await Reload();
+    }
+
+    private async Task Delete()
+    {
+        var current = _custom.FirstOrDefault(x => x.Name == Rule.Preset);
+        if (current == null || await Dialog.ShowMessageBoxAsync(Loc["Monitoring.DeletePreset"], current.Name,
+            yesText: Loc[LocKeys.Common.Delete], cancelText: Loc["Common.Cancel"]) != true) return;
+        var result = await Monitoring.DeleteDetectionAsync(current.Id);
+        if (!result.Success) { Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error); return; }
+        Rule.Preset = "";
+        await Reload();
+    }
+
+    private async Task Import(InputFileChangeEventArgs args)
+    {
+        try
+        {
+            await using var input = args.File.OpenReadStream(65536);
+            var file = await JsonSerializer.DeserializeAsync<DetectionFile>(input);
+            if (file == null || file.Type != Type) throw new InvalidDataException();
+            var settings = file.Read();
+            ((IDetection)settings).Preset = "";
+            _name = file.Name;
+            await Changed.InvokeAsync(settings);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or InvalidDataException or ArgumentException)
+        { Snackbar.Add(Loc["Monitoring.Invalid"], Severity.Error); }
+    }
+
+    private void Test()
+    {
+        try
+        {
+            if (((MonitorSettings)Rule).Validate() is { } error) { _test = Loc[error]; return; }
+            var matcher = new DetectionMatcher(Rule);
+            var key = Rule is SecurityEventSettings
+                ? matcher.Event(JsonSerializer.Deserialize<Dictionary<string,string>>(_sample) ?? throw new JsonException())
+                : matcher.Line(_sample);
+            _test = key == null ? Loc["Monitoring.NoDetection"] : Loc["Monitoring.MatchDetection"] + (key == "*" ? "" : $" ({key})");
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or System.Text.RegularExpressions.RegexMatchTimeoutException)
+        { _test = Loc["Monitoring.Invalid"]; }
+    }
+}

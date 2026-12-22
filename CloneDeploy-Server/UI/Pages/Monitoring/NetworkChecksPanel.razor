@@ -1,0 +1,121 @@
+<div class="network-checks">
+    @if (Row.Target.ServiceCheck is not { } service)
+    {
+        <MudSimpleTable Dense="true" Elevation="0" Outlined="true" Class="device-checks">
+            <thead><tr>
+                <th>@Loc["Monitoring.Monitors"]</th><th>@Loc["Monitoring.AssignedBy"]</th><th>@Loc["Monitoring.CheckInterval"]</th><th>@Loc["Monitoring.Status"]</th>
+                <th>@Loc["Monitoring.Latency"]</th><th>@Loc["Monitoring.LastChecked"]</th><th>@Loc["Monitoring.NextCheck"]</th>
+            </tr></thead>
+            <tbody>
+                @if (Row.Checks.Count == 0)
+                {
+                    <tr><td colspan="7">@Loc["Monitoring.Empty"]</td></tr>
+                }
+                @foreach (var check in Row.Checks)
+                {
+                    <tr>
+                        <td>
+                            @check.Name
+                            @if (!check.AutomaticSnmp && !check.AutomaticPing && check.Settings is { } settings)
+                            {
+                                <MudText Typo="Typo.caption">
+                                    @if (settings.Metric is { } metric)
+                                    {
+                                        @Loc["Monitoring.Metric" + metric.Comparison]
+                                        @if (metric.Comparison != SnmpComparison.Observe) { <span>@metric.Threshold @metric.Unit</span> }
+                                    }
+                                    @if (settings.Metric?.Comparison != SnmpComparison.Observe)
+                                    {
+                                        <span>@Loc["Monitoring.Severity" + settings.Severity] · @(settings.DurationSeconds == 0 ? Loc["Monitoring.Immediate"].Value : $"{settings.DurationSeconds} s")</span>
+                                    }
+                                </MudText>
+                            }
+                        </td>
+                        <td>@(check.AutomaticSnmp || check.AutomaticPing ? Loc["Monitoring.AutomaticSnmp"].Value : string.Join(", ", check.Sources.Select(s => s ?? Loc["Monitoring.Direct"].Value)))</td><td>@(check.Interval) s</td>
+                        <td>
+                            <span class="destination-status" data-outcome="@(check.Healthy switch { true => "Available", false when check.Settings?.Metric != null => "MetricTriggered", false => "NoResponse", _ => "" })">@NetworkHeader.Result(check.Settings?.Metric != null && check.Healthy == null ? "MetricMissing" : check.Detail, Loc)</span>
+                            @if (check.PacketLoss is double loss)
+                            {
+                                <MudText Typo="Typo.body2">@Loc["Monitoring.PacketLoss"] · @loss.ToString("0.#")%</MudText>
+                            }
+                            @if (check.Info?.OffsetMilliseconds is double offset)
+                            {
+                                <MudText Typo="Typo.body2">@Loc["Monitoring.Offset"] · @offset.ToString("0.##") ms · @Loc["Monitoring.Stratum"] @check.Info.Stratum</MudText>
+                            }
+                            @if (check.CertificateDaysRemaining is int days)
+                            {
+                                <MudText Typo="Typo.body2">@Loc["Monitoring.DaysRemaining", days]</MudText>
+                            }
+                        </td>
+                        <td>@(check.Milliseconds is double ms ? $"{ms:0.#} ms" : "—")</td>
+                        <td>@(check.CheckedUtc?.ToLocalTime().ToString("G") ?? "—")</td>
+                        <td>@(check.NextCheckUtc?.ToLocalTime().ToString("G") ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+    else
+    {
+        var check = Row.Checks.FirstOrDefault();
+        var settings = (NetworkSettings)service.ReadSettings();
+        <NetworkConfiguration>
+            <section>
+                <h3><MudIcon Icon="@Icons.Material.Outlined.Settings" Size="Size.Small" />@Loc["Monitoring.CheckSettings"]</h3>
+                <dl>
+                    @if (settings.Internet is { } internet && check?.Destinations != null)
+                    {
+                        @Setting("MinimumSuccessful", $"{internet.MinimumSuccessful} / {internet.Destinations.Length}")
+                    }
+                    else
+                    {
+                        @Setting(service.Type == MonitorType.Internet ? "Destinations" : "Address", Row.Target.DisplayAddress)
+                    }
+                    @Setting("LastResult", NetworkHeader.Result(check?.Detail, Loc))
+                    @Setting("Source", Row.Probe ?? Loc["Monitoring.Server"].Value)
+                    @Setting("CheckInterval", $"{service.SampleSeconds} s")
+                    @Setting("TimeoutLabel", $"{settings.TimeoutSeconds} s")
+                </dl>
+            </section>
+            <section>
+                <h3><MudIcon Icon="@Icons.Material.Outlined.Notifications" Size="Size.Small" />@Loc["Monitoring.AlertSettings"]</h3>
+                <dl>
+                    @Setting("Severity", Loc["Monitoring.Severity" + settings.Severity])
+                    @Setting("AlertAfter", Delay(settings.DurationSeconds))
+                    @Setting("ResolveAfter", Delay(settings.RecoverySeconds))
+                    @if (settings.MaxMilliseconds is int maxTime)
+                    {
+                        @Setting("MaxLatency", maxTime.ToString())
+                    }
+                    @if (settings.MaxLossPercent is int maxLoss)
+                    {
+                        @Setting("MaxLoss", maxLoss.ToString())
+                    }
+                    @if (service.Type == MonitorType.Ntp)
+                    {
+                        @Setting("MaxOffset", settings.MaxOffsetMilliseconds.ToString())
+                    }
+                    @if (service.Type == MonitorType.CertificateExpiry)
+                    {
+                        @Setting("CertificateDays", settings.CertificateDays.ToString())
+                    }
+                </dl>
+            </section>
+        </NetworkConfiguration>
+    }
+    <NetworkReadings Row="Row" CanEdit="CanEdit" AcceptDns="AcceptDns" AcceptFingerprint="AcceptFingerprint" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public NetworkRow Row { get; set; } = null!;
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback<NetworkStatus> AcceptDns { get; set; }
+    [Parameter] public EventCallback<NetworkStatus> AcceptFingerprint { get; set; }
+
+    private string Delay(int seconds) => seconds == 0 ? Loc["Monitoring.Immediate"].Value : $"{seconds} s";
+
+    private RenderFragment Setting(string key, string value) => @<div class="setting">
+        <dt>@Loc["Monitoring." + key]</dt>
+        <dd>@value</dd>
+    </div>;
+}

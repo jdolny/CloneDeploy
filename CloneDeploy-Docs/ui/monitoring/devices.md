@@ -2,6 +2,8 @@
 
 Open **Monitoring > Managed Devices** to review agents with active checks. Select a device to see its [performance, alerts and effective checks](../devices/device-details-monitoring.md). Performance checks show their warning and critical thresholds. Each check shows its interval and sources, including any groups that supply the check directly. The CPU, memory and disk columns show the latest reported averages from the past hour. A dash means no recent summary is available.
 
+The [health status](overview.md) reflects open alerts and availability. For performance checks that report history, the device's **Checks** tab compares the latest reported average with the warning threshold. **No data** means no recent summary is available. Agent alerts use individual samples and the configured durations, so the alert and the average can differ. Alerts-only checks show their alert state.
+
 ## Assign checks
 
 The Managed Devices list is read-only. To configure monitoring, choose one of these locations with Monitoring Edit permission.

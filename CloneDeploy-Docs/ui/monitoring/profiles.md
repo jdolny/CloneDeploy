@@ -4,6 +4,8 @@ Open **Monitoring > Configuration > Monitoring Profiles**. Profiles assign [chec
 
 For [Network Devices](targets.md), choose **Network device profile** when creating a profile. Select network checks and enable the profile. Assign it on each target. Device and group assignments apply only to managed device profiles.
 
+Use **Duplicate Monitoring Profile** in the row’s Actions column to open a copy. Enter a new name, review the settings and select **Create**. The copy has independent checks and starts without assignments. Network profiles copy SNMP defaults only if you have permission to configure them.
+
 ## Device profiles
 
 1. Choose **New Monitoring Profile** and enter a unique **Name** and optional **Description**.

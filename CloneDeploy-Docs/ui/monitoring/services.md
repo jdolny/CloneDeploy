@@ -2,13 +2,16 @@
 
 Open **Monitoring > Services** for standalone availability checks from the CloneDeploy server or a designated agent. Each service has its own check, timing and severity. Use **Description** to record the service owner or purpose.
 
+Select a health status above the list to filter it. Select the same status again to clear the filter. You can combine a status with a search. The count beside the search shows matches out of the total, and **Last updated** shows when the list refreshed.
+
 ## Service details
 
 Select a service name to open its **Overview**. The header shows the service name and status. Use the back arrow to return to Services. Choose **Edit** in the upper right to change a service. The adjacent menu includes **Refresh** and **Duplicate Service**. With view-only access, select **Refresh** directly.
 
 Use the tabs on the left, or across the top on a small screen, to switch sections.
 
-- **Overview** shows the latest readings and the last and next scheduled check times in local time. Select **Refresh** to update the times. **Check settings** shows where and how often the check runs. Under **Alert settings**, **Immediately** means the first failed check opens an alert or the first healthy check resolves it, depending on which delay is set to zero.
+- **Overview** shows the latest readings and the last and next scheduled check times in local time. Select **Refresh** to update the times.
+- [Checks](target-checks.md) shows detailed results. **Check settings** shows where and how often the check runs. Under **Alert settings**, **Immediately** means the first failed check opens an alert or the first healthy check resolves it, depending on which delay is set to zero.
 - **Performance** appears when the service records history.
 - **Alerts** contains [Active alerts](service-active.md) and [Alert History](service-history.md).
 - **Dependencies** shows the [upstream and downstream paths](target-dependencies.md).
@@ -30,7 +33,7 @@ Use the tabs on the left, or across the top on a small screen, to switch section
 
 Each check sends three pings per destination. Destinations run in parallel and a single reply marks that destination successful. The service opens one alert if the number of successful destinations stays below the minimum for the failure duration. If a probe is unavailable and the missing results could change the outcome, the status is unknown.
 
-The **Overview** tab shows each destination’s status, replies, response time and packet loss. Name resolution failures count as destination failures. Unsent pings do not count as lost packets. Use **HTTP / HTTPS** to test a website that blocks ICMP.
+The **Checks** tab shows each destination’s status, replies, response time and packet loss. Name resolution failures count as destination failures. Unsent pings do not count as lost packets. Use **HTTP / HTTPS** to test a website that blocks ICMP.
 
 ## DNS resolution
 
@@ -38,7 +41,7 @@ The **Overview** tab shows each destination’s status, replies, response time a
 2. Select **Monitoring source** and **Record type**. Leave **DNS server** blank to use the source’s configured resolvers, or enter the IP address of one resolver to test. The check uses DNS port 53. Create separate services to compare two DNS servers.
 3. Optionally enter an **Expected value** and select **Exact** or **Contains** under **Match**. A match in any one returned record is sufficient. Leave the field blank to accept any nonempty set of records of the requested type.
 4. Optionally enable **Alert on record changes**. Configure severity, failure duration and healthy duration. Select **Create**.
-5. Open **Overview** to inspect **Resolved values**. Enable **Record response time history** for a latency chart.
+5. Open **Checks** to inspect **Resolved values**. Enable **Record response time history** for a latency chart.
 
 | Record type | Example query | Example returned value |
 |---|---|---|
@@ -53,7 +56,7 @@ The **Overview** tab shows each destination’s status, replies, response time a
 
 **Exact** compares the full formatted record, including the preference for MX or the priority, weight and port for SRV. **Contains** can match just the host portion. DNS names ignore capitalization and trailing dots in exact comparisons. TXT matching preserves case. An empty response, timeout or failed query fails the check. A missing probe result gives an unknown status.
 
-With change detection enabled, the first successful set of answers becomes the **Baseline**. A different set must persist for the configured failure duration to open an alert. Order, duplicates and TTL changes do not count. After verifying an intentional change, select **Accept baseline** on the service overview. The server checks the record again and applies the healthy duration before clearing an alert. If the answer fails the expected value check, correct the DNS record or edit the expected value first. Changing the check definition resets the baseline.
+With change detection enabled, the first successful set of answers becomes the **Baseline**. A different set must persist for the configured failure duration to open an alert. Order, duplicates and TTL changes do not count. After verifying an intentional change, select **Accept baseline** under **Checks**. The server checks the record again and applies the healthy duration before clearing an alert. If the answer fails the expected value check, correct the DNS record or edit the expected value first. Changing the check definition resets the baseline.
 
 ## Performance history
 
@@ -100,8 +103,8 @@ Enter **Public request headers** one per line, for example `Accept: application/
 
 - For HTTP or HTTPS, enter a **Host or URL**. A complete URL supplies the scheme, port and request path. When entering a hostname, set **HTTPS**, **Port** and **Request path** separately. Set **Expected HTTP status** to the exact code you expect. Optionally enter a phrase in **Response contains (case-sensitive)**.
 - For TCP, enter the port to test. Optionally set **TCP banner contains** to require a case-sensitive match in the first 4 KiB the server sends. The check sends no application data.
-- Enable **Alert on host key changes** for SSH or **Alert on certificate replacement** for TLS to compare SHA-256 fingerprints against the first healthy reading. Verify a new fingerprint independently before selecting **Accept fingerprint** on Overview. Changing the check settings resets the baseline.
-- For **TLS certificate expiry**, specify the port and the number of remaining days that triggers an alert. **Days remaining** shows the number of whole days at the last check. Open the service’s **Overview** to see **Certificate subject** and **Expires**. When available, these values also appear in alert and recovery details. A certificate can appear here even if TLS validation failed. A failed connection without a certificate leaves these fields blank.
+- Enable **Alert on host key changes** for SSH or **Alert on certificate replacement** for TLS to compare SHA-256 fingerprints against the first healthy reading. Verify a new fingerprint independently before selecting **Accept fingerprint** under **Checks**. Changing the check settings resets the baseline.
+- For **TLS certificate expiry**, specify the port and the number of remaining days that triggers an alert. **Days remaining** shows the number of whole days at the last check. Open the service’s **Checks** to see **Certificate subject** and **Expires**. When available, these values also appear in alert and recovery details. A certificate can appear here even if TLS validation failed. A failed connection without a certificate leaves these fields blank.
 
 The **Actions** column stays pinned to the right as you scroll. Hover over an icon or focus it with the keyboard to see its label. Select **Duplicate Service** to copy the settings, enter a new name and select **Create**. Edit either service independently. Use **Edit** and **Save** to change a service or **Cancel** to discard changes. To remove a service, select **Delete Service** and confirm.
 

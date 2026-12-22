@@ -111,7 +111,7 @@ public class OccurrenceSettings : ConditionSettings
         ? "Monitoring.Invalid" : base.Validate();
 }
 
-public sealed class EventCheckSettings : OccurrenceSettings
+public class EventCheckSettings : OccurrenceSettings
 {
     public string Channel { get; set; } = "System";
     public int EventId { get; set; }
@@ -138,7 +138,7 @@ public class JournalSettings : OccurrenceSettings
     }
 }
 
-public sealed class LogPatternSettings : JournalSettings
+public class LogPatternSettings : JournalSettings
 {
     public string Path { get; set; } = "";
     public override string? Validate()

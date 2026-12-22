@@ -23,6 +23,10 @@ internal static class MonitoringTime
         var text = ev.Detail;
         if (text == null || ev.Kind is not (AlertEventKind.Opened or AlertEventKind.Escalated or AlertEventKind.Recovered))
             return text;
+        if (text.Contains(" matches in ", StringComparison.Ordinal))
+            return System.Text.RegularExpressions.Regex.Replace(text, @"\b\d{4}-\d\d-\d\d \d\d:\d\d:\d\dZ\b",
+                m => DateTime.TryParseExact(m.Value, "u", CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var time) ? Timestamp(time) : m.Value);
         const string marker = " days remaining · Expires ";
         var index = text.IndexOf(marker, StringComparison.Ordinal);
         if (index < 0) return text;

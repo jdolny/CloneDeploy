@@ -1254,6 +1254,33 @@ namespace CloneDeploy_Server.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DetectionTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Type", "Name")
+                        .IsUnique();
+
+                    b.ToTable("DetectionTemplates", (string)null);
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.Device", b =>
                 {
                     b.Property<int>("Id")
@@ -2238,6 +2265,45 @@ namespace CloneDeploy_Server.Migrations
                         .IsUnique();
 
                     b.ToTable("DeviceProcessors");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceRemediation", b =>
+                {
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MonitorId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ActionGuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ApprovedById")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Automatic")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("DeviceGuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MonitorRevision")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Revision")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DeviceId", "MonitorId");
+
+                    b.HasIndex("ApprovedById");
+
+                    b.HasIndex("MonitorId");
+
+                    b.ToTable("DeviceRemediations", (string)null);
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceSoftware", b =>
@@ -3971,6 +4037,9 @@ namespace CloneDeploy_Server.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AutomaticPing")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AutomaticSnmp")
                         .HasColumnType("boolean");
 
@@ -4137,6 +4206,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<DateTime>("ChangedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("CheckType")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("ClosedUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -4163,6 +4235,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("Muted")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("PendingRemediation")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("Retired")
                         .HasColumnType("boolean");
 
@@ -4182,6 +4257,9 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PendingRemediation")
+                        .HasFilter("\"PendingRemediation\" IS NOT NULL");
 
                     b.HasIndex("StartedUtc");
 
@@ -4791,6 +4869,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("citext");
+
+                    b.Property<bool>("OfflineAlerts")
+                        .HasColumnType("boolean");
 
                     b.Property<int?>("ProbeId")
                         .HasColumnType("integer");
@@ -8219,6 +8300,27 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Device");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceRemediation", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.MonitorDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("MonitorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.DeviceSoftware", b =>

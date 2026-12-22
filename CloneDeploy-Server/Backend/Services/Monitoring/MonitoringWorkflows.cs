@@ -29,7 +29,7 @@ public sealed partial class MonitoringAdministration
         if (profile.Id == 0) return ServiceResult.Ok();
 
         var devices = await db.Set<NetworkTarget>().Where(n => n.Profiles.Any(p => p.Id == profile.Id) &&
-            (n.SnmpCredentialId != null || n.Inherit != NetworkInheritance.None || n.ExcludedChecks.Length > 0 || n.AvailabilityCheckId > 0))
+            (n.SnmpCredentialId != null || n.Inherit != NetworkInheritance.None || n.ExcludedChecks.Length > 0 || n.AvailabilityCheckId != null))
             .AsSplitQuery().Include(n => n.Profiles).ThenInclude(p => p.Monitors).OrderBy(n => n.Id).ToListAsync();
         foreach (var n in devices)
         {
@@ -44,7 +44,10 @@ public sealed partial class MonitoringAdministration
             var excluded = n.ExcludedChecks.Select(id => replacements.GetValueOrDefault(id, id)).Intersect(profile.Monitors.Select(m => m.Id)).ToArray();
             var sameExclusions = excluded.SequenceEqual(n.ExcludedChecks);
             n.ExcludedChecks = excluded;
-            if (!SyncSnmp(n) && before == (n.DeviceType, n.SnmpTemplateId, n.SnmpCredentialId, n.SnmpPort) && previousGate == n.AvailabilityCheckId && sameExclusions) continue;
+            if (n.AvailabilityCheckId == DeviceAvailability.SnmpOnly && n.SnmpCredentialId == null)
+                return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
+            var pingChanged = SyncPing(n);
+            if (!SyncSnmp(n) && !pingChanged && before == (n.DeviceType, n.SnmpTemplateId, n.SnmpCredentialId, n.SnmpPort) && previousGate == n.AvailabilityCheckId && sameExclusions) continue;
             if (n.SnmpCredentialId == null && (n.SnmpTemplateId != null || n.Enabled &&
                 profile.Monitors.Any(m => !excluded.Contains(m.Id) && m.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue)))
                 return ServiceResult.Fail("Monitoring.InvalidSnmpTarget");
