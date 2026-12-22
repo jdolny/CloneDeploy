@@ -1,0 +1,62 @@
+<div class="d-flex align-center flex-wrap gap-2 py-4">
+    <MudText Typo="Typo.h6">@Loc["Monitoring.Title"]</MudText>
+    <MudSpacer />
+    @if (_canEdit)
+    {
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Settings"
+                   OnClick="Configure">@Loc["Monitoring.Configure"]</MudButton>
+    }
+</div>
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+else if (_rows == null) { <MudProgressLinear Indeterminate="true" /> }
+else if (_rows.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+else
+{
+    <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0">
+        <thead><tr>
+            <th>@Loc["Monitoring.AssignedBy"]</th>
+            <th>@Loc["Monitoring.Monitors"]</th>
+            <th>@Loc["Monitoring.Status"]</th>
+        </tr></thead>
+        <tbody>
+            @foreach (var row in _rows)
+            {
+                <tr>
+                    <td>@(row.Direct ? Loc["Monitoring.Direct"].Value : row.Name)</td>
+                    <td>@string.Join(", ", row.Checks)</td>
+                    <td>
+                        <MudChip T="string" Size="Size.Small" Color="@(row.Enabled ? Color.Success : Color.Default)">
+                            @Loc[row.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"]
+                        </MudChip>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    [Parameter] public int GroupId { get; set; }
+    [Parameter, EditorRequired] public string GroupName { get; set; } = "";
+    private List<MonitoringAdministration.GroupAssignment>? _rows;
+    private bool _canEdit;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = await Monitoring.CanEditAsync();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        var result = await Monitoring.GroupAssignmentsAsync(GroupId);
+        _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
+        _rows = result.Data;
+    }
+
+    private async Task Configure()
+    {
+        if (await DeviceAssignmentsDialog.OpenAsync(Dialog, [], new(GroupId, GroupName))) await Load();
+    }
+}

@@ -56,6 +56,14 @@
 
     @if (_features.Management)
     {
+    <AuthorizedNavigationGroup Policies="@MonitoringPermissions" Title="@Loc["Monitoring.Title"]" Icon="@Icons.Material.Filled.MonitorHeart">
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/alerts" Text="@Loc["Monitoring.AlertTab"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/devices" Text="@Loc["Monitoring.ManagedDevices"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/targets" Text="@Loc["Monitoring.NetworkTargets"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/services" Text="@Loc["Monitoring.Services"]" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/configuration" Text="@Loc["Monitoring.Configuration"]" />
+    </AuthorizedNavigationGroup>
+
     <AuthorizedNavigationGroup Policies="@PoliciesPermissions" Title="@Loc[LocKeys.Ui.NavMenu.PoliciesActions]" Icon="@Icons.Material.Filled.FactCheck">
         <AuthorizedNavigationLink Policy="@Constants.Permissions.PolicyView" Href="/policies" Text="@Loc[LocKeys.Policy.Policies]" />
         <MudNavGroup Title="@Loc[LocKeys.Common.Actions]">
@@ -111,6 +119,7 @@
 
 @code {
     private static readonly string[] DevicesPermissions = [Constants.Permissions.DeviceView, Constants.Permissions.DeviceGroupView, Constants.Permissions.DeviceApprove];
+    private static readonly string[] MonitoringPermissions = [Constants.Permissions.MonitoringView];
     private static readonly string[] PoliciesPermissions = [Constants.Permissions.PolicyView];
     private static readonly string[] ImagingPermissions = [Constants.Permissions.ImageView, Constants.Permissions.DeploymentProfileView, Constants.Permissions.DeploymentRuleView, Constants.Permissions.OuNamingRuleView, Constants.Permissions.DriverPackView, Constants.Permissions.ImagePrepProfileView];
     private static readonly string[] SharedPermissions = [Constants.Permissions.RebootCoordinationView, Constants.Permissions.CustomAttributeView, Constants.Permissions.ScheduleView, Constants.Permissions.UserAudienceView, Constants.Permissions.SelfServiceCategoryView, Constants.Permissions.TagView];

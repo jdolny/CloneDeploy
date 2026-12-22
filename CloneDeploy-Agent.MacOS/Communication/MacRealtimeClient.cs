@@ -57,6 +57,10 @@ public sealed class MacRealtimeClient(MacConfiguration configuration, MacIdentit
                 request.ExpiresAtUtc > DateTimeOffset.UtcNow.AddMinutes(1) ? new(request.RequestId, false) : CheckinSignal.Receive(request, device));
             connection.On<AgentInventoryRequest, AgentInventoryReceipt>(AgentHubProtocol.CollectInventory, r => Inventory?.CollectAsync(r, device) ?? Task.FromResult(new AgentInventoryReceipt(r.RequestId, false, Unsupported)));
             connection.On<AgentDeviceToolRequest, AgentDeviceToolReply>(AgentHubProtocol.DeviceTools, r => DeviceTools.ExecuteAsync(r, device));
+            var network = new CloneDeploy_Agent.Monitoring.NetworkRunner(device);
+            connection.On<NetworkRequest, NetworkReply>(AgentHubProtocol.NetworkCheck, network.InvokeAsync);
+            var performance = new CloneDeploy_Agent.Monitoring.LivePerformance(device);
+            connection.On<LivePerformanceRequest, LivePerformanceReply>(AgentHubProtocol.LivePerformance, performance.Capture);
             connection.On<AgentLogRequest, AgentLogReply>(AgentHubProtocol.ReadLog, r => logs.Read(r, device));
             connection.On<AgentTerminalRequest, AgentTerminalReply>(AgentHubProtocol.Terminal, r => connectionTerminal.Start(r, device));
             connection.On<AgentRemoteDesktopRequest, AgentRemoteDesktopReply>(AgentHubProtocol.RemoteDesktop, r => Remote?.StartAsync(r, device) ?? Task.FromResult(new AgentRemoteDesktopReply(r.SessionId, false, Unsupported)));

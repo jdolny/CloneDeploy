@@ -71,11 +71,13 @@ internal static class DashboardFleetQueries
     }
 
     internal static async Task<DashboardFleetDto> ReadAsync(CloneDeployDbContext db, DateTime asOf, string? preparedVersion,
-        string? macVersion, string? linuxVersion = null, string? linuxArm64Version = null)
+        string? macVersion, string? linuxVersion = null, string? linuxArm64Version = null, bool showUpdates = true, bool showAgents = true)
     {
         var devices = Managed(db);
         var updates = new List<DashboardFleetCount>();
-        foreach (var bucket in UpdateBuckets) updates.Add(new(bucket, await Updates(devices, bucket, asOf).CountAsync()));
+        if (showUpdates) foreach (var bucket in UpdateBuckets) updates.Add(new(bucket, await Updates(devices, bucket, asOf).CountAsync()));
+        if (!showAgents)
+            return new(0, null, updates, []) { WindowsDevices = await devices.CountAsync(d => d.AgentPlatform == AgentPlatform.Windows) };
         var versions = await Members(devices).GroupBy(d => new { d.Platform, d.Device.ClientVersion })
             .Select(g => new { g.Key.Platform, g.Key.ClientVersion, Count = g.Count() }).ToListAsync();
         var targets = new Targets(VersionOf(preparedVersion), VersionOf(macVersion), VersionOf(linuxVersion), VersionOf(linuxArm64Version));

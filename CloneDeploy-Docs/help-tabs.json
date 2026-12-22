@@ -1,5 +1,138 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringConfigurationPage.razor",
+    "tab": "@Loc[\"Monitoring.Windows\"]",
+    "title": "Maintenance Windows",
+    "href": "ui/monitoring/maintenance.html",
+    "label": "Maintenance Windows"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkPerformance.razor",
+    "tab": "@Loc[\"Monitoring.Device\"]",
+    "title": "Device",
+    "href": "ui/monitoring/target-performance-device.html",
+    "label": "Device"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkPerformance.razor",
+    "tab": "@Loc[\"Monitoring.Bandwidth\"]",
+    "title": "Bandwidth",
+    "href": "ui/monitoring/target-bandwidth.html",
+    "label": "Bandwidth"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.Monitors\"]",
+    "title": "Checks",
+    "href": "ui/devices/device-monitoring-checks.html",
+    "label": "Checks"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.AlertTab\"]",
+    "title": "Alerts",
+    "href": "ui/devices/device-monitoring-alerts.html",
+    "label": "Alerts"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.Performance\"]",
+    "title": "Performance",
+    "href": "ui/devices/device-monitoring-performance.html",
+    "label": "Performance"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceMonitoringTab.razor",
+    "tab": "@Loc[\"Monitoring.Dependencies\"]",
+    "title": "Dependencies",
+    "href": "ui/devices/device-monitoring-dependencies.html",
+    "label": "Dependencies"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Groups/ManageDeviceGroupPage.razor",
+    "tab": "@Loc[\"Monitoring.Title\"]",
+    "title": "Group monitoring",
+    "href": "ui/devices/device-groups-monitoring.html",
+    "label": "Monitoring"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringConfigurationPage.razor",
+    "tab": "@Loc[\"Monitoring.Profiles\"]",
+    "title": "Monitoring Profiles",
+    "href": "ui/monitoring/profiles.html",
+    "label": "Monitoring Profiles"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringConfigurationPage.razor",
+    "tab": "@Loc[\"Monitoring.Templates\"]",
+    "title": "SNMP Templates",
+    "href": "ui/monitoring/templates.html",
+    "label": "SNMP Templates"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringConfigurationPage.razor",
+    "tab": "@Loc[\"Monitoring.Rules\"]",
+    "title": "Notification Rules",
+    "href": "ui/monitoring/notifications.html",
+    "label": "Notification Rules"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Overview\"]",
+    "title": "Overview",
+    "href": "ui/monitoring/target-overview.html",
+    "label": "Overview"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Monitors\"]",
+    "title": "Checks",
+    "href": "ui/monitoring/target-checks.html",
+    "label": "Checks"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Interfaces\"]",
+    "title": "Interfaces",
+    "href": "ui/monitoring/target-interfaces.html",
+    "label": "Interfaces"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Performance\"]",
+    "title": "Performance",
+    "href": "ui/monitoring/target-performance.html",
+    "label": "Performance"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Alerts\"]",
+    "title": "Active Alerts",
+    "href": "ui/monitoring/target-alerts.html",
+    "label": "Active Alerts"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Active\"]",
+    "title": "Active alerts",
+    "href": "ui/monitoring/service-active.html",
+    "label": "Active alerts"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.AlertHistory\"]",
+    "title": "Alert History",
+    "href": "ui/monitoring/service-history.html",
+    "label": "Alert History"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkDetailsPage.razor",
+    "tab": "@Loc[\"Monitoring.Dependencies\"]",
+    "title": "Dependencies",
+    "href": "ui/monitoring/target-dependencies.html",
+    "label": "Dependencies"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
     "tab": "@Loc[LocKeys.Action.General]",
     "title": "General",
@@ -505,6 +638,13 @@
     "label": "Remote viewing"
   },
   {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/Connection/DeviceConnectionPanel.razor",
+    "tab": "@Loc[\"Monitoring.Performance\"]",
+    "title": "Performance",
+    "href": "ui/devices/device-connect-performance.html",
+    "label": "Performance"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/DeviceHistoryTab.razor",
     "tab": "@Loc[LocKeys.Common.Actions]",
     "title": "Actions",
@@ -678,6 +818,13 @@
     "title": "Relations",
     "href": "ui/devices/device-details-relations.html",
     "label": "Relations"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/ManageDevicePage.razor",
+    "tab": "@Loc[\"Monitoring.Title\"]",
+    "title": "Monitoring",
+    "href": "ui/devices/device-details-monitoring.html",
+    "label": "Monitoring"
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Imaging/DriverPacks/ManageDriverPage.razor",

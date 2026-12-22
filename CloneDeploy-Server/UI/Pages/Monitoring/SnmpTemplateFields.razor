@@ -1,0 +1,52 @@
+<MudGrid Spacing="2">
+    <MudItem xs="12">
+        <div class="d-flex flex-wrap gap-3">
+            <MudSwitch @bind-Value="Plan.Cisco" Label="@Loc["Monitoring.CiscoDiscovery"]" Color="Color.Primary" />
+            <MudSwitch @bind-Value="Plan.HostResources" Label="@Loc["Monitoring.HostResources"]" Color="Color.Primary" />
+            <MudSwitch @bind-Value="Plan.Sensors" Label="@Loc["Monitoring.Sensors"]" Color="Color.Primary" />
+            <MudSwitch @bind-Value="Plan.Vlans" Label="@Loc["Monitoring.Vlans"]" Color="Color.Primary" />
+            <MudSwitch @bind-Value="Plan.Power" Label="@Loc["Monitoring.Power"]" Color="Color.Primary" />
+        </div>
+    </MudItem>
+    <MudItem xs="12" md="7"><MudTextField @bind-Value="Plan.CpuOid" Label="@Loc["Monitoring.CpuOid"]" MaxLength="128" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" md="5"><MudSwitch @bind-Value="Plan.CpuIdle" Label="@Loc["Monitoring.CpuIdle"]" Color="Color.Primary" /></MudItem>
+    <MudItem xs="12">
+        <MudSelect T="MemoryFormula" Value="Plan.Calculation" ValueChanged="ChangeFormula" Label="@Loc["Monitoring.MemoryFormula"]" Variant="Variant.Outlined">
+            @foreach (var mode in System.Enum.GetValues<MemoryFormula>())
+            {
+                <MudSelectItem Value="@mode">@Loc["Monitoring.Memory" + mode]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" md="@(Plan.Calculation == MemoryFormula.Percent ? 12 : 6)">
+        <MudTextField @bind-Value="Plan.MemoryOid" Label="@Loc[FirstLabel]" MaxLength="128" Variant="Variant.Outlined" />
+    </MudItem>
+    @if (Plan.Calculation != MemoryFormula.Percent)
+    {
+        <MudItem xs="12" md="6"><MudTextField @bind-Value="Plan.FreeOid" Label="@Loc[Plan.Calculation == MemoryFormula.UsedFree ? "Monitoring.FreeOid" : "Monitoring.TotalOid"]" MaxLength="128" Variant="Variant.Outlined" /></MudItem>
+    }
+    <MudItem xs="12" md="7"><MudTextField @bind-Value="Plan.TemperatureOid" Label="@Loc["Monitoring.TemperatureOid"]" MaxLength="128" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" md="5"><MudNumericField @bind-Value="Plan.TemperatureFactor" Label="@Loc["Monitoring.TemperatureFactor"]" T="double" Min="0.000001" Max="1000d" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" md="7"><MudTextField @bind-Value="Plan.VlanColumn" Label="@Loc["Monitoring.VlanColumn"]" MaxLength="128" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" md="5"><MudSwitch @bind-Value="Plan.BridgeIndexed" Label="@Loc["Monitoring.BridgeIndexed"]" Color="Color.Primary" /></MudItem>
+    <MudItem xs="12" md="7"><MudTextField @bind-Value="Plan.PortPowerColumn" Label="@Loc["Monitoring.PortPowerColumn"]" MaxLength="128" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12" md="5"><MudNumericField @bind-Value="Plan.PowerFactor" Label="@Loc["Monitoring.PowerFactor"]" T="double" Min="0.000001" Max="1000d" Variant="Variant.Outlined" /></MudItem>
+</MudGrid>
+<TemplateMappings Plan="Plan" />
+
+@code {
+    [Parameter, EditorRequired] public SnmpHardwarePlan Plan { get; set; } = null!;
+    private string FirstLabel => Plan.Calculation switch
+    {
+        MemoryFormula.Percent => "Monitoring.PercentOid",
+        MemoryFormula.FreeTotal => "Monitoring.FreeOid",
+        _ => "Monitoring.UsedOid"
+    };
+
+    private void ChangeFormula(MemoryFormula mode)
+    {
+        if (mode == Plan.Calculation) return;
+        Plan.Formula = mode;
+        Plan.MemoryOid = Plan.FreeOid = null;
+    }
+}

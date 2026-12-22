@@ -1,0 +1,57 @@
+@page "/monitoring/configuration"
+@page "/monitoring/configuration/{Section}"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+
+<AppPageTitle Text="@Loc["Monitoring.Configuration"]" />
+@if (_ready)
+{
+    <NetworkDetailTabs ActivePanelIndex="_tab" ActivePanelIndexChanged="SelectTab">
+        <MudTabPanel Text="@Loc["Monitoring.Profiles"]" Icon="@Icons.Material.Outlined.MonitorHeart">
+            <TabHelp Href="ui/monitoring/profiles.html" Title="@Loc["Monitoring.Profiles"]" />
+            <MonitoringPage />
+        </MudTabPanel>
+        @if (_templates)
+        {
+            <MudTabPanel Text="@Loc["Monitoring.Templates"]" Icon="@Icons.Material.Outlined.Router">
+                <TabHelp Href="ui/monitoring/templates.html" Title="@Loc["Monitoring.Templates"]" />
+                <TemplatesPage />
+            </MudTabPanel>
+        }
+        <MudTabPanel Text="@Loc["Monitoring.Rules"]" Icon="@Icons.Material.Outlined.Notifications">
+            <TabHelp Href="ui/monitoring/notifications.html" Title="@Loc["Monitoring.Rules"]" />
+            <AlertSettingsPage Notifications="true" />
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Windows"]" Icon="@Icons.Material.Outlined.Build">
+            <TabHelp Href="ui/monitoring/maintenance.html" Title="@Loc["Monitoring.Windows"]" />
+            <AlertSettingsPage Notifications="false" />
+        </MudTabPanel>
+    </NetworkDetailTabs>
+}
+
+@code {
+    [Parameter] public string? Section { get; set; }
+    private const string Root = "/monitoring/configuration";
+    private bool _ready, _templates;
+    private int _tab;
+
+    private string[] _sections = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _templates = await Monitoring.CanBindSnmpAsync();
+        _sections = _templates ? ["", "templates", "notifications", "maintenance"] : ["", "notifications", "maintenance"];
+    }
+
+    protected override void OnParametersSet()
+    {
+        _tab = Math.Max(0, Array.FindIndex(_sections, name => name.Equals(Section, StringComparison.OrdinalIgnoreCase)));
+        _ready = true;
+    }
+
+    private string Route(int index) => index == 0 ? Root : Root + "/" + _sections[index];
+
+    private void SelectTab(int index)
+    {
+        if (index != _tab) Navigation.NavigateTo(Route(index));
+    }
+}

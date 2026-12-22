@@ -1,0 +1,97 @@
+@implements IDisposable
+@inject LivePerformanceService Live
+@inject IJSRuntime Js
+
+<div @ref="_root">
+    <div class="d-flex align-center mb-3 gap-2">
+        <MudText Typo="Typo.h6">@Loc["Monitoring.Performance"]</MudText>
+        <MudSpacer />
+        <MudButton OnClick="Toggle" StartIcon="@(_paused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)">
+            @Loc[_paused ? "Monitoring.Resume" : "Monitoring.Pause"]
+        </MudButton>
+    </div>
+    @if (_error != null) { <MudAlert Class="mb-3" Severity="Severity.Warning">@_error</MudAlert> }
+    <MudGrid Spacing="2">
+        @foreach (var series in _charts)
+        {
+            <MudItem xs="12" md="6">
+                <PerformanceChart Series="series" Live="true" Start="_end.AddMinutes(-2)" End="_end" />
+            </MudItem>
+        }
+    </MudGrid>
+</div>
+
+@code {
+    [Parameter] public int DeviceId { get; set; }
+    [Parameter] public Guid DeviceGuid { get; set; }
+    private readonly CancellationTokenSource _stop = new();
+    private readonly List<MonitorSeries> _charts = [];
+    private ElementReference _root;
+    private DateTime _end = DateTime.UtcNow;
+    private bool _paused;
+    private string? _error;
+    private int _generation;
+
+    protected override void OnInitialized()
+    {
+        foreach (var type in new[] { MonitorType.CpuUsage, MonitorType.MemoryUsage, MonitorType.DiskUsage, MonitorType.NetworkUsage })
+            _charts.Add(new((int)type, Loc["Monitoring." + type], type, 3, []));
+    }
+
+    private void Toggle()
+    {
+        _paused = !_paused;
+        _generation++;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = Poll(_stop.Token);
+    }
+
+    private async Task Poll(CancellationToken ct)
+    {
+        try
+        {
+            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", ct, "./UI/Pages/Monitoring/LivePerformanceTab.razor.js");
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+            do
+            {
+                if (_paused || !await module.InvokeAsync<bool>("visible", ct, _root)) continue;
+                var generation = _generation;
+                if (_paused || ct.IsCancellationRequested) continue;
+                var result = await Live.ReadAsync(DeviceId, DeviceGuid, ct);
+                if (ct.IsCancellationRequested || generation != _generation) continue;
+                _end = DateTime.UtcNow;
+                _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
+                foreach (var series in _charts)
+                {
+                    series.Points.RemoveAll(p => p.AtUtc < _end.AddMinutes(-2));
+                    var value = series.Type switch
+                    {
+                        MonitorType.CpuUsage => result.Data?.Cpu,
+                        MonitorType.MemoryUsage => result.Data?.Memory,
+                        MonitorType.DiskUsage => result.Data?.Disk,
+                        _ => result.Data?.Network
+                    };
+                    series.Points.Add(new(_end, value, value, value, 1));
+                }
+                StateHasChanged();
+            } while (await timer.WaitForNextTickAsync(ct));
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            if (ct.IsCancellationRequested) return;
+            _error = Loc["Monitoring.Unavailable"];
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
+    }
+}

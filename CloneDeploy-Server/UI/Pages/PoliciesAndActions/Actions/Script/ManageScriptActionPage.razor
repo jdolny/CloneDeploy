@@ -25,7 +25,7 @@ else if (_action is not null)
         <MudAlert Severity="Severity.Info" Class="mb-3">@Loc[LocKeys.Ui.ManageCommandActionPage.ThisActionIsArchivedRestoreItFromTheAction]</MudAlert>
     }
     <ActionButtons>
-        <MainButton><DeployActionButton ActionGuid="_action.Guid" Archived="@(_action.ActionReference?.ArchivedAtUtc is not null)" IsCondition="_action.IsCondition" Disabled="_busy" /></MainButton>
+        <MainButton><DeployActionButton ActionGuid="_action.Guid" Archived="@(_action.ActionReference?.ArchivedAtUtc is not null)" IsCondition="@(_action.IsCondition || _action.IsMonitoring)" Disabled="_busy" /></MainButton>
         <Content>
             <PermissionView Policy="@Constants.Permissions.PolicyEdit"><MudMenuItem Label="@(_action.ActionReference?.ArchivedAtUtc is null ? UiText.Get(LocKeys.Policy.Archive) : UiText.Get(LocKeys.Policy.Restore))" Icon="@Icons.Material.Filled.Archive" OnClick="@(() => OnConfirmClicked(_action.ActionReference?.ArchivedAtUtc is null ? UiText.Get(LocKeys.Policy.Archive) : UiText.Get(LocKeys.Policy.Restore)))" Disabled="_busy"/></PermissionView>
             <PermissionView Policy="@Constants.Permissions.PolicyEdit"><MudMenuItem Label="@Loc[LocKeys.Common.Delete]" Icon="@Icons.Material.Filled.Delete" OnClick="@(() => OnConfirmClicked(UiText.Get(LocKeys.Common.Delete)))" Disabled="_busy"/></PermissionView>

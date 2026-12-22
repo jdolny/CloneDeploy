@@ -56,6 +56,7 @@ try
         await work.RunAsync(inventoryOnly: true, stop.Token);
         return 0;
     }
+    await using var monitoring = new CloneDeploy_Agent.Monitoring.PerformanceWorker(client.MonitoringClient, Console.Error.WriteLine, store.DirectoryPath);
     var backoff = 15;
     while (!stop.IsCancellationRequested)
     {
@@ -68,6 +69,7 @@ try
             delay = result.RetryAfter;
             Console.WriteLine($"{result.Status}. Next attempt in {delay.TotalSeconds:0}s.");
             if (args is ["--once"]) return result.Status == "CheckedIn" ? 0 : 2;
+            if (result.Status != "RateLimited") monitoring.Configure(result.DeviceGuid ?? Guid.Empty, result.Monitoring);
             backoff = 15;
             if (result.Status == "CheckedIn")
             {

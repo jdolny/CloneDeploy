@@ -1,0 +1,108 @@
+<ConfigurationActions CanEdit="_canEdit" Busy="_busy" Label="@Loc["Monitoring.NewProfile"]"
+                      Create="@(() => OpenAsync(null))" />
+<MudPaper Class="device-list-filters device-search-panel" Elevation="0">
+    <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
+        Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+        Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+</MudPaper>
+<MudDataGrid T="Row" Items="_rows" QuickFilter="Matches" Dense="true" Elevation="0"
+             Loading="_busy" RowsPerPage="@Constants.UI.DefaultPageSize" Hover="true" Class="device-list-grid device-search-grid mb-10" HorizontalScrollbar="true" ShowMenuIcon="false">
+    <ToolBarContent>
+        <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">@Loc["Monitoring.Profiles"]</MudText>
+    </ToolBarContent>
+    <Columns>
+        <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
+            <CellTemplate>
+                <button type="button" class="resource-name-link" @onclick="@(() => OpenAsync(context.Item))">@context.Item.Name</button>
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Profile.Enabled" Title="@Loc["Monitoring.Status"]">
+            <CellTemplate>
+                <MudChip T="string" Size="Size.Small" Color="@(context.Item.Profile.Enabled ? Color.Success : Color.Default)">
+                    @Loc[context.Item.Profile.Enabled ? "Monitoring.Enabled" : "Monitoring.Disabled"]
+                </MudChip>
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Platforms" Title="@Loc["Monitoring.Platforms"]" />
+        <PropertyColumn Property="x => x.Profile.Monitors" Title="@Loc["Monitoring.Monitors"]" />
+        <PropertyColumn Property="x => x.Profile.Groups" Title="@Loc["Monitoring.Groups"]" />
+        <PropertyColumn Property="x => x.Profile.Devices" Title="@Loc["Monitoring.Devices"]" />
+        @if (_canEdit)
+        {
+            <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudTooltip Text="@Loc["Monitoring.DuplicateProfile"]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Medium" Color="Color.Primary" Disabled="_busy"
+                                       aria-label="@($"{Loc["Monitoring.DuplicateProfile"]} {context.Item.Name}")"
+                                       OnClick="@(() => OpenAsync(context.Item, duplicate: true))" />
+                    </MudTooltip>
+                    <MudTooltip Text="@Loc[LocKeys.Common.Delete]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Medium" Color="Color.Primary" Disabled="_busy"
+                                       aria-label="@($"{Loc[LocKeys.Common.Delete]} {context.Item.Name}")"
+                                       OnClick="@(() => DeleteAsync(context.Item))" />
+                    </MudTooltip>
+                </CellTemplate>
+            </TemplateColumn>
+        }
+    </Columns>
+    <PagerContent><MudDataGridPager T="Row" /></PagerContent>
+    <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+</MudDataGrid>
+
+@code {
+    private sealed record Row(int Id, Guid Revision, string Name, ProfileSummary Profile, string Platforms);
+    private List<Row> _rows = [];
+    private bool _canEdit, _busy;
+    private string? _search;
+    private int _version;
+    private bool Matches(Row row) => string.IsNullOrWhiteSpace(_search) || row.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _search = null;
+        _rows = [];
+        _canEdit = await Monitoring.CanEditAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var version = ++_version;
+        _busy = true;
+        var result = await Monitoring.ProfilesAsync();
+        if (version != _version) return;
+        if (result.HasData) _rows = result.Data.Select(p => new Row(p.Id, p.Revision, p.Name, Profile: p,
+            Platforms: p.Network ? Loc["Monitoring.Network"].Value : PolicyPlatformRules.Labels(p.Platforms))).ToList();
+        else Error(result);
+        _busy = false;
+    }
+
+    private void Error(ServiceResult result) => Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+
+    private async Task OpenAsync(Row? row, bool duplicate = false)
+    {
+        var args = new DialogParameters<MonitoringDialog>
+        {
+            { x => x.IsProfile, true }, { x => x.ProfileId, row?.Id ?? 0 },
+            { x => x.CanEdit, _canEdit }, { x => x.DuplicateProfile, duplicate }
+        };
+        var dialog = await Dialog.ShowAsync<MonitoringDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await LoadAsync();
+    }
+
+    private async Task DeleteAsync(Row row)
+    {
+        var args = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["Monitoring.Delete", row.Name] },
+            { x => x.ButtonText, Loc[LocKeys.Common.Delete] }, { x => x.Color, Color.Error }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false }) return;
+        var result = await Monitoring.DeleteAsync(true, row.Id, row.Revision);
+        if (!result.Success) Error(result);
+        else Snackbar.Add(Loc[LocKeys.Common.Deleted, row.Name], Severity.Success);
+        await LoadAsync();
+    }
+}

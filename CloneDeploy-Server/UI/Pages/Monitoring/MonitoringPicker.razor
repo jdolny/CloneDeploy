@@ -1,0 +1,59 @@
+@if (!Single || Selected.Count == 0)
+{
+<MudAutocomplete T="MonitoringOption" @key="_version" Label="@(Required ? Label + " *" : Label)" SearchFunc="SearchAsync" ValueChanged="Add"
+    ToStringFunc="@(x => x?.Name ?? string.Empty)" Variant="Variant.Outlined" Margin="Margin.Dense"
+    Disabled="Disabled" MaxItems="50" Clearable="true" />
+}
+@if (Required && ShowValidation && Selected.Count == 0)
+{
+    <MudText Color="Color.Error" Typo="Typo.caption">@Loc["Monitoring.TargetProfileRequired"]</MudText>
+}
+<div class="d-flex flex-wrap">
+    @foreach (var option in Selected)
+    {
+        @if (Disabled)
+        {
+            <MudChip T="int" Value="@option.Id">@option.Name</MudChip>
+        }
+        else
+        {
+            <MudChip T="int" Value="@option.Id" OnClose="@(() => Remove(option))">@option.Name</MudChip>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public PolicyPlatforms Platforms { get; set; } = PolicyPlatforms.All;
+    [Parameter] public MonitoringTarget Target { get; set; }
+    [Parameter, EditorRequired] public List<MonitoringOption> Selected { get; set; } = [];
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Single { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool ShowValidation { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    private int _version;
+
+    private async Task<IEnumerable<MonitoringOption>> SearchAsync(string? value, CancellationToken ct)
+    {
+        var result = await Monitoring.SearchAsync(Target, value, ct, Platforms);
+        if (result.HasData) return result.Data.Where(o => Selected.All(s => s.Id != o.Id));
+        Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+        return [];
+    }
+
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private Task Remove(MonitoringOption option)
+    {
+        Selected.Remove(option);
+        return Changed.InvokeAsync();
+    }
+
+    private async Task Add(MonitoringOption? option)
+    {
+        if (Disabled || option == null || Selected.Any(x => x.Id == option.Id)) return;
+        Selected.Add(option);
+        _version++;
+        await Changed.InvokeAsync();
+    }
+}

@@ -1,0 +1,12 @@
+<div class="device-detail device-workspace">
+    <ResponsiveTabs ActivePanelIndex="ActivePanelIndex" ActivePanelIndexChanged="ActivePanelIndexChanged"
+                    Class="device-primary-tabs" TabPanelsClass="device-section-content pt-4">
+        @ChildContent
+    </ResponsiveTabs>
+</div>
+
+@code {
+    [Parameter] public int ActivePanelIndex { get; set; }
+    [Parameter] public EventCallback<int> ActivePanelIndexChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

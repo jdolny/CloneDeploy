@@ -13,8 +13,8 @@
 .result-bar:hover, .result-bar:focus-visible { outline:2px solid var(--mud-palette-text-primary); outline-offset:1px; }
 .result-date { text-align:center; font-size:.65rem; margin-top:6px; white-space:nowrap; }
 .age-chart { display:flex; flex-direction:column; gap:20px; margin:28px 0 16px; }
-.age-row { display:grid; grid-template-columns:125px 1fr 48px; align-items:center; gap:12px; color:inherit; font-size:.875rem; text-decoration:none; }
-.age-row:hover, .age-row:focus-visible { color:var(--mud-palette-primary); text-decoration:underline; }
+.age-row { display:grid; grid-template-columns:minmax(80px,125px) minmax(0,1fr) auto; align-items:center; gap:12px; color:inherit; font-size:.875rem; text-decoration:none; }
+a.age-row:hover, a.age-row:focus-visible { color:var(--mud-palette-primary); text-decoration:underline; }
 .age-row strong { text-align:right; }
 .age-track { display:block; height:12px; background:var(--mud-palette-background-gray); border-radius:4px; overflow:hidden; }
 .age-fill { display:block; height:100%; background:linear-gradient(90deg,#0F7BFF,#3BA7FF); border-radius:4px; }

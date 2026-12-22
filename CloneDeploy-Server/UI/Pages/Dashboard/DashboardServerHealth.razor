@@ -1,12 +1,11 @@
 @using CloneDeploy_Server.UI.Pages.Devices.Devices.Shared
-<MudItem xs="12">
-    <MudPaper Elevation="2" Class="pa-4">
+    <MudPaper Elevation="2" Class="pa-4" Style="height:100%">
         <MudText Typo="Typo.h6">@Loc["Dashboard.Health.Title"]</MudText>
         <MudText Typo="Typo.caption" Class="d-block mb-3">@Loc["Dashboard.Health.Scope", Servers.Count]</MudText>
         <MudGrid Spacing="2">
             @foreach (var bucket in Buckets)
             {
-                <MudItem xs="12" sm="6" md="4" lg="2">
+                <MudItem xs="12" sm="@(Width == 3 ? 12 : 6)" md="@(Width == 3 ? 12 : 4)" lg="@(Width == 12 ? 2 : Width == 6 ? 4 : 6)">
                     <button type="button" class="health-metric @(_selected == bucket ? "selected" : "")"
                             aria-expanded="@(_selected == bucket)" @onclick="@(() => Select(bucket))">
                         <span>@Loc[$"Dashboard.Health.{bucket}"]</span>
@@ -56,9 +55,9 @@
             </div>
         }
     </MudPaper>
-</MudItem>
 
 @code {
+    [Parameter] public int Width { get; set; } = 12;
     [Parameter] public List<DashboardServerHealthDto> Servers { get; set; } = [];
     [Parameter] public List<DashboardCertificateDto> Certificates { get; set; } = [];
     [Parameter] public DateTime AsOf { get; set; }

@@ -142,6 +142,19 @@ public sealed class ScriptActionService(
         if (action.ManagedCredentialId.HasValue && !await db.ManagedCredentials.AnyAsync(x => x.Id == action.ManagedCredentialId))
             return ServiceResult.Fail(ErrorKeys.Action.Validation, UiText.Get(LocKeys.Ui.CommandActionService.ChooseAnExistingManagedCredential));
 
+        if (action.IsMonitoring && await db.ActionFiles.AnyAsync(f => f.ActionGuid == entity.Guid))
+            return ServiceResult.Fail("Monitoring.Attachments");
+        var monitors = db.Set<MonitorDefinition>().Where(m => m.WindowsScriptId == entity.Id ||
+            m.MacScriptId == entity.Id || m.LinuxScriptId == entity.Id);
+        if (await monitors.AnyAsync())
+        {
+            if (!action.IsMonitoring || PolicyPlatformRules.Script(entity.ScriptType, false) != PolicyPlatformRules.Script(action.ScriptType, false))
+                return ServiceResult.Fail("Monitoring.InUse");
+            if (!(await authorization.AuthorizeAsync(user, Constants.Permissions.ActionDeploy)).Succeeded)
+                return ServiceResult.Fail(ErrorKeys.Action.Forbidden);
+            foreach (var monitor in await monitors.ToListAsync()) monitor.Revision = Guid.NewGuid();
+        }
+        entity.IsMonitoring = action.IsMonitoring;
         entity.ScriptType = action.ScriptType;
         entity.Arguments = action.Arguments;
         entity.ScriptContents = action.ScriptContents;
@@ -260,8 +273,11 @@ public sealed class ScriptActionService(
 
     private static string? ValidateConfiguration(ScriptAction action)
     {
-        if (action.IsCondition && action.AddInventoryCollection)
-            return "Choose one script purpose: Deployment, Condition, or Custom inventory.";
+        if (action.IsCondition && action.AddInventoryCollection || action.IsMonitoring && (action.IsCondition || action.AddInventoryCollection))
+            return "Choose one script purpose.";
+        if (action.IsMonitoring && (action.ManagedCredentialId != null || action.ScriptContents?.Length > MonitorScript.MaxLength ||
+            action.Arguments?.Length > 4096 || action.WorkingDirectory?.Length > 1024))
+            return "Monitoring scripts support up to 32768 characters, 4096 argument characters, a 1024-character working directory and no Run As credential.";
         if (string.IsNullOrWhiteSpace(action.ScriptContents))
             return "Enter script contents.";
         if (action.Timeout < 0)

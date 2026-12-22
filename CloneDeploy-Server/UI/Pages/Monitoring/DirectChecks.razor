@@ -1,0 +1,73 @@
+<div>
+    <div class="d-flex align-center">
+        <MudText Typo="Typo.subtitle2">@Loc[Source == null ? "Monitoring.Monitors" : "Monitoring.ProfileChecks"] @Source</MudText>
+        @if (Source == null)
+        {
+            <MudSpacer />
+            <MudButton Color="Color.Primary" Disabled="Disabled" StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => Configure(null))">@Loc["Monitoring.AddCheck"]</MudButton>
+        }
+    </div>
+    @if (Selected.Count > 0)
+    {
+        <MudSimpleTable Dense="true" Elevation="0" Outlined="true">
+            <thead><tr>
+                <th>@Loc[LocKeys.Common.Name]</th><th>@Loc["Monitoring.CheckInterval"]</th>
+                <th>@Loc["Monitoring.CheckWarning"]</th><th>@Loc["Monitoring.CheckCritical"]</th>
+                @if (Source == null || Toggle.HasDelegate) { <th>@Loc[LocKeys.Common.Actions]</th> }
+            </tr></thead>
+            <tbody>
+            @foreach (var row in Selected)
+            {
+                var check = row.Draft ?? row.Definition!;
+                var usage = check.ReadSettings() as PerformanceSettings;
+                var excluded = Excluded.Contains(row.Id);
+                <tr @key="row" style="@(excluded ? "opacity:0.6;text-decoration:line-through" : null)">
+                    <td>@row.Name</td><td>@(check.SampleSeconds)s</td>
+                    <td>@(usage == null ? "—" : $"{usage.Thresholds().Warning}{usage.Unit()}")</td>
+                    <td>@(usage == null ? "—" : $"{usage.Thresholds().Critical}{usage.Unit()}")</td>
+                    @if (Source == null)
+                    {
+                        <td style="white-space:nowrap">
+                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Outlined.Edit" Disabled="Disabled" OnClick="@(() => Configure(row))" aria-label="@Loc["Monitoring.EditMonitor"]" />
+                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Outlined.Delete" Disabled="Disabled" OnClick="@(() => Remove(row))" aria-label="@Loc[LocKeys.Common.Delete]" />
+                        </td>
+                    }
+                    else if (Toggle.HasDelegate)
+                    {
+                        <td><MudButton Size="Size.Small" Disabled="Disabled" OnClick="@(() => Toggle.InvokeAsync(row.Id))">@Loc[excluded ? "Monitoring.RestoreCheck" : "Monitoring.ExcludeCheck"]</MudButton></td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </MudSimpleTable>
+    }
+</div>
+@code {
+    [Parameter] public bool Network { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Source { get; set; }
+    [Parameter] public int[] Excluded { get; set; } = [];
+    [Parameter] public EventCallback<int> Toggle { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter, EditorRequired] public List<MonitoringOption> Selected { get; set; } = [];
+
+    private async Task Configure(MonitoringOption? row)
+    {
+        var args = new DialogParameters<MonitoringDialog> { { x => x.CanEdit, true }, { x => x.Network, Network }, { x => x.Definition, row?.Draft ?? row?.Definition } };
+        var dialog = await Dialog.ShowAsync<MonitoringDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is not { Canceled: false, Data: MonitorDefinition check }) return;
+        var option = new MonitoringOption(row?.Id ?? Selected.Select(c => c.Id).Append(0).Min() - 1, check.Name)
+        {
+            Definition = row?.Definition, Draft = check, Snmp = check.Type is MonitorType.SnmpSystem or MonitorType.SnmpValue
+        };
+        if (row == null) Selected.Add(option);
+        else Selected[Selected.IndexOf(row)] = option;
+        await Changed.InvokeAsync();
+    }
+
+    private Task Remove(MonitoringOption row)
+    {
+        Selected.Remove(row);
+        return Changed.InvokeAsync();
+    }
+}

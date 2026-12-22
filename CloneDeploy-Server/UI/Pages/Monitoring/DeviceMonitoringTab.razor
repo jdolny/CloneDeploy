@@ -1,0 +1,236 @@
+@implements IDisposable
+
+<MudTabs ActivePanelIndex="_tab" ActivePanelIndexChanged="SelectTab" KeepPanelsAlive="false"
+         TabPanelsClass="pt-4 detail-tab-content" Class="device-subtabs device-overview-tabs">
+    <Header>
+        <div class="device-overview-save d-flex align-center gap-2">
+            @if (_tab != Dependencies)
+            {
+                <MudTooltip Text="@Loc["Common.Refresh"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" Disabled="@(_request != null)" aria-label="@Loc["Common.Refresh"]" />
+                </MudTooltip>
+            }
+            @if (_canEdit)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Settings"
+                           OnClick="Configure">@Loc["Monitoring.Configure"]</MudButton>
+            }
+        </div>
+    </Header>
+    <ChildContent>
+        <MudTabPanel Text="@Loc["Monitoring.Monitors"]">
+            <TabHelp Href="ui/devices/device-monitoring-checks.html" Title="@Loc["Monitoring.Monitors"]" />
+            @if (_tab == Checks && _data is { } checks)
+            {
+                <div class="d-flex align-center gap-2 flex-wrap mb-4">
+                    <MudText Typo="Typo.subtitle2">@Loc["Monitoring.Profiles"]</MudText>
+                    @if (checks.Profiles.Count == 0) { <span>—</span> }
+                    @foreach (var profile in checks.Profiles)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@profile</MudChip>
+                    }
+                </div>
+                <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Class="device-checks">
+                    <thead><tr>
+                        <th>@Loc[LocKeys.Common.Name]</th>
+                        <th>@Loc["Monitoring.Status"]</th>
+                        <th>@Loc["Monitoring.CheckInterval"]</th>
+                        <th>@Loc["Monitoring.AlertConditions"]</th>
+                        <th>@Loc["Monitoring.AssignedBy"]</th>
+                        @if (_canRemediate) { <th class="text-right">@Loc["Monitoring.Remediation"]</th> }
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var check in checks.Definitions)
+                        {
+                            var alert = checks.CheckAlerts.FirstOrDefault(a => a.MonitorId == check.Id);
+                            <tr>
+                                <td>@check.Name</td>
+                                <td>
+                                    @if (check.ReadSettings() is PerformanceSettings && check.Reporting == MonitorReporting.AlertsAndHistory)
+                                    {
+                                        var current = checks.ThresholdExceeded.TryGetValue(check.Id, out var exceeded);
+                                        <MudChip T="string" Size="Size.Small" Color="@(!current ? Color.Default : exceeded ? Color.Warning : Color.Success)">
+                                            @Loc[!current ? "Monitoring.MetricMissing" : exceeded ? "Monitoring.MetricTriggered" : "Monitoring.MetricNormal"]
+                                        </MudChip>
+                                    }
+                                    else if (alert == null)
+                                    {
+                                        <MudChip T="string" Size="Size.Small">@Loc["Monitoring.NoActiveAlerts"]</MudChip>
+                                    }
+                                    @if (alert != null)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="@(alert.Severity == MonitorSeverity.Critical ? Color.Error : Color.Warning)">
+                                            @Loc["Monitoring.Severity" + alert.Severity]
+                                        </MudChip>
+                                    }
+                                </td>
+                                <td>@check.SampleSeconds s</td>
+                                <td>
+                                    @switch (check.ReadSettings())
+                                    {
+                                        case PerformanceSettings usage:
+                                            <span>@Loc["Monitoring.CheckWarning"] @(usage.Thresholds().Warning)@(usage.Unit()) · @Loc["Monitoring.CheckCritical"] @(usage.Thresholds().Critical)@(usage.Unit())</span>
+                                            break;
+                                        case ConditionSettings condition:
+                                            <span>@Loc["Monitoring.Severity" + condition.Severity] · @(condition.DurationSeconds == 0 ? Loc["Monitoring.Immediate"].Value : $"{condition.DurationSeconds} s")</span>
+                                            break;
+                                        case ScriptCheckSettings script:
+                                            <span>@Loc["Monitoring.Severity" + script.ErrorSeverity]</span>
+                                            break;
+                                        default:
+                                            <span>—</span>
+                                            break;
+                                    }
+                                </td>
+                                <td>
+                                    @foreach (var source in checks.Sources.GetValueOrDefault(check.Id) ?? [])
+                                    {
+                                        <MudChip T="string" Size="Size.Small">@(source ?? Loc["Monitoring.Direct"].Value)</MudChip>
+                                    }
+                                    @foreach (var group in checks.Inherited?[check.Id] ?? [])
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Loc["Monitoring.Groups"] · @group</MudChip>
+                                    }
+                                </td>
+                                @if (_canRemediate)
+                                {
+                                    <td class="text-right"><MudTooltip Text="@Loc["Monitoring.Remediation"]">
+                                        <MudIconButton Icon="@Icons.Material.Outlined.Build" Size="Size.Small" aria-label="@Loc["Monitoring.Remediation"]"
+                                            OnClick="@(() => RemediationDialog.Open(Dialog, DeviceId, check.Id, check.Revision, DeviceName + " / " + check.Name))" />
+                                    </MudTooltip></td>
+                                }
+                            </tr>
+                        }
+                        @if (checks.Definitions.Count == 0)
+                        {
+                            <tr><td colspan="@(_canRemediate ? 6 : 5)">@Loc["Monitoring.Empty"]</td></tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.AlertTab"]" BadgeData="@AlertBadge" BadgeColor="Color.Error">
+            <TabHelp Href="ui/devices/device-monitoring-alerts.html" Title="@Loc["Monitoring.AlertTab"]" />
+            @if (_tab == Alerts && _data is { } alerts)
+            {
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" lg="6">
+                        <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="alerts.Active" Changed="Load" />
+                    </MudItem>
+                    <MudItem xs="12" lg="6">
+                        <MonitorIncidents Title="@Loc["Monitoring.AlertHistory"]" Rows="alerts.Recent" Changed="Load" />
+                    </MudItem>
+                </MudGrid>
+            }
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Performance"]">
+            <TabHelp Href="ui/devices/device-monitoring-performance.html" Title="@Loc["Monitoring.Performance"]" />
+            @if (_tab == Performance)
+            {
+                <div class="d-flex justify-end mb-4">
+                    <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+                        @foreach (var hours in new[] { 1, 6, 24, 168, 720 })
+                        {
+                            <MudButton Color="@(_hours == hours ? Color.Primary : Color.Default)" OnClick="@(() => SelectRange(hours))"
+                                       aria-pressed="@(_hours == hours)">@(hours > 24 ? $"{hours / 24}d" : $"{hours}h")</MudButton>
+                        }
+                    </MudButtonGroup>
+                </div>
+                @if (_data is { } performance)
+                {
+                    <MudGrid Spacing="3">
+                        @if (performance.Charts.Count == 0)
+                        {
+                            <MudItem xs="12"><MudText>@Loc["Monitoring.NoSamples"]</MudText></MudItem>
+                        }
+                        @foreach (var series in performance.Charts)
+                        {
+                            <MudItem xs="12" lg="6">
+                                <PerformanceChart Series="series" Start="performance.StartUtc" End="performance.EndUtc" />
+                            </MudItem>
+                        }
+                    </MudGrid>
+                }
+            }
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Dependencies"]">
+            <TabHelp Href="ui/devices/device-monitoring-dependencies.html" Title="@Loc["Monitoring.Dependencies"]" />
+            @if (_tab == Dependencies)
+            {
+                <DependencyEditor Subject="DeviceId" CanEdit="_canEdit" @key="DeviceId" />
+            }
+        </MudTabPanel>
+    </ChildContent>
+</MudTabs>
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+else if (_request != null) { <MudProgressLinear Indeterminate="true" /> }
+
+@code {
+    [Parameter] public int DeviceId { get; set; }
+    [Parameter, EditorRequired] public string DeviceName { get; set; } = "";
+    private const int Checks = 0, Alerts = 1, Performance = 2, Dependencies = 3;
+    private int _tab, _alertCount;
+    private object? AlertBadge => _alertCount > 0 ? _alertCount : null;
+    private int _hours = 24;
+    private DeviceMonitoring? _data;
+    private string? _error;
+    private CancellationTokenSource? _request;
+    private bool _canEdit, _disposed, _canRemediate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = await Monitoring.CanEditAsync();
+        _canRemediate = _canEdit && await Monitoring.CanRemediateAsync();
+        await Load();
+    }
+
+    private async Task Configure()
+    {
+        if (await DeviceAssignmentsDialog.OpenAsync(Dialog, [new(DeviceId, DeviceName)])) await Load();
+    }
+
+    private Task SelectTab(int index)
+    {
+        if (_tab == index) return Task.CompletedTask;
+        _tab = index;
+        return Load();
+    }
+
+    private Task SelectRange(int hours)
+    {
+        _hours = hours;
+        return Load();
+    }
+
+    private async Task Load()
+    {
+        if (_disposed) return;
+        _request?.Cancel();
+        _request = null;
+        _data = null;
+        _error = null;
+        if (_tab == Dependencies) return;
+        var section = _tab switch
+        {
+            Checks => DeviceMonitoringSection.Checks,
+            Alerts => DeviceMonitoringSection.Alerts,
+            _ => DeviceMonitoringSection.Performance
+        };
+        using var request = _request = new();
+        var result = await Monitoring.DeviceMonitoringAsync(DeviceId, _tab == Alerts ? 720 : _hours, request.Token, section);
+        if (request.IsCancellationRequested) return;
+        _request = null;
+        if (!result.HasData) _error = Loc[result.Error!.Code, result.Error.Args];
+        else
+        {
+            _data = result.Data;
+            if (_tab != Performance) _alertCount = _data.CheckAlerts.Count;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _request?.Cancel();
+    }
+}

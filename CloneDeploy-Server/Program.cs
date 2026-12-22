@@ -320,6 +320,18 @@ try
     builder.Services.AddEntraAuthentication();
     builder.Services.AddScoped<NavigationSearchService>();
     builder.Services.AddScoped<NavigationSearchQueries>();
+    builder.Services.AddScoped<MonitoringAdministration>();
+    builder.Services.AddScoped<LivePerformanceService>();
+    builder.Services.AddScoped<MonitoringConfigurationService>();
+    builder.Services.AddScoped<MonitoringReportService>();
+    builder.Services.AddHostedService<MonitoringRetention>();
+    builder.Services.AddScoped<MonitorNotifications>();
+    builder.Services.AddHostedService<MonitoringAlertWorker>();
+    builder.Services.AddScoped<INetworkSource, NetworkSource>();
+    builder.Services.AddScoped<SnmpDiscovery>();
+    builder.Services.AddScoped<NetworkScheduler>();
+    builder.Services.AddHostedService<NetworkWorker>();
+    builder.Services.AddHostedService<MonitorMailWorker>();
     builder.Services.AddScoped<RebootCoordinationRuntime>();
     builder.Services.AddScoped<RebootCoordinationService>();
     builder.Services.AddScoped<RebootCoordinationAdministration>();

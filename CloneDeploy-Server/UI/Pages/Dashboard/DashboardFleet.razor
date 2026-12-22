@@ -1,7 +1,6 @@
 @using System.Globalization
 @if (ShowUpdates)
 {
-<MudItem xs="12" lg="6">
     <MudPaper Elevation="2" Class="pa-4 fleet-card" Style="height:100%">
         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
             <MudText Typo="Typo.h6">@Loc[LocKeys.Dashboard.Fleet.Updates]</MudText>
@@ -17,11 +16,9 @@
         }
         <MudText Typo="Typo.caption" Class="d-block mt-2">@Loc[LocKeys.Dashboard.Fleet.UpdateCaveat]</MudText>
     </MudPaper>
-</MudItem>
 }
 @if (ShowAgents)
 {
-<MudItem xs="12" lg="6">
     <MudPaper Elevation="2" Class="pa-4 fleet-card" Style="height:100%">
         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
             <MudText Typo="Typo.h6">@Loc[LocKeys.Dashboard.Fleet.Agents]</MudText>
@@ -39,7 +36,6 @@
         }
         <MudText Typo="Typo.caption" Class="d-block mt-2">@Loc[LocKeys.Dashboard.Fleet.AgentCaveat]</MudText>
     </MudPaper>
-</MudItem>
 }
 @code {
     [Parameter] public bool ShowUpdates { get; set; } = true;

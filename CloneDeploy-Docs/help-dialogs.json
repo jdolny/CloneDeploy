@@ -1,5 +1,33 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/ServiceDialog.razor",
+    "href": "ui/monitoring/monitors.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Record clock offset history", "Record response time history", "Alert after failing for (seconds)", "Resolve after healthy for (seconds)", "Maximum packet loss (%)", "Maximum response time (ms)", "Maximum clock offset (ms)", "TCP banner contains", "Share name", "Managed credential", "JSON field path", "Expected JSON value", "Follow same-origin redirects", "Public request headers", "HTTPS authentication", "Alert on host key changes", "Alert on certificate replacement", "DNS server", "Record type", "Expected value", "Alert on record changes", "Test destinations", "Minimum successful destinations", "Record latency and packet loss history", "Cancel", "Create", "Save", "Host or URL", "Monitoring source", "Check type"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/DeviceAssignmentsDialog.razor",
+    "href": "ui/monitoring/devices.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Add check", "Save", "Cancel", "Devices", "Device Groups", "Checks", "Profiles"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/PortSettings.razor",
+    "href": "ui/monitoring/target-interfaces.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Port monitoring", "Save", "Cancel", "Bandwidth label"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/NetworkTargetDialog.razor",
+    "href": "ui/monitoring/targets.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Availability check", "Cancel", "Create", "Save", "Enabled"]
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/LinuxUpdateActionDialog.razor",
     "href": "ui/policies-actions/linuxupdate-actions.html",
     "kind": "configuration",
@@ -9,6 +37,48 @@
       "Create"
     ]
   },
+{
+  "source": "CloneDeploy-Server/UI/Pages/Monitoring/RemediationDialog.razor",
+  "href": "ui/monitoring/alerts.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": ["Remediation script", "Run automatically when a new alert opens", "Run now", "Save", "Cancel"]
+},
+{
+  "source": "CloneDeploy-Server/UI/Pages/Monitoring/AlertDetailsDialog.razor",
+  "href": "ui/monitoring/alerts.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": [
+    "Downstream affected", "Alerts with notifications paused", "Open alerts",
+    "Acknowledge",
+    "Suppress notifications",
+    "Add note",
+    "Refresh",
+    "Close"
+  ]
+},
+{
+  "source": "CloneDeploy-Server/UI/Pages/Monitoring/AlertSettingDialog.razor",
+  "href": "ui/monitoring/notifications.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": [
+    "Create",
+    "Cancel",
+    "Save",
+    "Recipient groups",
+    "Profiles",
+    "Recurrence"
+  ]
+},
+{
+  "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringDialog.razor",
+  "href": "ui/monitoring/monitors.html",
+  "kind": "configuration",
+  "dialogs": 1,
+  "requiredText": ["Cancel", "Create", "Save", "Check interval", "Reporting", "History reporting interval", "Time above threshold", "Time below recovery threshold", "Failure duration", "Healthy duration", "Device Groups", "Enabled", "Category", "Check type", "Severity", "Occurrence count"]
+},
 {
   "source": "CloneDeploy-Server/UI/Pages/SharedResources/RebootCoordination/RebootCoordinationDialog.razor",
   "href": "ui/shared-resources/reboot-coordination-groups.html",

@@ -1,0 +1,173 @@
+@page "/monitoring/services/{Id:int}"
+@page "/monitoring/targets/{Id:int}"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_row is { } Row)
+{
+    <NetworkHeader Row="Row" CanBindSnmp="_canBindSnmp" CanEdit="_canEdit" Refresh="Load" Edit="Edit" Duplicate="@(() => Edit(true))" />
+    <NetworkDetailTabs @key="(Id, Row.Target.ShowPerformance, Row.Target.SnmpCredentialId != null)" @bind-ActivePanelIndex="_tab">
+        <MudTabPanel Text="@Loc["Monitoring.Overview"]" Icon="@Icons.Material.Outlined.Dashboard">
+            <TabHelp Href="ui/monitoring/target-overview.html" Title="@Loc["Monitoring.Overview"]" />
+            <NetworkOverviewPanel Row="Row" />
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Monitors"]" Icon="@Icons.Material.Outlined.Checklist">
+            <TabHelp Href="ui/monitoring/target-checks.html" Title="@Loc["Monitoring.Monitors"]" />
+            <NetworkChecksPanel Row="Row" CanEdit="_canEdit" AcceptDns="AcceptDns" AcceptFingerprint="AcceptFingerprint" />
+        </MudTabPanel>
+        @if (Row.Target.SnmpCredentialId != null)
+        {
+            <MudTabPanel Text="@Loc["Monitoring.Interfaces"]" Icon="@Icons.Material.Outlined.SettingsEthernet">
+                <TabHelp Href="ui/monitoring/target-interfaces.html" Title="@Loc["Monitoring.Interfaces"]" />
+                <NetworkInterfaces Target="Row" InitialPort="_initialPort" ViewBandwidth="ViewBandwidth" PortOpened="@(() => _initialPort = null)" />
+            </MudTabPanel>
+        }
+        @if (Row.Target.ShowPerformance)
+        {
+            <MudTabPanel Text="@Loc["Monitoring.Performance"]" Icon="@Icons.Material.Outlined.ShowChart">
+                <TabHelp Href="ui/monitoring/target-performance.html" Title="@Loc["Monitoring.Performance"]" />
+                <NetworkPerformance Target="Row" InitialPort="_bandwidthPort" @key="Id" />
+            </MudTabPanel>
+        }
+        <MudTabPanel Text="@Loc["Monitoring.Alerts"]" Icon="@Icons.Material.Outlined.Notifications">
+            <TabHelp Href="ui/monitoring/target-alerts.html" Title="@Loc["Monitoring.Alerts"]" />
+            <MudTabs Class="device-subtabs device-overview-tabs" TabPanelsClass="pt-4 detail-tab-content">
+                <MudTabPanel Text="@Loc["Monitoring.Active"]">
+                    <TabHelp Href="ui/monitoring/service-active.html" Title="@Loc["Monitoring.Active"]" />
+                    <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="_active" Changed="Load" Embedded="true" />
+                </MudTabPanel>
+                <MudTabPanel Text="@Loc["Monitoring.AlertHistory"]">
+                    <TabHelp Href="ui/monitoring/service-history.html" Title="@Loc["Monitoring.AlertHistory"]" />
+                    <MonitorIncidents Title="@Loc["Monitoring.AlertHistory"]" Rows="_recent" Changed="Load" Embedded="true" />
+                </MudTabPanel>
+            </MudTabs>
+        </MudTabPanel>
+        <MudTabPanel Text="@Loc["Monitoring.Dependencies"]" Icon="@Icons.Material.Outlined.AccountTree">
+            <TabHelp Href="ui/monitoring/target-dependencies.html" Title="@Loc["Monitoring.Dependencies"]" />
+            <DependencyEditor Subject="@(-Id)" CanEdit="_canEdit" Changed="Load" />
+        </MudTabPanel>
+    </NetworkDetailTabs>
+}
+else if (_error == null)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery(Name = "port")] public int? Port { get; set; }
+    [SupplyParameterFromQuery(Name = "dependencies")] public bool Dependencies { get; set; }
+    [SupplyParameterFromQuery(Name = "bandwidth")] public int? Bandwidth { get; set; }
+    private int? _initialPort, _bandwidthPort;
+    private int _tab;
+
+    // Keep deep links and the selected panel stable when optional tabs appear or disappear.
+    internal enum Section { Overview, Checks, Interfaces, Performance, Alerts, Dependencies }
+    internal static List<Section> Sections(NetworkEdit target) =>
+    [
+        Section.Overview, Section.Checks,
+        .. target.SnmpCredentialId != null ? new[] { Section.Interfaces } : Array.Empty<Section>(),
+        .. target.ShowPerformance ? new[] { Section.Performance } : Array.Empty<Section>(),
+        Section.Alerts, Section.Dependencies
+    ];
+    private bool _openDependencies;
+    private NetworkRow? _row;
+    private List<MonitorIncident> _active = [], _recent = [];
+    private string? _error;
+    private bool _canEdit, _canBindSnmp;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _row = null;
+        _openDependencies = Dependencies;
+        _initialPort = Port;
+        _bandwidthPort = null;
+        _tab = 0;
+        _canEdit = await Monitoring.CanEditAsync();
+        _canBindSnmp = _canEdit && await Monitoring.CanBindSnmpAsync();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        var id = Id;
+        _error = null;
+        var result = await Monitoring.NetworkAsync(id);
+        if (id != Id) return;
+        if (!result.Success) { _error = Loc[result.Error.Code, result.Error.Args]; return; }
+        var previous = _row?.Target;
+        _row = result.Data?.SingleOrDefault();
+        if (_row == null) { _error = Loc["Common.NotFound", id]; return; }
+        var uri = new Uri(Navigation.Uri);
+        var serviceRoute = Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("monitoring/services/", StringComparison.OrdinalIgnoreCase);
+        if (serviceRoute != _row.Target.IsService)
+        {
+            var section = _row.Target.IsService ? "services" : "targets";
+            Navigation.NavigateTo($"/monitoring/{section}/{id}{uri.Query}{uri.Fragment}", replace: true);
+            return;
+        }
+        var sections = Sections(_row.Target);
+        var selected = previous == null ? Section.Overview : Sections(previous).ElementAtOrDefault(_tab);
+        if (Dependencies && _openDependencies)
+            selected = Section.Dependencies;
+        else if (previous == null && Bandwidth is > 0 && !_row.Target.IsService && _row.Target.SnmpCredentialId != null)
+        {
+            selected = Section.Performance;
+            _bandwidthPort = Bandwidth;
+        }
+        else if (previous == null && Port is > 0)
+            selected = Section.Interfaces;
+        _tab = Math.Max(0, sections.IndexOf(selected));
+        _openDependencies = false;
+        var alerts = await Monitoring.TargetAlertsAsync(id);
+        if (id != Id) return;
+        if (alerts.HasData) (_active, _recent) = alerts.Data;
+        else _error = Loc[alerts.Error!.Code, alerts.Error.Args];
+    }
+
+    private void ViewBandwidth(int index)
+    {
+        var url = $"/monitoring/targets/{Id}?bandwidth={index}";
+        if (new Uri(Navigation.Uri).PathAndQuery != url) Navigation.NavigateTo(url);
+        else
+        {
+            _bandwidthPort = index;
+            _tab = Sections(_row!.Target).IndexOf(Section.Performance);
+        }
+    }
+
+    private async Task AcceptFingerprint(NetworkStatus check)
+    {
+        if (!_canEdit || check.CheckedUtc == null || check.Info?.Fingerprint == null) return;
+        var saved = await Monitoring.AcceptFingerprintAsync(Id, check.MonitorId, check.CheckedUtc.Value, check.Info.Fingerprint);
+        if (!saved.Success) Snackbar.Add(Loc[saved.Error!.Code, saved.Error.Args], Severity.Error);
+        await Load();
+    }
+
+    private async Task AcceptDns(NetworkStatus check)
+    {
+        if (!_canEdit || check.CheckedUtc == null || check.DnsAnswers == null) return;
+        var saved = await Monitoring.AcceptDnsBaselineAsync(Id, check.MonitorId, check.CheckedUtc.Value, check.DnsAnswers);
+        if (!saved.Success) Snackbar.Add(Loc[saved.Error!.Code, saved.Error.Args], Severity.Error);
+        await Load();
+    }
+
+    private async Task ShowService(bool duplicate)
+    {
+        if (!_canEdit || _row?.Target.IsService != true) return;
+        var args = new DialogParameters<ServiceDialog> { { x => x.Row, _row }, { x => x.Duplicate, duplicate } };
+        var dialog = await Dialog.ShowAsync<ServiceDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await Load();
+    }
+
+    private Task Edit() => Edit(false);
+
+    private async Task Edit(bool duplicate)
+    {
+        if (!_canEdit || _row == null) return;
+        if (_row.Target.IsService) { await ShowService(duplicate); return; }
+        var args = new DialogParameters<NetworkTargetDialog> { { x => x.Row, _row }, { x => x.CanEdit, true }, { x => x.Duplicate, duplicate } };
+        var dialog = await Dialog.ShowAsync<NetworkTargetDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await Load();
+    }
+}

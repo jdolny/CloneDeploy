@@ -25,6 +25,8 @@ public class Worker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        await using var monitoring = new Monitoring.PerformanceWorker(client.MonitoringClient,
+            message => logger.LogWarning("{MonitoringMessage}", message), options.StateDirectory);
         var startup = true;
 
         while (!stoppingToken.IsCancellationRequested)
@@ -37,6 +39,8 @@ public class Worker(
                 AgentCycleResult result;
                 using (activityTracker.Begin(CloneDeploy_Agent.Contracts.AgentActivityKind.CheckingIn))
                     result = await client.RunOnceAsync(stoppingToken);
+                if (!options.RunOnce && result.Status != AgentCycleStatus.RateLimited)
+                    monitoring.Configure(result.DeviceGuid ?? Guid.Empty, result.Monitoring);
                 policies.LoginAllowed = result.CanRunPolicies(typeof(Worker).Assembly.GetName().Version!.ToString());
                 logger.LogInformation(
                     $"Agent {result.Status}; device {result.DeviceGuid}; next attempt in {result.RetryAfter.TotalSeconds}s");

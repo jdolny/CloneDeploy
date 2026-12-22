@@ -8,11 +8,16 @@
   <ItemGroup>
     <Content Include="ControlR-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../CloneDeploy-Agent.Contracts/CloneDeploy-Agent.Contracts.csproj" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <PackageReference Include="SMBLibrary" Version="1.5.8.1" />
+    <PackageReference Include="DnsClient" Version="1.8.0" />
+    <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.11" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <InternalsVisibleTo Include="CloneDeploy-Agent" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.MacOS" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.Linux" />
     <InternalsVisibleTo Include="LinuxAgent" />
+    <InternalsVisibleTo Include="Monitoring" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.UI" />
     <InternalsVisibleTo Include="CloneDeploy-Agent.MacOS.Portal" />
 

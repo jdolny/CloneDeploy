@@ -1,0 +1,175 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Loc[IsWindow ? (Window == null ? "Monitoring.NewWindow" : "Monitoring.EditWindow") : (Rule == null ? "Monitoring.NewRule" : "Monitoring.EditRule")]</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+        @if (_loading) { <MudProgressLinear Indeterminate="true" /> }
+        <MudForm @ref="_form" Disabled="Locked">
+            <MudStack Spacing="3" Class="pt-3">
+                <MudTextField @bind-Value="_name" Label="@Loc[LocKeys.Common.Name]" Required="true" MaxLength="200" Variant="Variant.Outlined" />
+                <MudSwitch @bind-Value="_enabled" Label="@Loc["Monitoring.Enabled"]" Color="Color.Primary" Disabled="Locked" />
+                @if (IsWindow)
+                {
+                    <MudGrid>
+                        <MudItem xs="12" sm="6"><MudDatePicker @bind-Date="_date" Label="@Loc["Monitoring.StartDate"]" Required="true" Variant="Variant.Outlined" Disabled="Locked" /></MudItem>
+                        <MudItem xs="12" sm="6"><MudTimePicker @bind-Time="_time" Label="@Loc["Monitoring.StartTime"]" Required="true" Variant="Variant.Outlined" Disabled="Locked" /></MudItem>
+                        <MudItem xs="12" sm="6"><MudNumericField T="int" @bind-Value="_window.Minutes" Min="1" Max="525600" Label="@Loc["Monitoring.Minutes"]" Variant="Variant.Outlined" /></MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudSelect T="MaintenanceRepeat" @bind-Value="_window.Repeat" Label="@Loc["Monitoring.Repeat"]" Variant="Variant.Outlined">
+                                @foreach (var option in System.Enum.GetValues<MaintenanceRepeat>())
+                                {
+                                    <MudSelectItem Value="@option">@Loc["Monitoring." + option]</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    </MudGrid>
+                }
+                else
+                {
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                        <MudText>@Loc["Monitoring.Severity"]</MudText>
+                        <MudCheckBox @bind-Value="_rule.Warning" Color="Color.Primary" Label="@Loc["Monitoring.SeverityWarning"]" />
+                        <MudCheckBox @bind-Value="_rule.Critical" Color="Color.Primary" Label="@Loc["Monitoring.SeverityCritical"]" />
+                    </MudStack>
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                        <MudText>@Loc["Monitoring.Notify"]</MudText>
+                        <MudCheckBox @bind-Value="_rule.Opened" Color="Color.Primary" Label="@Loc["Monitoring.Opened"]" />
+                        <MudCheckBox @bind-Value="_rule.Escalated" Color="Color.Primary" Label="@Loc["Monitoring.WarningBecomesCritical"]" />
+                        <MudCheckBox @bind-Value="_rule.Recovered" Color="Color.Primary" Label="@Loc["Monitoring.Recovered"]" />
+                    </MudStack>
+                    <MudNumericField T="int" @bind-Value="_rule.RepeatMinutes" Min="0" Max="43200" Label="@Loc["Monitoring.Reminders"]" Variant="Variant.Outlined" />
+                    <MonitoringPicker Target="MonitoringTarget.RecipientGroup" Selected="_targets.Recipients" Label="@Loc["Monitoring.Recipients"]" Disabled="Locked" />
+                    <MudTextField @bind-Value="_addresses" Lines="2" Label="@Loc["Monitoring.Addresses"]" Variant="Variant.Outlined" />
+                }
+                <MudDivider />
+                <MudSelect T="MonitoringScope" @bind-Value="_scope" Label="@Loc["Monitoring.Scope"]" Variant="Variant.Outlined" Disabled="Locked">
+                    @foreach (var scope in System.Enum.GetValues<MonitoringScope>())
+                    {
+                        <MudSelectItem Value="@scope">@Loc["Monitoring.Scope" + scope]</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (_scope == MonitoringScope.Selected)
+                {
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="6">
+                            <MonitoringPicker Target="MonitoringTarget.Device" Selected="_targets.Devices" Label="@Loc["Monitoring.ManagedDevices"]" Disabled="Locked" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MonitoringPicker Target="MonitoringTarget.Group" Selected="_targets.Groups" Label="@Loc["Monitoring.Groups"]" Disabled="Locked" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MonitoringPicker Target="MonitoringTarget.NetworkDevice" Selected="_targets.NetworkDevices" Label="@Loc["Monitoring.NetworkTargets"]" Disabled="Locked" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MonitoringPicker Target="MonitoringTarget.Service" Selected="_targets.Services" Label="@Loc["Monitoring.Services"]" Disabled="Locked" />
+                        </MudItem>
+                        <MudItem xs="12">
+                            <MonitoringPicker Target="MonitoringTarget.Profile" Selected="_targets.Profiles" Label="@Loc["Monitoring.Profiles"]" Disabled="Locked" />
+                        </MudItem>
+                    </MudGrid>
+                }
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Instance.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="Locked">
+            @Loc[Window == null && Rule == null ? LocKeys.Common.Create : LocKeys.Common.Save]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public bool IsWindow { get; set; }
+    [Parameter] public MonitorMaintenance? Window { get; set; }
+    [Parameter] public MonitorNotificationRule? Rule { get; set; }
+    private MonitorMaintenance _window = new();
+    private MonitorNotificationRule _rule = new();
+    private AlertTargets _targets = new([], [], [], []);
+    private MudForm _form = null!;
+    private MonitoringScope _scope;
+    private bool _enabled, _busy, _loading, _failed;
+    private bool Locked => !CanEdit || _busy || _loading || _failed;
+    private string _name = "", _addresses = "";
+    private string? _error;
+    private DateTime? _date = DateTime.Today;
+    private TimeSpan? _time = TimeSpan.Zero;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Window == null && Rule == null) return;
+        _loading = true;
+        if (Window is { } w)
+        {
+            _name = w.Name;
+            _enabled = w.Enabled;
+            var start = w.StartUtc.ToLocalTime();
+            _date = start.Date;
+            _time = start.TimeOfDay;
+            _window = new() { Id = w.Id, Revision = w.Revision, Minutes = w.Minutes, Repeat = w.Repeat };
+        }
+        if (Rule is { } r)
+        {
+            _name = r.Name;
+            _enabled = r.Enabled;
+            _addresses = string.Join(", ", r.Addresses);
+            _rule = new() { Id = r.Id, Revision = r.Revision, Warning = r.Warning, Critical = r.Critical,
+                Opened = r.Opened, Escalated = r.Escalated, Recovered = r.Recovered, RepeatMinutes = r.RepeatMinutes };
+        }
+        IMonitoringScope original = IsWindow ? Window! : Rule!;
+        _scope = original.Scope;
+        var result = await Monitoring.TargetsAsync(original.ProfileIds, original.DeviceIds, original.GroupIds,
+            Rule?.RecipientGroupIds ?? [], original.NetworkDeviceIds, original.ServiceIds);
+        if (result.HasData) _targets = result.Data;
+        else { _error = Loc[result.Error!.Code, result.Error.Args]; _failed = true; }
+        _loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Locked) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _busy = true;
+        try
+        {
+            IMonitoringScope scope = IsWindow ? _window : _rule;
+            scope.Scope = _scope;
+            int[] Selected(List<MonitoringOption> options) => _scope == MonitoringScope.Selected
+                ? options.Select(x => x.Id).ToArray() : [];
+            scope.ProfileIds = Selected(_targets.Profiles);
+            scope.DeviceIds = Selected(_targets.Devices);
+            scope.GroupIds = Selected(_targets.Groups);
+            scope.NetworkDeviceIds = Selected(_targets.NetworkDevices);
+            scope.ServiceIds = Selected(_targets.Services);
+            if (!MonitoringScopes.Valid(scope)) { _error = Loc["Monitoring.ScopeRequired"]; return; }
+            ServiceResult result;
+            if (IsWindow)
+            {
+                if (_date == null || _time == null) return;
+                _window.Name = _name;
+                _window.Enabled = _enabled;
+                var start = MonitoringTime.StartUtc(_date.Value, _time.Value, Window?.StartUtc, TimeZoneInfo.Local);
+                if (start == null) { _error = Loc["Monitoring.InvalidLocalTime"]; return; }
+                _window.StartUtc = start.Value;
+                result = await Monitoring.SaveAsync(_window);
+            }
+            else
+            {
+                _rule.Name = _name;
+                _rule.Enabled = _enabled;
+                _rule.RecipientGroupIds = _targets.Recipients.Select(x => x.Id).ToArray();
+                _rule.Addresses = (_addresses ?? "").Split([',', ';', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                result = await Monitoring.SaveAsync(_rule);
+            }
+            if (!result.Success) { _error = Loc[result.Error.Code, result.Error.Args]; return; }
+            Snackbar.Add(Loc[Window == null && Rule == null ? LocKeys.Common.Created : LocKeys.Common.Updated, _name], Severity.Success);
+            Instance.Close(DialogResult.Ok(true));
+        }
+        finally { _busy = false; }
+    }
+}

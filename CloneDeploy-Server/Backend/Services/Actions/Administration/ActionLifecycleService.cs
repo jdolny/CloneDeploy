@@ -169,7 +169,11 @@ public sealed class ActionLifecycleService(
         if (await db.PolicyActions.AnyAsync(x => guids.Contains(x.ActionGuid) ||
                                                  (x.ConditionNextAction.HasValue && guids.Contains(x.ConditionNextAction.Value)))) return true;
         var scriptIds = db.ScriptActions.Where(x => guids.Contains(x.Guid)).Select(x => x.Id);
-        return await db.PolicyActions.AnyAsync(x => x.ConditionId.HasValue && scriptIds.Contains(x.ConditionId.Value)) ||
+        return await db.Set<MonitorDefinition>().AnyAsync(m =>
+                   m.WindowsScriptId.HasValue && scriptIds.Contains(m.WindowsScriptId.Value) ||
+                   m.MacScriptId.HasValue && scriptIds.Contains(m.MacScriptId.Value) ||
+                   m.LinuxScriptId.HasValue && scriptIds.Contains(m.LinuxScriptId.Value)) ||
+               await db.PolicyActions.AnyAsync(x => x.ConditionId.HasValue && scriptIds.Contains(x.ConditionId.Value)) ||
                await db.Policies.AnyAsync(x => x.ConditionId.HasValue && scriptIds.Contains(x.ConditionId.Value));
     }
 

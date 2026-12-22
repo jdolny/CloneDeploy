@@ -9,6 +9,10 @@ public class DashboardSnapshotDto
 {
     public DateTime AsOfUtc { get; set; }
     public int Days { get; set; }
+    public bool CanMonitor { get; set; }
+    public List<DashboardTile> Layout { get; set; } = [];
+    public Dictionary<string, int> Platforms { get; set; } = [];
+    public bool Shows(DashboardCard card) => Layout.Any(t => t.Visible && t.Card == card);
     public bool CanViewDevices { get; set; }
     public bool CanApprove { get; set; }
     public bool CanViewTasks { get; set; }

@@ -1,0 +1,33 @@
+<MudGrid Spacing="2">
+    <MudItem xs="12" md="8">
+        <MudSelect T="string" Value="@(Metric.TemplateId == null ? null : $"{Metric.TemplateId}:{Metric.TemplateKey}")" ValueChanged="Select" Required="true" Label="@Loc["Monitoring.MetricTemplate"]" Variant="Variant.Outlined">
+            @foreach (var item in _items)
+            {
+                <MudSelectItem Value="@($"{item.Id}:{item.Mapping.Key}")">@item.Template · @item.Mapping.Name (@item.Mapping.Key)</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    @if (_items.Any(x => x.Id == Metric.TemplateId && x.Mapping.Key == Metric.TemplateKey && x.Mapping.Indexed) || Metric.RowIndex != null)
+    {
+        <MudItem xs="12" md="4"><MudTextField @bind-Value="Metric.RowIndex" Required="true" MaxLength="96" Label="@Loc["Monitoring.MetricIndex"]" Variant="Variant.Outlined" /></MudItem>
+    }
+</MudGrid>
+@code {
+    [Parameter, EditorRequired] public SnmpMetric Metric { get; set; } = null!;
+    private List<(int Id, string Template, TemplateMetric Mapping)> _items = [];
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Monitoring.TemplatesAsync();
+        if (result.HasData)
+            _items = result.Data.SelectMany(t => System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(t.PlanJson)!
+                .Metrics.Select(m => (t.Id, t.Name, Mapping: m))).ToList();
+    }
+    private void Select(string? key)
+    {
+        var match = _items.FirstOrDefault(x => $"{x.Id}:{x.Mapping.Key}" == key);
+        Metric.TemplateId = match.Id;
+        Metric.TemplateKey = match.Mapping?.Key;
+        Metric.RowIndex = null;
+        Metric.Unit = match.Mapping?.Unit ?? "";
+    }
+}

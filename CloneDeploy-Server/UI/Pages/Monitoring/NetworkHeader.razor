@@ -1,0 +1,84 @@
+<PageTitle>@Row.Target.Name · @SectionTitle</PageTitle>
+<SectionContent SectionName="page-title">
+    <div class="device-page-heading">
+        <div class="device-heading-row">
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" Href="@(Row.Target.IsService ? "/monitoring/services" : "/monitoring/targets")"
+                           Class="flex-shrink-0" aria-label="@SectionTitle" />
+            <div class="device-heading-icon"><MudIcon Icon="@(Row.Target.IsService ? Icons.Material.Outlined.Language : Icons.Material.Filled.Router)" Size="Size.Large" /></div>
+            <div class="device-heading-copy">
+                <div class="device-heading-name">
+                    <h1>@Row.Target.Name</h1>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@(StatusColor(Row.Status))">
+                        @Loc["Monitoring." + Row.Status]
+                    </MudChip>
+                </div>
+            </div>
+        </div>
+    </div>
+</SectionContent>
+@if (CanEdit)
+{
+    <ActionButtons>
+        <MainButton>
+            <MudButton StartIcon="@Icons.Material.Filled.Edit" OnClick="@(() => Edit.InvokeAsync())">@Loc["Common.Edit"]</MudButton>
+        </MainButton>
+        <Content>
+            <MudMenuItem Icon="@Icons.Material.Filled.Refresh" Label="@Loc["Common.Refresh"]" OnClick="@(() => Refresh.InvokeAsync())" />
+            @if (CanDuplicate(Row.Target, CanBindSnmp))
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.ContentCopy" Label="@Loc[Row.Target.IsService ? "Monitoring.DuplicateService" : "Monitoring.DuplicateTarget"]" OnClick="@(() => Duplicate.InvokeAsync())" />
+            }
+        </Content>
+    </ActionButtons>
+}
+else
+{
+    <ActionButtons>
+        <MainButton>
+            <MudButton StartIcon="@Icons.Material.Filled.Refresh" OnClick="@(() => Refresh.InvokeAsync())">@Loc["Common.Refresh"]</MudButton>
+        </MainButton>
+    </ActionButtons>
+}
+
+@code {
+    internal static Color StatusColor(string status) => status switch
+    {
+        "Healthy" or "AvailabilityOnline" => Color.Success,
+        "HealthWarning" => Color.Warning,
+        "HealthCritical" or "AvailabilityOffline" or "Failed" => Color.Error,
+        _ => Color.Default
+    };
+
+    private string SectionTitle => Loc[Row.Target.IsService ? "Monitoring.Services" : "Monitoring.NetworkTargets"];
+    [Parameter, EditorRequired] public NetworkRow Row { get; set; } = null!;
+    internal static bool CanDuplicate(NetworkEdit target, bool canBindSnmp) =>
+        target.IsService || canBindSnmp || (target.SnmpCredentialId == null && target.SnmpPort == 161 && target.SnmpTemplateId == null);
+
+    [Parameter] public bool CanBindSnmp { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback Refresh { get; set; }
+    [Parameter] public EventCallback Edit { get; set; }
+    [Parameter] public EventCallback Duplicate { get; set; }
+
+    internal static string Result(string? detail, IStringLocalizer<LocalizationResources> loc)
+    {
+        var parts = (detail ?? "Unknown").Split(' ', 2);
+        return loc["Monitoring." + (parts[0] == "Unavailable" ? "CheckUnavailable" : parts[0])].Value + (parts.Length == 2 ? " " + parts[1] : "");
+    }
+
+    public static string ServiceType(MonitorDefinition check, IStringLocalizer<LocalizationResources> loc)
+    {
+        var config = (NetworkSettings)check.ReadSettings();
+        return check.Type switch
+        {
+            MonitorType.Dns when config.Dns != null => $"DNS · {config.Dns.RecordType}",
+            MonitorType.Ldap => config.UseTls ? "LDAPS" : "LDAP",
+            MonitorType.Smtp => config.UseTls ? "SMTPS" : "SMTP",
+            MonitorType.Http when !string.IsNullOrEmpty(config.JsonPath) => config.UseTls ? "HTTPS · JSON" : "HTTP · JSON",
+            MonitorType.Http => config.UseTls ? "HTTPS" : "HTTP",
+            MonitorType.TcpPort => $"TCP {config.Port}",
+            _ => loc["Monitoring." + check.Type].Value
+        };
+    }
+}

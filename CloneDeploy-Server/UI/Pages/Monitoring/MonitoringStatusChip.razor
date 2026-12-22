@@ -1,0 +1,7 @@
+<MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@NetworkHeader.StatusColor(Status)">
+    @Loc["Monitoring." + Status]
+</MudChip>
+
+@code {
+    [Parameter, EditorRequired] public string Status { get; set; } = "";
+}

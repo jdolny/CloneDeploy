@@ -1,0 +1,159 @@
+@{
+    var service = Row.Target.ServiceCheck;
+    var check = Row.Checks.FirstOrDefault();
+    var latest = Row.Checks.Where(c => c.SystemInfo != null).MaxBy(c => c.SnmpCollectedUtc);
+}
+<div class="network-overview">
+    <header class="network-heading">
+        <h3>@(service != null ? NetworkHeader.ServiceType(service, Loc) : Loc["Monitoring.Kind" + Row.Target.DeviceType].Value)</h3>
+        <span class="checked-at">
+            <MudIcon Icon="@Icons.Material.Outlined.Schedule" Size="Size.Small" />
+            <span class="check-times">
+                <span>@Loc["Monitoring.LastChecked"]</span>
+                <span>@(Row.Checks.Max(c => c.CheckedUtc)?.ToLocalTime().ToString("G") ?? "—")</span>
+                <span>@Loc["Monitoring.NextCheck"]</span>
+                <span>@(Row.Checks.Min(c => c.NextCheckUtc)?.ToLocalTime().ToString("G") ?? "—")</span>
+            </span>
+        </span>
+    </header>
+    @if (!string.IsNullOrWhiteSpace(Row.Target.Description))
+    {
+        <MudText Typo="Typo.body2" Class="mb-3" Style="white-space:pre-wrap;overflow-wrap:anywhere">@Row.Target.Description</MudText>
+    }
+    <dl class="readings">
+        <div class="reading">
+            <dt>@Loc["Monitoring.Status"]</dt>
+            <dd class="result" data-health="@Row.Status">@Loc["Monitoring." + Row.Status]</dd>
+        </div>
+        @if (service == null)
+        {
+            <div class="reading">
+                <dt>@Loc["Monitoring.Availability"]</dt>
+                <dd>@Loc["Monitoring." + Row.Availability]</dd>
+            </div>
+            @if (Row.Target.SnmpTemplateId != null && latest != null)
+            {
+                var h = latest.Hardware;
+                var hardware = Row.Target.Plan;
+                @if (hardware?.HostResources == true || !string.IsNullOrEmpty(hardware?.CpuOid) || h?.Cpu != null)
+                {
+                    @Metric("HwCpu", h?.Cpu, "%")
+                }
+                @if (hardware?.HostResources == true || !string.IsNullOrEmpty(hardware?.MemoryOid) || h?.Memory != null)
+                {
+                    @Metric("HwMemory", h?.Memory, "%")
+                }
+                @if (hardware?.Sensors == true || !string.IsNullOrEmpty(hardware?.TemperatureOid) || h?.Celsius != null)
+                {
+                    @Metric("HwTemperature", h?.Celsius, "°C")
+                }
+                @if (hardware?.Power == true || h?.Watts != null || h?.Budget != null)
+                {
+                    @Metric("HwPower", h?.Watts, "W")
+                    @Metric("HwBudget", h?.Budget, "W")
+                }
+            }
+        }
+        else
+        {
+            <div class="reading">
+                <dt>@Loc["Monitoring.LastResult"]</dt>
+                <dd>@NetworkHeader.Result(check?.Detail, Loc)</dd>
+            </div>
+            @Metric("Latency", check?.Milliseconds, "ms")
+            @if (service.Type == MonitorType.CertificateExpiry)
+            {
+                @Metric("DaysLeft", check?.CertificateDaysRemaining, "")
+            }
+            @if (service.Type == MonitorType.Internet || check?.PacketLoss != null)
+            {
+                @Metric("PacketLoss", check?.PacketLoss, "%")
+            }
+            @if (service.Type == MonitorType.Ntp)
+            {
+                @Metric("Offset", check?.Info?.OffsetMilliseconds, "ms")
+                @Metric("Stratum", check?.Info?.Stratum, "")
+            }
+        }
+    </dl>
+
+    @if (Row.Target.Plan is { } plan)
+    {
+        @if (latest?.Hardware?.Truncated == true)
+        {
+            <MudChip T="string" Color="Color.Warning" Size="Size.Small">@Loc["Monitoring.PartialSnapshot"]</MudChip>
+        }
+        @foreach (var group in plan.Metrics.Where(m => m.Overview).GroupBy(m => m.Group))
+        {
+            <h3 class="mt-4 mb-2">@group.Key</h3>
+            <dl class="readings">
+                @foreach (var metric in group)
+                {
+                    var points = latest?.Hardware?.Readings.Where(r => r.Key == metric.Key).ToArray() ?? [];
+                    @if (points.Length == 0)
+                    {
+                        <div class="reading"><dt>@metric.Name</dt><dd>—</dd></div>
+                    }
+                    @foreach (var point in points)
+                    {
+                        <div class="reading">
+                            <dt>@point.Title(metric)@if (point.Label != null) { <span> (#@point.Index)</span> }</dt>
+                            <dd>@metric.Format(point.Value)</dd>
+                        </div>
+                    }
+                }
+            </dl>
+        }
+    }
+
+    @if (service == null)
+    {
+        <NetworkConfiguration>
+            <section>
+                <h3><MudIcon Icon="@Icons.Material.Outlined.Settings" Size="Size.Small" />@Loc["Monitoring.Details"]</h3>
+                <dl>
+                    @Setting("Address", Row.Target.Address)
+                    @Setting("Source", Row.Probe ?? Loc["Monitoring.Server"].Value)
+                    @Setting("Profiles", Row.Target.Profiles.Count == 0 ? "—" : string.Join(", ", Row.Target.Profiles.Select(p => p.Name)))
+                </dl>
+            </section>
+            @if (latest?.SystemInfo is { } system)
+            {
+                <section>
+                    <h3><MudIcon Icon="@Icons.Material.Filled.Router" Size="Size.Small" />@Loc["Monitoring.SnmpSystem"]</h3>
+                    <dl>
+                        @Setting("SnmpCollected", latest.SnmpCollectedUtc?.ToLocalTime().ToString("G") ?? "—")
+                        @Setting("SnmpName", system.Name ?? "—")
+                        @Setting("SnmpLocation", system.Location ?? "—")
+                        @Setting("SnmpContact", system.Contact ?? "—")
+                        @Setting("SnmpUptime", Uptime(system.UptimeTicks) ?? "—")
+                        @Setting("SnmpObjectId", system.ObjectId ?? "—")
+                        @Setting("SnmpDescription", system.Description ?? "—")
+                    </dl>
+                </section>
+            }
+        </NetworkConfiguration>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public NetworkRow Row { get; set; } = null!;
+    private static string? Uptime(uint? ticks)
+    {
+        if (ticks == null) return null;
+        var t = TimeSpan.FromMilliseconds(ticks.Value * 10d);
+        return $"{t.Days}d {t.Hours:00}:{t.Minutes:00}:{t.Seconds:00}";
+    }
+
+    private RenderFragment Metric(string key, double? value, string unit) => @<div class="reading">
+        <dt>@Loc["Monitoring." + key]</dt>
+        <dd>
+            @(value?.ToString("0.##") ?? "—")@if (value.HasValue && unit.Length > 0) { <small>@unit</small> }
+        </dd>
+    </div>;
+
+    private RenderFragment Setting(string key, string value) => @<div class="setting">
+        <dt>@Loc["Monitoring." + key]</dt>
+        <dd>@value</dd>
+    </div>;
+}

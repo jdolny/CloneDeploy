@@ -104,6 +104,17 @@
           href: ui/devices/device-history-audits.md
       - name: "Relations"
         href: ui/devices/device-details-relations.md
+      - name: "Monitoring"
+        href: ui/devices/device-details-monitoring.md
+        items:
+        - name: "Checks"
+          href: ui/devices/device-monitoring-checks.md
+        - name: "Alerts"
+          href: ui/devices/device-monitoring-alerts.md
+        - name: "Performance"
+          href: ui/devices/device-monitoring-performance.md
+        - name: "Dependencies"
+          href: ui/devices/device-monitoring-dependencies.md
       - name: "Connect"
         href: ui/devices/device-connect.md
         items:
@@ -117,6 +128,8 @@
           href: ui/devices/device-connect-processes.md
         - name: "Remote viewing"
           href: ui/devices/device-connect-remote-viewing.md
+        - name: "Performance"
+          href: ui/devices/device-connect-performance.md
     - name: "Device Groups"
       href: ui/devices/device-groups.md
       items:
@@ -132,6 +145,8 @@
         href: ui/devices/device-groups-policies.md
       - name: "Power schedules"
         href: ui/devices/device-groups-power.md
+      - name: "Monitoring"
+        href: ui/devices/device-groups-monitoring.md
       - name: "History"
         href: ui/devices/device-groups-history.md
       - name: "Relations"
@@ -140,6 +155,53 @@
         href: ui/shared-resources/organizational-units.md
     - name: "Enrollment Requests"
       href: ui/devices/approvals.md
+  - name: "Monitoring"
+    items:
+    - name: "Monitoring health"
+      href: ui/monitoring/overview.md
+    - name: "Managed Devices"
+      href: ui/monitoring/devices.md
+    - name: "Active Alerts"
+      href: ui/monitoring/alerts.md
+    - name: "Alert History"
+      href: ui/monitoring/history.md
+    - name: "Services"
+      href: ui/monitoring/services.md
+      items:
+      - name: "Active alerts"
+        href: ui/monitoring/service-active.md
+      - name: "Alert History"
+        href: ui/monitoring/service-history.md
+    - name: "Network Devices"
+      href: ui/monitoring/targets.md
+      items:
+      - name: "Overview"
+        href: ui/monitoring/target-overview.md
+      - name: "Checks"
+        href: ui/monitoring/target-checks.md
+      - name: "Interfaces"
+        href: ui/monitoring/target-interfaces.md
+      - name: "Performance"
+        href: ui/monitoring/target-performance.md
+        items:
+        - name: "Device"
+          href: ui/monitoring/target-performance-device.md
+        - name: "Bandwidth"
+          href: ui/monitoring/target-bandwidth.md
+      - name: "Active Alerts"
+        href: ui/monitoring/target-alerts.md
+      - name: "Dependencies"
+        href: ui/monitoring/target-dependencies.md
+    - name: "Checks"
+      href: ui/monitoring/monitors.md
+    - name: "SNMP Templates"
+      href: ui/monitoring/templates.md
+    - name: "Profiles"
+      href: ui/monitoring/profiles.md
+    - name: "Notification Rules"
+      href: ui/monitoring/notifications.md
+    - name: "Maintenance Windows"
+      href: ui/monitoring/maintenance.md
   - name: "Policies & Actions"
     items:
     - name: "Policies"

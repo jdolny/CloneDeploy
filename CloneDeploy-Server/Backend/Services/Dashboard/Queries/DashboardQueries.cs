@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CloneDeploy_Server.Backend.Enum;
 using CloneDeploy_Server.Backend.Common;
 using CloneDeploy_Server.Backend.Data;
 using CloneDeploy_Server.Backend.Data.Models;
@@ -22,6 +23,27 @@ public sealed class DashboardQueries(
     MacAgentReleaseService? macReleases = null,
     LinuxAgentReleaseService? linuxReleases = null)
 {
+    public async Task<ServiceResult> SaveLayoutAsync(List<DashboardTile>? tiles)
+    {
+        var user = (await authentication.GetAuthenticationStateAsync()).User;
+        if (user.Identity?.IsAuthenticated != true || !int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+            return ServiceResult.Fail("Dashboard.Forbidden");
+        if (tiles != null && (tiles.Count > System.Enum.GetValues<DashboardCard>().Length ||
+            tiles.Any(t => t == null || !System.Enum.IsDefined(t.Card) || t.Width is not (3 or 6 or 12)) ||
+            tiles.DistinctBy(t => t.Card).Count() != tiles.Count)) return ServiceResult.Fail("Dashboard.Validation");
+        await using var db = await factory.CreateContextAsync();
+        var options = await db.AppUserOptions.SingleOrDefaultAsync(o => o.AppUserId == id);
+        if (options == null)
+        {
+            if (tiles == null) return ServiceResult.Ok();
+            options = new AppUserOptions { AppUserId = id };
+            db.Add(options);
+        }
+        options.DashboardLayout = tiles == null ? null : System.Text.Json.JsonSerializer.Serialize(tiles);
+        await db.SaveChangesAsync();
+        return ServiceResult.Ok();
+    }
+
     public async Task<ServiceResult<DashboardSnapshotDto>> GetAsync(int days)
     {
         days = days == 30 ? 30 : 7;
@@ -37,10 +59,22 @@ public sealed class DashboardQueries(
         result.TaskUserId = taskAccess?.UserId;
         result.CanViewUpdates = (await authorization.AuthorizeAsync(user, Constants.Permissions.ReportWindowsUpdates)).Succeeded;
         await using var db = await factory.CreateContextAsync();
-        if (result.CanViewDevices)
-        {
+        result.CanMonitor = (await authorization.AuthorizeAsync(user, Constants.Permissions.MonitoringView)).Succeeded;
+        var layout = int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            ? await db.AppUserOptions.Where(o => o.AppUserId == userId).Select(o => o.DashboardLayout).SingleOrDefaultAsync()
+            : null;
+        result.Layout = DashboardLayout.Read(layout, result);
+        bool Show(DashboardCard card) => result.Shows(card);
+        if (Show(DashboardCard.ServerHealth))
             result.ServerHealth = await DashboardServerHealthQueries.ReadAsync(db, result.CanViewUpdates);
+        if (Show(DashboardCard.ServerHealth) || Show(DashboardCard.Certificates))
             result.Certificates = await DashboardCertificateQueries.ReadAsync(db, result.AsOfUtc);
+        if (Show(DashboardCard.Platforms))
+            result.Platforms = await db.Devices.Where(d => d.ArchivedAtUtc == null && d.ProvisionStatus == DeviceProvisionStatus.Provisioned)
+                .GroupBy(d => d.AgentPlatform).Select(g => new { Platform = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(g => g.Platform, g => g.Count);
+        if (Show(DashboardCard.Devices) || Show(DashboardCard.Checkins) || Show(DashboardCard.Overdue))
+        {
             var hour = result.AsOfUtc.AddHours(-1);
             var day = result.AsOfUtc.AddDays(-1);
             var week = result.AsOfUtc.AddDays(-7);
@@ -65,22 +99,25 @@ public sealed class DashboardQueries(
         {
             var now = result.AsOfUtc;
             var yesterday = now.AddHours(-24);
-            result.FailedCount = await db.DeviceTasks.CountAsync(x => (taskAccess.ViewAll || x.Deployment.RequestedByUserId == taskAccess.UserId) && x.Status == DeviceTaskStatus.Failed && x.FinishedAtUtc >= yesterday && x.FinishedAtUtc <= now);
+            if (Show(DashboardCard.Failed)) result.FailedCount = await db.DeviceTasks.CountAsync(x => (taskAccess.ViewAll || x.Deployment.RequestedByUserId == taskAccess.UserId) && x.Status == DeviceTaskStatus.Failed && x.FinishedAtUtc >= yesterday && x.FinishedAtUtc <= now);
             var start = now.Date.AddDays(1 - days);
-            var daily = await db.DeviceTasks.Where(x => (taskAccess.ViewAll || x.Deployment.RequestedByUserId == taskAccess.UserId) && x.FinishedAtUtc >= start && x.FinishedAtUtc <= now &&
-                                                        (x.Status == DeviceTaskStatus.Succeeded || x.Status == DeviceTaskStatus.Failed))
-                .GroupBy(x => x.FinishedAtUtc!.Value.Date)
-                .Select(g => new DashboardDayDto(g.Key, g.Count(x => x.Status == DeviceTaskStatus.Succeeded), g.Count(x => x.Status == DeviceTaskStatus.Failed)))
-                .ToListAsync();
-            result.Results = Enumerable.Range(0, days).Select(i => daily.SingleOrDefault(x => x.Date == start.AddDays(i)) ?? new DashboardDayDto(start.AddDays(i), 0, 0)).ToList();
-            result.Deployments = await db.ActionDeployments.AsNoTracking().Where(x => (taskAccess.ViewAll || x.RequestedByUserId == taskAccess.UserId) && x.CreatedAtUtc >= start && x.CreatedAtUtc <= now)
+            if (Show(DashboardCard.Results))
+            {
+                var daily = await db.DeviceTasks.Where(x => (taskAccess.ViewAll || x.Deployment.RequestedByUserId == taskAccess.UserId) && x.FinishedAtUtc >= start && x.FinishedAtUtc <= now &&
+                                                            (x.Status == DeviceTaskStatus.Succeeded || x.Status == DeviceTaskStatus.Failed))
+                    .GroupBy(x => x.FinishedAtUtc!.Value.Date)
+                    .Select(g => new DashboardDayDto(g.Key, g.Count(x => x.Status == DeviceTaskStatus.Succeeded), g.Count(x => x.Status == DeviceTaskStatus.Failed)))
+                    .ToListAsync();
+                result.Results = Enumerable.Range(0, days).Select(i => daily.SingleOrDefault(x => x.Date == start.AddDays(i)) ?? new DashboardDayDto(start.AddDays(i), 0, 0)).ToList();
+            }
+            if (Show(DashboardCard.Deployments)) result.Deployments = await db.ActionDeployments.AsNoTracking().Where(x => (taskAccess.ViewAll || x.RequestedByUserId == taskAccess.UserId) && x.CreatedAtUtc >= start && x.CreatedAtUtc <= now)
                 .OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id).Take(10)
                 .Select(x => new DashboardDeploymentDto(x.Id, x.ActionName, x.RequestedBy, x.CreatedAtUtc, x.Tasks.Count,
                     x.Tasks.Count(t => t.Status == DeviceTaskStatus.Succeeded), x.Tasks.Count(t => t.Status == DeviceTaskStatus.Failed),
                     x.Tasks.Count(t => t.Status == DeviceTaskStatus.Cancelled), x.Tasks.Count(t => t.Status == DeviceTaskStatus.Unknown)))
                 .ToListAsync();
         }
-        if (result.IsAdmin)
+        if (Show(DashboardCard.Scheduler))
         {
             result.Scheduler = await db.ScheduledTasks.AsNoTracking().OrderBy(x => x.Id)
                 .Select(x => new DashboardScheduledTaskDto(x.Id, x.IsEnabled,
@@ -90,15 +127,16 @@ public sealed class DashboardQueries(
                 .ToListAsync();
         }
 
-        var release = (result.IsAdmin || result.CanViewDevices) && releases is not null ? await releases.ReadinessAsync(default) : null;
-        if (result.CanViewDevices || result.CanViewUpdates)
+        var agents = Show(DashboardCard.Agents);
+        var updates = Show(DashboardCard.Updates);
+        var release = (result.IsAdmin || agents) && releases is not null ? await releases.ReadinessAsync(default) : null;
+        if (agents || updates)
         {
-            var macRelease = result.CanViewDevices && macReleases is not null ? await macReleases.ReadinessAsync(default) : null;
-            var linux = result.CanViewDevices && linuxReleases != null ? await linuxReleases.CurrentAsync("x64", default) : null;
-            var arm64 = result.CanViewDevices && linuxReleases != null ? await linuxReleases.CurrentAsync("arm64", default) : null;
-            var fleet = await DashboardFleetQueries.ReadAsync(db, result.AsOfUtc, release?.PreparedVersion,
-                macRelease?.PreparedVersion, linux?.Version, arm64?.Version);
-            result.Fleet = fleet with { Updates = result.CanViewUpdates ? fleet.Updates : [], Agents = result.CanViewDevices ? fleet.Agents : [], PreparedVersion = result.CanViewDevices ? fleet.PreparedVersion : null };
+            var macRelease = agents && macReleases is not null ? await macReleases.ReadinessAsync(default) : null;
+            var linux = agents && linuxReleases != null ? await linuxReleases.CurrentAsync("x64", default) : null;
+            var arm64 = agents && linuxReleases != null ? await linuxReleases.CurrentAsync("arm64", default) : null;
+            result.Fleet = await DashboardFleetQueries.ReadAsync(db, result.AsOfUtc, release?.PreparedVersion,
+                macRelease?.PreparedVersion, linux?.Version, arm64?.Version, updates, agents);
         }
         await DashboardAttentionQueries.PopulateAsync(db, result,
             result.IsAdmin ? storage?.GetStatuses() ?? [] : [],

@@ -33,6 +33,7 @@ else
                                 <MudSelectItem T="ScriptPurpose?" Value="@((ScriptPurpose?)ScriptPurpose.Deployment)">@Loc[LocKeys.Ui.ManageDeploymentRulePage.Deployment]</MudSelectItem>
                                 <MudSelectItem T="ScriptPurpose?" Value="@((ScriptPurpose?)ScriptPurpose.Condition)">@Loc[LocKeys.Ui.PolicyActionsTab.Condition]</MudSelectItem>
                                 <MudSelectItem T="ScriptPurpose?" Value="@((ScriptPurpose?)ScriptPurpose.CustomInventory)">@Loc[LocKeys.Device.CustomInventory]</MudSelectItem>
+                                <MudSelectItem T="ScriptPurpose?" Value="@((ScriptPurpose?)ScriptPurpose.Monitoring)">@Loc["Monitoring.Title"]</MudSelectItem>
                             </MudSelect>
                             @if (_model.IsCondition && _model.AddInventoryCollection)
                             {
@@ -48,6 +49,8 @@ else
                         <MudItem xs="12" md="12"><MudTextField @bind-Value="_model.Arguments" Label="@Loc[LocKeys.Ui.CommandActionConfigurationTab.Arguments]" Variant="Variant.Outlined" Lines="2" /></MudItem>
                     </MudGrid>
                 </div>
+                @if (!_model.IsMonitoring)
+                {
                 <MudDivider/>
                 <div>
                     <MudText Typo="Typo.h6" Class="mb-3">@Loc[LocKeys.Policy.Execution]</MudText>
@@ -66,6 +69,7 @@ else
                         <MudItem xs="12" md="6"><MudCheckBox @bind-Value="_model.RedirectStdError" Label="@Loc[LocKeys.Ui.CommandActionConfigurationTab.LogStandardError]" Color="Color.Primary" /></MudItem>
                     </MudGrid>
                 </div>
+                }
             </MudStack>
         </MudForm>
 
@@ -107,10 +111,10 @@ else
     private bool _validateContents;
     private bool _loading = true;
     private List<ManagedCredential> _credentials = [];
-    private enum ScriptPurpose { Deployment, Condition, CustomInventory }
+    private enum ScriptPurpose { Deployment, Condition, CustomInventory, Monitoring }
     private ScriptPurpose? Purpose
     {
-        get => (_model.IsCondition, _model.AddInventoryCollection) switch
+        get => _model.IsMonitoring ? ScriptPurpose.Monitoring : (_model.IsCondition, _model.AddInventoryCollection) switch
         {
             (false, false) => ScriptPurpose.Deployment,
             (true, false) => ScriptPurpose.Condition,
@@ -120,6 +124,8 @@ else
         set
         {
             if (value is null) return;
+            _model.IsMonitoring = value == ScriptPurpose.Monitoring;
+            if (_model.IsMonitoring) _model.ManagedCredentialId = null;
             _model.IsCondition = value == ScriptPurpose.Condition;
             _model.AddInventoryCollection = value == ScriptPurpose.CustomInventory;
         }

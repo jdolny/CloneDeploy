@@ -2,6 +2,8 @@
 
 Find devices, review their status and open their details for management or support. The list includes enrolled computers and records created before agent enrollment.
 
+Select one or more rows and choose **Configure Monitoring** to assign [checks and profiles](../monitoring/devices.md). With one device selected, you can edit its current assignments. With multiple devices selected, changes add to the existing assignments on each device.
+
 Connection and activity information updates for displayed devices while the page is open. A recent check-in does not guarantee a current connection. Inventory and other recorded information reflect the last data received.
 
 <div class="ui-controls-spacer"></div>

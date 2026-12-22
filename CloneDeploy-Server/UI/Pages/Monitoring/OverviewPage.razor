@@ -1,0 +1,211 @@
+@page "/monitoring/overview"
+@page "/monitoring/devices"
+@attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
+@implements IDisposable
+
+<AppPageTitle Text="@Loc[_devices ? "Monitoring.ManagedDevices" : "Dashboard.MonitoringHealth"]" />
+@if (_devices)
+{
+    <ActionButtons>
+        <MainButton>
+            <MudButton StartIcon="@Icons.Material.Filled.Refresh" OnClick="Load">@Loc["Common.Refresh"]</MudButton>
+        </MainButton>
+    </ActionButtons>
+}
+else
+{
+    <div class="d-flex align-center flex-wrap mb-3 gap-2">
+        <MudText Typo="Typo.h6">@Loc["Dashboard.MonitoringHealth"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
+        <MudSpacer />
+        @if (_data != null) { <MudText Typo="Typo.caption">@_data.AsOfUtc.ToLocalTime().ToString("T")</MudText> }
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
+    </div>
+}
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_data is { } data)
+{
+    <MonitoringHealthFilters Counts="data.Counts" Selected="_health" SelectedChanged="Filter" ShowCard="_devices" />
+    @if (!_devices)
+    {
+        <MudGrid Spacing="3" Class="mt-1">
+        <MudItem xs="12" lg="6">
+            <MonitorIncidents Title="@Loc["Monitoring.Active"]" Rows="data.Active" ShowDevice="true" Changed="Load" />
+        </MudItem>
+        <MudItem xs="12" lg="6">
+            <MonitorIncidents Title="@Loc["Monitoring.Recoveries"]" Rows="data.Recoveries" ShowDevice="true" Changed="Load" />
+        </MudItem>
+        </MudGrid>
+        <MudGrid Spacing="3">
+        @foreach (var services in new[] { false, true })
+        {
+            var rows = data.Network.Where(n => n.IsService == services).ToList();
+            <MudItem xs="12" lg="6">
+        <MudDataGrid T="NetworkSummary" Items="rows.OrderByDescending(n => n.Alerts).ThenBy(n => n.Name)" Dense="true" Outlined="true" Elevation="0" Class="mt-4" RowsPerPage="10">
+            <ToolBarContent><MudLink Href="@(services ? "/monitoring/services" : "/monitoring/targets")" Typo="Typo.h6">@Loc[services ? "Monitoring.Services" : "Monitoring.NetworkTargets"] (@rows.Count)</MudLink></ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.Name" Title="@Loc[LocKeys.Common.Name]">
+                    <CellTemplate><MudLink Href="@($"/monitoring/{(context.Item.IsService ? "services" : "targets")}/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
+                </PropertyColumn>
+                @if (!services)
+                {
+                    <TemplateColumn Title="@Loc["Monitoring.Availability"]">
+                        <CellTemplate>@Loc["Monitoring." + context.Item.Availability]</CellTemplate>
+                    </TemplateColumn>
+                }
+                <TemplateColumn Title="@Loc["Monitoring.Status"]"><CellTemplate><MudText Typo="Typo.body2" Color="@MonitoringHealthFilters.Tint(context.Item.Health)">@Loc["Monitoring.Health" + context.Item.Health]</MudText></CellTemplate></TemplateColumn>
+                <PropertyColumn Property="x => x.Alerts" Title="@Loc["Monitoring.Alerts"]" />
+            </Columns>
+            <PagerContent><MudDataGridPager T="NetworkSummary" /></PagerContent>
+        </MudDataGrid>
+            </MudItem>
+        }
+        </MudGrid>
+    }
+    @if (_ports.Count != 0)
+    {
+        <MudDataGrid T="PortView" Items="_ports" Dense="true" Outlined="true" Elevation="0" Class="mt-4" RowsPerPage="10" HorizontalScrollbar="true">
+            <ToolBarContent><MudText Typo="Typo.h6">@Loc["Monitoring.Bandwidth"]</MudText></ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.Target" Title="@Loc["Monitoring.NetworkTarget"]" />
+                <PropertyColumn Property="x => x.DisplayName" Title="@Loc["Monitoring.InterfaceName"]">
+                    <CellTemplate><MudLink Href="@($"/monitoring/targets/{context.Item.TargetId}?bandwidth={context.Item.Port.Index}")">@context.Item.DisplayName</MudLink></CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.InBps" Title="@Loc["Monitoring.Inbound"]"><CellTemplate>@TrafficChart.Rate(context.Item.InBps)</CellTemplate></PropertyColumn>
+                <PropertyColumn Property="x => x.OutBps" Title="@Loc["Monitoring.Outbound"]"><CellTemplate>@TrafficChart.Rate(context.Item.OutBps)</CellTemplate></PropertyColumn>
+                <PropertyColumn Property="x => x.Utilization" Title="@Loc["Monitoring.PortLoad"]"><CellTemplate>@(context.Item.Utilization is double load ? $"{load:0.#}%" : "—")</CellTemplate></PropertyColumn>
+            </Columns>
+            <PagerContent><MudDataGridPager T="PortView" /></PagerContent>
+        </MudDataGrid>
+    }
+    <MudPaper Class="device-list-filters device-search-panel d-flex align-center flex-wrap gap-3" Elevation="0">
+        @if (!_devices)
+        {
+            <MudText Typo="Typo.h6">@Loc["Monitoring.ManagedDevices"] (@data.Matching)</MudText>
+            <MudSpacer />
+        }
+        <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" @bind-Value:after="Search" Clearable="true"
+                      DebounceInterval="350" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Placeholder="@Loc["Monitoring.SearchDevices"]" aria-label="@Loc["Monitoring.SearchDevices"]" />
+        @if (_devices)
+        {
+            <MonitoringListSummary Matching="data.Matching" Total="data.Counts.Values.Sum()" AsOfUtc="data.AsOfUtc" />
+        }
+    </MudPaper>
+    <MudTable T="MonitoredDevice" Items="data.Devices" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.None"
+              HorizontalScrollbar="true" Class="device-list-grid device-search-grid mb-10">
+        <HeaderContent>
+            <MudTh>@Loc["Monitoring.Device"]</MudTh>
+            <MudTh>@Loc["Monitoring.Status"]</MudTh>
+            <MudTh>@Loc["Monitoring.Availability"]</MudTh>
+            <MudTh>@Loc["Monitoring.Platforms"]</MudTh>
+            @if (_devices) { @foreach (var type in Metrics) { <MudTh>@Loc["Monitoring." + type]</MudTh> } }
+            <MudTh>@Loc["Monitoring.Alerts"]</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="row">
+            <MudTd>
+                @if (data.CanViewDevices) { <MudLink Class="device-name-link" Href="@($"/devices/manage/{row.Id}?tab=monitoring")">@row.Name</MudLink> }
+                else { @row.Name }
+            </MudTd>
+            <MudTd><MonitoringStatusChip Status="@MonitoringAdministration.HealthKey(row.Health)" /></MudTd>
+            <MudTd>
+                <MonitoringStatusChip Status="@(row.Health == MonitoringHealth.Unreachable ? "Unreachable" :
+                    row.Offline ? "AvailabilityOffline" : "AvailabilityOnline")" />
+            </MudTd>
+            <MudTd>@row.Platform</MudTd>
+            @if (_devices)
+            {
+                @foreach (var type in Metrics)
+                {
+                    <MudTd>@(row.Metrics.TryGetValue(type, out var value) ? $"{value:0.#}%" : "—")</MudTd>
+                }
+            }
+            <MudTd>@row.Alerts</MudTd>
+        </RowTemplate>
+        <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+        <PagerContent>
+            @if (data.Matching > SizePerPage)
+            {
+                <MudPagination Class="pa-3" Count="@Pages(data)" @bind-Selected="_page" @bind-Selected:after="Load" />
+            }
+        </PagerContent>
+    </MudTable>
+}
+else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
+
+@code {
+    private const int SizePerPage = 20;
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(30));
+    private MonitoringOverview? _data;
+    private List<PortView> _ports = [];
+    private MonitoringHealth? _health;
+    private string? _search, _error;
+    private int _page = 1;
+    private CancellationTokenSource? _request;
+    private bool _disposed;
+
+    private static int Pages(MonitoringOverview data) => Math.Max(1, (data.Matching + SizePerPage - 1) / SizePerPage);
+    private static readonly MonitorType[] Metrics = [MonitorType.CpuUsage, MonitorType.MemoryUsage, MonitorType.DiskUsage];
+    private bool _devices;
+    [SupplyParameterFromQuery(Name = "health")] public string? Health { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _devices = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/devices", StringComparison.OrdinalIgnoreCase);
+        _health = System.Enum.TryParse<MonitoringHealth>(Health, true, out var selected) && System.Enum.IsDefined(selected)
+            ? selected : null;
+        _search = null;
+        await Search();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = Refresh();
+    }
+    private async Task Refresh()
+    {
+        while (await _timer.WaitForNextTickAsync())
+        {
+            if (_request != null) continue;
+            try { await Load(); }
+            catch (OperationCanceledException) { continue; }
+            if (!_disposed) StateHasChanged();
+        }
+    }
+    private Task Filter(MonitoringHealth? health)
+    {
+        _health = health;
+        return Search();
+    }
+    private Task Search()
+    {
+        _page = 1;
+        return Load();
+    }
+    private async Task Load()
+    {
+        if (_disposed) return;
+        _request?.Cancel();
+        using var request = _request = new();
+        var result = await Monitoring.OverviewAsync(_search, _health, _page - 1, SizePerPage, request.Token, !_devices);
+        if (request.IsCancellationRequested) return;
+        var ports = _devices ? null : await Monitoring.PortsAsync();
+        if (request.IsCancellationRequested) return;
+        _ports = ports?.Data ?? [];
+        _request = null;
+        _error = result.HasData ? null : Loc[result.Error!.Code, result.Error.Args].Value;
+        if (!result.HasData) return;
+        _data = result.Data!;
+        if (_page > Pages(_data))
+        {
+            _page = Pages(_data);
+            await Load();
+        }
+    }
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer.Dispose();
+        _request?.Cancel();
+    }
+}

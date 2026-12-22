@@ -66,6 +66,7 @@ try
     var loginTracker = new MacLoginTracker(userLogins);
     var deviceTools = new MacDeviceTools();
     using var client = new MacEnrollmentClient(config, identity, store.DirectoryPath, uuid) { UserLogins = userLogins, LoginTracker = loginTracker };
+    await using var monitoring = new CloneDeploy_Agent.Monitoring.PerformanceWorker(client.MonitoringClient, Console.Error.WriteLine, store.DirectoryPath);
     var activity = new MacActivityTracker();
     using var executionGate = new SemaphoreSlim(1, 1);
     var taskSignal = new MacTaskSignal();
@@ -111,6 +112,8 @@ try
                 MacCycleResult result;
                 using (activity.Begin(CloneDeploy_Agent.Contracts.AgentActivityKind.CheckingIn))
                     result = await client.RunOnceAsync(stop.Token);
+                if (command is null && result.Status != "RateLimited")
+                    monitoring.Configure(result.DeviceGuid ?? Guid.Empty, result.Monitoring);
                 Volatile.Write(ref portalStatus, portalStatus with { Enrollment = result.Status,
                     LastCheckinUtc = result.Status == "CheckedIn" ? DateTimeOffset.UtcNow : portalStatus.LastCheckinUtc });
                 Console.WriteLine($"{DateTimeOffset.UtcNow:O} {result.Status}; next attempt in {result.RetryAfter.TotalSeconds:0}s{(result.DeviceGuid is { } id ? $"; device {id}" : "")}");

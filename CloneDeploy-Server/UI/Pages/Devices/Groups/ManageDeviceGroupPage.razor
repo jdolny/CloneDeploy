@@ -1,4 +1,6 @@
 @using CloneDeploy_Server.UI.Pages.Devices.Devices.Shared
+@using CloneDeploy_Server.UI.Pages.Monitoring
+@inject SharedResourceAccess Access
 @page "/groups/new"
 @page "/groups/manage/{Id:int}"
 @page "/groups/manage/{Id:int}/{Tab}"
@@ -42,7 +44,7 @@ else if (_group is not null)
                 <PermissionView Policy="@Constants.Permissions.DeviceGroupPowerManagement"><DeviceWakeAction GroupId="_group.Id" Disabled="_actionBusy" /></PermissionView>
             </Content>
         </ActionButtons>
-        <ResponsiveTabs PanelOrder="@(new int[] { 0, 2, 3, 1, 6, 5, 4 })" @bind-ActivePanelIndex="_activePanelIndex" KeepPanelsAlive="true"
+        <ResponsiveTabs PanelOrder="PanelOrder" @bind-ActivePanelIndex="_activePanelIndex" KeepPanelsAlive="true"
                         Class="device-primary-tabs" TabPanelsClass="device-section-content pb-4">
             <MudTabPanel Text="@Loc[LocKeys.Group.General]" Icon="@Icons.Material.Outlined.Info">
                 <TabHelp Href="ui/devices/device-groups-general.html" Title="@Loc[LocKeys.Group.General]" />
@@ -79,6 +81,16 @@ else if (_group is not null)
                     <PermissionView Policy="@Constants.Permissions.DeviceGroupPowerManagement"><DeviceGroupPowerSchedulesTab GroupId="_group.Id" @key="_group.Id" /></PermissionView>
                 }
             </MudTabPanel>
+            @if (_canMonitor)
+            {
+                <MudTabPanel Text="@Loc["Monitoring.Title"]" Icon="@Icons.Material.Filled.MonitorHeart">
+                    <TabHelp Href="ui/devices/device-groups-monitoring.html" Title="@Loc["Monitoring.Title"]" />
+                    @if (_activePanelIndex == 7)
+                    {
+                        <GroupMonitoringTab GroupId="_group.Id" GroupName="@_group.Name" @key="_group.Id" />
+                    }
+                </MudTabPanel>
+            }
             <MudTabPanel Class="page-tab-divider" Text="@Loc[LocKeys.Policy.Activity]" Icon="@Icons.Material.Outlined.History">
                 <TabHelp Href="ui/devices/device-groups-history.html" Title="@Loc[LocKeys.Policy.Activity]" />
                 @if (_activePanelIndex == 5)
@@ -107,7 +119,13 @@ else
     [Parameter] public int? Id { get; set; }
     [Parameter] public string? Tab { get; set; }
 
-    private static readonly string[] TabRoutes = ["general", "policies", "members", "imaging", "relations", "history", "power"];
+    private static readonly string[] TabRoutes = ["general", "policies", "members", "imaging", "relations", "history", "power", "monitoring"];
+    private bool _canMonitor;
+    private int[] PanelOrder => _canMonitor ? [0, 2, 3, 1, 6, 7, 5, 4] : [0, 2, 3, 1, 6, 5, 4];
+
+    protected override async Task OnInitializedAsync() =>
+        _canMonitor = await Access.AllowedAsync(Constants.Permissions.MonitoringView);
+
     private int _activePanelIndex;
     private bool _isLoading = true;
     private bool _actionBusy;
@@ -166,7 +184,7 @@ else
     {
         if (Id is null) return;
         var index = Array.FindIndex(TabRoutes, x => string.Equals(x, Tab, StringComparison.OrdinalIgnoreCase));
-        _activePanelIndex = index < 0 ? 0 : index;
+        _activePanelIndex = index < 0 || index == 7 && !_canMonitor ? 0 : index;
         if (_group?.Id == Id) return;
         await OnRetryClicked();
     }

@@ -1,0 +1,392 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Loc[Duplicate ? "Monitoring.DuplicateTarget" : Row == null ? "Monitoring.NewTarget" : "Monitoring.NetworkTarget"]</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+        @if (_plan != null)
+        {
+            <MudForm @ref="_templateForm" Disabled="_busy">
+                <MudStack Class="pt-3" Spacing="2">
+                    <MudTextField @bind-Value="_templateName" Label="@Loc["Monitoring.TemplateName"]" Required="true" MaxLength="200" Variant="Variant.Outlined" />
+                    <SnmpTemplateFields Plan="_plan" />
+                </MudStack>
+            </MudForm>
+        }
+        else
+        {
+            <MudForm @ref="_form" Disabled="Locked">
+                <MudStack Class="pt-3" Spacing="3">
+                    <MudTextField @bind-Value="_edit.Name" Label="@Loc[LocKeys.Common.Name]" MaxLength="200" Required="true" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="_edit.Address" Disabled="BindingLocked" Label="@Loc["Monitoring.Address"]" MaxLength="253" Required="true" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="_edit.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Variant="Variant.Outlined" />
+                    <MudSelect T="int" @bind-Value="Probe" Disabled="BindingLocked" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
+                        <MudSelectItem T="int" Value="0">@Loc["Monitoring.Server"]</MudSelectItem>
+                        @foreach (var p in _probes)
+                        {
+                            <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MonitoringPicker Target="MonitoringTarget.NetworkProfile" Label="@Loc["Monitoring.NetworkProfiles"]" Selected="_edit.Profiles" Single="true" Disabled="Locked" Changed="ProfileChanged" />
+                    @if (_profile != null)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3">
+                            <DirectChecks Selected="_profile.Monitors" Source="@(_profile.Name + (_profile.Enabled ? "" : $" ({Loc["Monitoring.Disabled"]})"))"
+                                          Disabled="Locked" Excluded="_edit.ExcludedChecks" Toggle="@(id => Include(id, _edit.ExcludedChecks.Contains(id)))" />
+                            @if (Defaults.Any())
+                            {
+                                <MudText Typo="Typo.subtitle2" Class="mt-2">@Loc["Monitoring.Inherit"]</MudText>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (var field in Defaults)
+                                    {
+                                        <MudCheckBox T="bool" Dense="true" Value="Inherited(field.Flag)" ValueChanged="@(on => SetInherited(field.Flag, on))"
+                                            Color="Color.Primary" Label="@DefaultLabel(field.Flag, field.Label)" />
+                                    }
+                                </div>
+                            }
+                        </MudPaper>
+                    }
+                    @if (_submitted && _edit.Enabled && _edit.Profiles.Count + _edit.Checks.Count == 0 && Credential == 0 && !DeviceAvailability.UsesPing(Availability))
+                    {
+                        <MudText Color="Color.Error">@Loc["Monitoring.TargetProfileRequired"]</MudText>
+                    }
+                    @if (!Inherited(NetworkInheritance.DeviceType))
+                    {
+                        <MudSelect T="NetworkDeviceType" @bind-Value="_edit.DeviceType" @bind-Value:after="DeviceTypeChanged" Disabled="Inherited(NetworkInheritance.DeviceType)" Label="@Loc["Monitoring.DeviceType"]" Variant="Variant.Outlined">
+                            @foreach (var type in System.Enum.GetValues<NetworkDeviceType>())
+                            {
+                                <MudSelectItem Value="@type">@Loc["Monitoring.Kind" + type]</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                    <DirectChecks Network="true" Selected="_edit.Checks" Disabled="Locked" Changed="StateHasChanged" />
+                    <MudSelect T="int" @bind-Value="Availability" Disabled="Locked" Label="@Loc["Monitoring.AvailabilityCheck"]" Variant="Variant.Outlined">
+                        <MudSelectItem T="int" Value="@DeviceAvailability.Automatic">@Loc["Monitoring.AutomaticPing"]</MudSelectItem>
+                        <MudSelectItem T="int" Value="@DeviceAvailability.PingOnly">@Loc["Monitoring.PingOnly"]</MudSelectItem>
+                        <MudSelectItem T="int" Value="@DeviceAvailability.SnmpOnly" Disabled="@(Credential == 0)">@Loc["Monitoring.SnmpOnly"]</MudSelectItem>
+                        <MudSelectItem T="int" Value="@DeviceAvailability.None">@Loc["Monitoring.NoAvailability"]</MudSelectItem>
+                        @foreach (var check in AvailabilityChoices)
+                        {
+                            <MudSelectItem T="int" Value="@check.Id">@check.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (Availability != DeviceAvailability.None)
+                    {
+                        <MudSwitch @bind-Value="_edit.OfflineAlerts" Disabled="Locked" Color="Color.Primary" Label="@Loc["Monitoring.OfflineAlerts"]" />
+                    }
+                    @if (_bindSnmp)
+                    {
+                        @if (!Inherited(NetworkInheritance.Credential))
+                        {
+                            <MudSelect T="int" @bind-Value="Credential" Disabled="Inherited(NetworkInheritance.Credential)" Label="@Loc["Monitoring.SnmpCredential"]" Variant="Variant.Outlined">
+                                <MudSelectItem T="int" Value="0">@Loc["Monitoring.SnmpNone"]</MudSelectItem>
+                                @foreach (var credential in _credentials)
+                                {
+                                    <MudSelectItem T="int" Value="credential.Id">@credential.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        @if (Credential != 0)
+                        {
+                            @if (!EffectiveChecks.Any(c => (c.Draft ?? c.Definition)?.Type == MonitorType.SnmpSystem))
+                            {
+                                <MudNumericField T="int" @bind-Value="_edit.SnmpIntervalSeconds" Label="@Loc["Monitoring.SnmpInterval"]" Min="30" Max="3600" Variant="Variant.Outlined" />
+                            }
+                            @if (!Inherited(NetworkInheritance.Port))
+                            {
+                                <MudNumericField T="int" @bind-Value="_edit.SnmpPort" Disabled="Inherited(NetworkInheritance.Port)" Label="@Loc["Monitoring.SnmpPort"]" Min="1" Max="65535" Variant="Variant.Outlined" />
+                            }
+                            @if (!Inherited(NetworkInheritance.Template))
+                            {
+                                <MudSelect T="int" @bind-Value="Template" Disabled="Inherited(NetworkInheritance.Template)" Label="@Loc["Monitoring.SnmpTemplate"]" Variant="Variant.Outlined">
+                                    <MudSelectItem T="int" Value="0">@Loc["Monitoring.SnmpNone"]</MudSelectItem>
+                                    @foreach (var template in _templates)
+                                    {
+                                        <MudSelectItem T="int" Value="template.Id">@template.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudStack Row="true">
+                                    <MudButton OnClick="CopyTemplate" StartIcon="@Icons.Material.Outlined.Add" Disabled="@(Locked || Inherited(NetworkInheritance.Template))">@Loc[Template == 0 ? "Monitoring.NewTemplate" : "Monitoring.CopyTemplate"]</MudButton>
+                                    @if (Template > 0)
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Disabled="Locked" OnClick="DeleteTemplate" aria-label="@Loc[LocKeys.Common.Delete]" />
+                                    }
+                                </MudStack>
+                            }
+                        }
+                    }
+
+                    <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" Disabled="Locked" />
+                </MudStack>
+            </MudForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_plan != null)
+        {
+            <MudButton OnClick="@(() => { _plan = null; _error = null; })" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+            <MudButton OnClick="SaveTemplate" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc["Monitoring.SaveTemplate"]</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="@(() => DialogInstance.Cancel())" Disabled="_busy">@Loc[LocKeys.Common.Cancel]</MudButton>
+            @if (CanEdit)
+            {
+                <MudButton OnClick="Save" Disabled="Locked" Variant="Variant.Filled" Color="Color.Primary">@Loc[Row == null || Duplicate ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
+            }
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance DialogInstance { get; set; } = null!;
+    [Parameter] public bool Duplicate { get; set; }
+    [Parameter] public NetworkRow? Row { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    private NetworkEdit _edit = new() { Enabled = true };
+    private MudForm _form = null!;
+    private bool _busy = true, _submitted;
+    private bool Locked => !CanEdit || _busy;
+    private List<MonitoringOption> _probes = [], _credentials = [];
+    private bool _bindSnmp;
+    private bool BindingLocked => Locked || !_bindSnmp && _edit.SnmpCredentialId != null;
+    private List<SnmpTemplate> _templates = [];
+    private SnmpHardwarePlan? _plan;
+    private string _templateName = "";
+    private MudForm _templateForm = null!;
+    private bool _automaticTemplate;
+    private int Template
+    {
+        get => _edit.SnmpTemplateId ?? 0;
+        set
+        {
+            _automaticTemplate = false;
+            _edit.SnmpTemplateId = value == 0 ? null : value;
+        }
+    }
+
+    private void DeviceTypeChanged()
+    {
+        if (_automaticTemplate && !Inherited(NetworkInheritance.Template))
+            _edit.SnmpTemplateId = SnmpTemplate.DefaultFor(_edit.DeviceType);
+    }
+
+    private async Task<bool> LoadTemplates()
+    {
+        var result = await Monitoring.TemplatesAsync();
+        if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return false; }
+        _templates = result.Data;
+        return true;
+    }
+
+    private void CopyTemplate()
+    {
+        _error = null;
+        _templateName = "";
+        _plan = Template == 0 ? new() : System.Text.Json.JsonSerializer.Deserialize<SnmpHardwarePlan>(
+            _templates.Single(t => t.Id == Template).PlanJson);
+    }
+
+    private async Task SaveTemplate()
+    {
+        await _templateForm.ValidateAsync();
+        if (!_templateForm.IsValid || _plan == null || Locked) return;
+        _busy = true;
+        var result = await Monitoring.CreateTemplateAsync(_templateName, _plan);
+        if (!result.Success) _error = Loc[result.Error!.Code, result.Error.Args];
+        else if (await LoadTemplates())
+        {
+            Template = _templates.SingleOrDefault(t => t.Name == _templateName.Trim())?.Id ?? 0;
+            _plan = null;
+            _error = null;
+        }
+        _busy = false;
+    }
+
+    private async Task DeleteTemplate()
+    {
+        var item = _templates.Single(t => t.Id == Template);
+        var args = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["Monitoring.Delete", item.Name] },
+            { x => x.ButtonText, Loc[LocKeys.Common.Delete] }, { x => x.Color, Color.Error }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false }) return;
+        _busy = true;
+        var result = await Monitoring.DeleteTemplateAsync(item.Id);
+        if (!result.Success) _error = Loc[result.Error!.Code, result.Error.Args];
+        else { Template = 0; _templates.Remove(item); _error = null; }
+        _busy = false;
+    }
+    private int Credential
+    {
+        get => _edit.SnmpCredentialId ?? 0;
+        set
+        {
+            var firstAssignment = _edit.SnmpCredentialId == null && value != 0;
+            _edit.SnmpCredentialId = value == 0 ? null : value;
+            if (Inherited(NetworkInheritance.Template)) return;
+            if (value == 0) Template = 0;
+            else if (firstAssignment && Template == 0)
+            {
+                _automaticTemplate = true;
+                DeviceTypeChanged();
+            }
+        }
+    }
+    private string? _error;
+    private int Probe { get => _edit.ProbeId ?? 0; set => _edit.ProbeId = value == 0 ? null : value; }
+    internal static NetworkEdit CreateDraft(NetworkEdit source, bool duplicate)
+    {
+        var edit = new NetworkEdit
+        {
+            Id = duplicate ? 0 : source.Id, Revision = duplicate ? default : source.Revision,
+            Name = duplicate ? "" : source.Name, Address = duplicate ? "" : source.Address,
+            DeviceType = source.DeviceType, Description = source.Description, Enabled = source.Enabled,
+            ProbeId = source.ProbeId, SnmpTemplateId = source.SnmpTemplateId,
+            SnmpCredentialId = source.SnmpCredentialId, SnmpPort = source.SnmpPort, SnmpIntervalSeconds = source.SnmpIntervalSeconds,
+            Inherit = source.Inherit, ExcludedChecks = [.. source.ExcludedChecks],
+            AvailabilityCheckId = source.AvailabilityCheckId, OfflineAlerts = source.OfflineAlerts, Profiles = [.. source.Profiles], Checks = [.. source.Checks]
+        };
+        if (!duplicate) return edit;
+
+        // Direct checks belong to the new device. Profile checks keep their shared IDs.
+        for (var i = 0; i < edit.Checks.Count; i++)
+        {
+            var option = edit.Checks[i];
+            var draft = option.Definition!.Copy();
+            draft.Id = 0;
+            draft.Revision = default;
+            var temporaryId = -i - 1;
+            if (edit.AvailabilityCheckId == option.Id) edit.AvailabilityCheckId = temporaryId;
+            edit.Checks[i] = option with { Id = temporaryId, Definition = null, Draft = draft };
+        }
+        return edit;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Row != null) _edit = CreateDraft(Row.Target, Duplicate);
+        if (CanEdit)
+        {
+            _bindSnmp = await Monitoring.CanBindSnmpAsync();
+            if (_bindSnmp)
+            {
+                var credentials = await Monitoring.SnmpCredentialsAsync();
+                if (!credentials.HasData) { _error = Loc[credentials.Error!.Code, credentials.Error.Args]; return; }
+                _credentials = credentials.Data;
+                if (!await LoadTemplates()) return;
+            }
+            var result = await Monitoring.ProbesAsync();
+            if (result.HasData) _probes = result.Data;
+            else { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
+        }
+        await LoadProfile(false);
+        if (Row?.Probe != null && _probes.All(p => p.Id != Probe)) _probes.Add(new(Probe, Row.Probe));
+        _busy = false;
+    }
+
+    private ProfileEdit? _profile;
+    private IEnumerable<(NetworkInheritance Flag, string Label)> Defaults
+    {
+        get
+        {
+            if (_profile?.DefaultDeviceType != null) yield return (NetworkInheritance.DeviceType, "DeviceType");
+            if (_bindSnmp && _profile?.DefaultCredentialId != null) yield return (NetworkInheritance.Credential, "SnmpCredential");
+            if (_bindSnmp && _profile?.DefaultTemplateId != null) yield return (NetworkInheritance.Template, "SnmpTemplate");
+            if (_bindSnmp && _profile?.DefaultPort != null) yield return (NetworkInheritance.Port, "SnmpPort");
+        }
+    }
+    private string DefaultLabel(NetworkInheritance field, string key)
+    {
+        var value = field switch
+        {
+            NetworkInheritance.DeviceType => Loc["Monitoring.Kind" + _profile!.DefaultDeviceType].Value,
+            NetworkInheritance.Port => _profile!.DefaultPort.ToString(),
+            NetworkInheritance.Credential => _credentials.FirstOrDefault(c => c.Id == _profile!.DefaultCredentialId)?.Name,
+            NetworkInheritance.Template => _templates.FirstOrDefault(t => t.Id == _profile!.DefaultTemplateId)?.Name,
+            _ => null
+        };
+        return $"{Loc["Monitoring." + key]} \u00b7 {value}";
+    }
+    private bool Inherited(NetworkInheritance field) => _edit.Inherit.HasFlag(field);
+    private void SetInherited(NetworkInheritance field, bool on)
+    {
+        if (!on) { _edit.Inherit &= ~field; return; }
+        _edit.Inherit |= field;
+        switch (field)
+        {
+            case NetworkInheritance.DeviceType: _edit.DeviceType = _profile!.DefaultDeviceType!.Value; DeviceTypeChanged(); break;
+            case NetworkInheritance.Template: Template = _profile!.DefaultTemplateId!.Value; break;
+            case NetworkInheritance.Credential: Credential = _profile!.DefaultCredentialId!.Value; break;
+            case NetworkInheritance.Port: _edit.SnmpPort = _profile!.DefaultPort!.Value; break;
+        }
+    }
+    private void Include(int id, bool enabled) => _edit.ExcludedChecks = enabled
+        ? _edit.ExcludedChecks.Where(x => x != id).ToArray() : [.. _edit.ExcludedChecks, id];
+
+    private IEnumerable<MonitoringOption> EffectiveChecks => _edit.Checks
+        .Concat(_profile is { Enabled: true } ? _profile.Monitors.Where(m => !_edit.ExcludedChecks.Contains(m.Id)) : []);
+
+    private IEnumerable<MonitoringOption> AvailabilityChoices => EffectiveChecks
+        .Where(c => (c.Draft ?? c.Definition) is { } m && NetworkDependencies.IsAvailability(m.Type))
+        .DistinctBy(c => c.Id);
+
+    private int Availability
+    {
+        get
+        {
+            var id = _edit.AvailabilityCheckId;
+            return id is DeviceAvailability.None or DeviceAvailability.SnmpOnly or DeviceAvailability.Automatic or
+                DeviceAvailability.PingOnly || AvailabilityChoices.Any(c => c.Id == id) ? id : DeviceAvailability.Automatic;
+        }
+        set => _edit.AvailabilityCheckId = value;
+    }
+
+    private Task ProfileChanged() => LoadProfile(true);
+    private async Task LoadProfile(bool reset)
+    {
+        _profile = null;
+        if (reset)
+        {
+            if (Inherited(NetworkInheritance.Credential)) _edit.SnmpCredentialId = null;
+            if (Inherited(NetworkInheritance.Template) || _automaticTemplate && Inherited(NetworkInheritance.Credential)) Template = 0;
+            if (Inherited(NetworkInheritance.Port)) _edit.SnmpPort = 161;
+            if (Inherited(NetworkInheritance.DeviceType)) _edit.DeviceType = NetworkDeviceType.Generic;
+            _edit.Inherit = NetworkInheritance.None;
+            DeviceTypeChanged();
+            _edit.ExcludedChecks = [];
+        }
+        if (_edit.Profiles.Count != 1) return;
+        _busy = true;
+        var result = await Monitoring.ProfileAsync(_edit.Profiles[0].Id);
+        _busy = false;
+        if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
+        _profile = result.Data;
+        // A removed default must leave the local editor available.
+        if (_profile.DefaultDeviceType == null) _edit.Inherit &= ~NetworkInheritance.DeviceType;
+        if (_profile.DefaultPort == null) _edit.Inherit &= ~NetworkInheritance.Port;
+        if (_profile.DefaultCredentialId == null) _edit.Inherit &= ~NetworkInheritance.Credential;
+        if (_profile.DefaultTemplateId == null) _edit.Inherit &= ~NetworkInheritance.Template;
+        if (reset)
+        {
+            foreach (var field in Defaults) SetInherited(field.Flag, true);
+        }
+    }
+    private async Task Save()
+    {
+        if (Locked) return;
+        _error = null;
+        _submitted = true;
+        await _form.ValidateAsync();
+        if (!_form.IsValid || _edit.Enabled && _edit.Profiles.Count + _edit.Checks.Count == 0 && Credential == 0 && !DeviceAvailability.UsesPing(Availability)) return;
+        _busy = true;
+        if (_edit.SnmpCredentialId == null && !Inherited(NetworkInheritance.Template)) _edit.SnmpTemplateId = null;
+        _edit.AvailabilityCheckId = Availability;
+        var result = await Monitoring.SaveTargetAsync(_edit);
+        _busy = false;
+        if (!result.Success) _error = Loc[result.Error!.Code, result.Error.Args];
+        else DialogInstance.Close(DialogResult.Ok(true));
+    }
+}

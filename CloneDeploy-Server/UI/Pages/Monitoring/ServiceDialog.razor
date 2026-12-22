@@ -1,0 +1,94 @@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">@Loc[Duplicate ? "Monitoring.DuplicateService" : Row == null ? "Monitoring.NewService" : "Monitoring.EditService"]</MudText></TitleContent>
+    <DialogContent>
+        @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+        <MudForm @ref="_form" Disabled="_busy">
+            <MudStack Spacing="3" Class="pt-3">
+                <MudTextField @bind-Value="_edit.Name" Label="@Loc[LocKeys.Common.Name]" Required="true" MaxLength="200" Variant="Variant.Outlined" />
+            @if (_check.Type != MonitorType.Internet)
+            {
+                    <MudTextField @bind-Value="_edit.Address" Label="@Loc[_check.Type == MonitorType.Http ? "Monitoring.HostUrl" : "Monitoring.Address"]" Required="true" MaxLength="1300" Variant="Variant.Outlined" />
+            }
+                <MudSelect T="int" @bind-Value="Probe" Label="@Loc["Monitoring.Source"]" Variant="Variant.Outlined">
+                    <MudSelectItem T="int" Value="0">@Loc["Monitoring.Server"]</MudSelectItem>
+                    @foreach (var p in _probes)
+                    {
+                        <MudSelectItem T="int" Value="@p.Id">@p.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MonitorFields Definition="_check" Service="true" Network="true" @bind-CredentialId="_edit.ServiceCredentialId" Credentials="_credentials" @ref="_fields" TypeChanged="@(_ => StateHasChanged())" />
+                <MudTextField @bind-Value="_edit.Description" Label="@Loc[LocKeys.Common.Description]" MaxLength="2000" Variant="Variant.Outlined" />
+                <MudSwitch @bind-Value="_edit.Enabled" Color="Color.Primary" Label="@Loc["Monitoring.Enabled"]" />
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Instance.Cancel" Disabled="_saving">@Loc[LocKeys.Common.Cancel]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy" OnClick="Save">@Loc[_edit.Id == 0 ? LocKeys.Common.Create : LocKeys.Common.Save]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter] public NetworkRow? Row { get; set; }
+    [Parameter] public bool Duplicate { get; set; }
+    private NetworkEdit _edit = new() { IsService = true, Enabled = true };
+    private MonitorDefinition _check = new() { Type = MonitorType.Ping, SampleSeconds = 60,
+        SettingsJson = MonitorCatalog.Encode(new NetworkSettings { TrackLatency = true }) };
+    private int Probe { get => _edit.ProbeId ?? 0; set => _edit.ProbeId = value == 0 ? null : value; }
+    private List<MonitoringOption> _credentials = [];
+    private List<MonitoringOption> _probes = [];
+    private MudForm _form = null!;
+    private MonitorFields _fields = null!;
+    private string? _error;
+    private bool _busy = true, _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Row?.Target is { ServiceCheck: { } check } t)
+        {
+            _check = check.Copy();
+            _edit = new NetworkEdit { IsService = true, Id = Duplicate ? 0 : t.Id, Revision = Duplicate ? default : t.Revision,
+                Name = Duplicate ? "" : t.Name, Description = t.Description, Address = t.Address, ServiceCredentialId = t.ServiceCredentialId, Enabled = t.Enabled, ProbeId = t.ProbeId };
+        }
+        var result = await Monitoring.ProbesAsync();
+        if (!result.HasData) { _error = Loc[result.Error!.Code, result.Error.Args]; return; }
+        _probes = result.Data;
+        if (await Monitoring.CanBindSnmpAsync())
+        {
+            var credentials = await Monitoring.ServiceCredentialsAsync();
+            if (!credentials.HasData) { _error = Loc[credentials.Error!.Code, credentials.Error.Args]; return; }
+            _credentials = credentials.Data;
+        }
+        _busy = false;
+    }
+
+    private async Task Save()
+    {
+        if (_busy) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _fields.Apply();
+        _edit.ServiceCheck = _check.Copy();
+        var original = _edit.Address;
+        if (_check.Type == MonitorType.Http && original.Contains("://"))
+        {
+            if (!Uri.TryCreate(original.Trim(), UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")
+                || url.UserInfo.Length != 0 || url.Fragment.Length != 0)
+            { _error = Loc["Monitoring.InvalidAddress"]; return; }
+            var settings = (NetworkSettings)_check.ReadSettings();
+            settings.Port = url.Port;
+            settings.UseTls = url.Scheme == "https";
+            settings.Path = url.PathAndQuery;
+            _edit.Address = url.IdnHost;
+            _edit.ServiceCheck.SettingsJson = MonitorCatalog.Encode(settings);
+        }
+        if (!((NetworkSettings)_edit.ServiceCheck.ReadSettings()).CanUseAccess(_check.Type)) _edit.ServiceCredentialId = null;
+        _busy = _saving = true;
+        var result = await Monitoring.SaveTargetAsync(_edit);
+        _edit.Address = original;
+        _busy = _saving = false;
+        if (result.Success) Instance.Close(DialogResult.Ok(true));
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+}

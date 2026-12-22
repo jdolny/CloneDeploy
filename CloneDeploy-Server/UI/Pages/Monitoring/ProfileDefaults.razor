@@ -1,0 +1,57 @@
+<MudSelect T="NetworkDeviceType?" @bind-Value="Profile.DefaultDeviceType" @bind-Value:after="DeviceTypeChanged" Disabled="Disabled" Clearable="true" Label="@Loc["Monitoring.DeviceType"]" Variant="Variant.Outlined">
+    @foreach (var kind in System.Enum.GetValues<NetworkDeviceType>())
+    {
+        <MudSelectItem T="NetworkDeviceType?" Value="@kind">@Loc["Monitoring.Kind" + kind]</MudSelectItem>
+    }
+</MudSelect>
+@if (_canBind)
+{
+    <MudSelect T="int?" @bind-Value="Credential" Disabled="Disabled" Clearable="true" Label="@Loc["Monitoring.SnmpCredential"]" Variant="Variant.Outlined">
+        @foreach (var c in _credentials) { <MudSelectItem T="int?" Value="@c.Id">@c.Name</MudSelectItem> }
+    </MudSelect>
+    <MudSelect T="int?" @bind-Value="Profile.DefaultTemplateId" @bind-Value:after="TemplateChanged" Disabled="Disabled" Clearable="true" Label="@Loc["Monitoring.SnmpTemplate"]" Variant="Variant.Outlined">
+        @foreach (var t in _templates) { <MudSelectItem T="int?" Value="@t.Id">@t.Name</MudSelectItem> }
+    </MudSelect>
+    <MudNumericField T="int?" @bind-Value="Profile.DefaultPort" Disabled="Disabled" Label="@Loc["Monitoring.SnmpPort"]" Min="1" Max="65535" Variant="Variant.Outlined" />
+}
+@code {
+    [Parameter, EditorRequired] public ProfileEdit Profile { get; set; } = null!;
+    [Parameter] public bool Disabled { get; set; }
+    private bool _canBind, _automaticTemplate;
+    private int? Credential
+    {
+        get => Profile.DefaultCredentialId;
+        set
+        {
+            if (Profile.DefaultCredentialId == null && value != null && Profile.DefaultTemplateId == null)
+            {
+                _automaticTemplate = true;
+                DeviceTypeChanged();
+            }
+            else if (value == null && _automaticTemplate)
+            {
+                Profile.DefaultTemplateId = null;
+                _automaticTemplate = false;
+            }
+            Profile.DefaultCredentialId = value;
+        }
+    }
+    private void DeviceTypeChanged()
+    {
+        if (_automaticTemplate) Profile.DefaultTemplateId = SnmpTemplate.DefaultFor(Profile.DefaultDeviceType);
+    }
+    private void TemplateChanged() => _automaticTemplate = false;
+
+    private List<MonitoringOption> _credentials = [];
+    private List<SnmpTemplate> _templates = [];
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await Monitoring.CanBindSnmpAsync()) return;
+        var credentials = await Monitoring.SnmpCredentialsAsync();
+        var templates = await Monitoring.TemplatesAsync();
+        if (!credentials.HasData || !templates.HasData) { Snackbar.Add(Loc["Monitoring.InvalidSnmpTarget"], Severity.Error); return; }
+        _credentials = credentials.Data;
+        _templates = templates.Data;
+        _canBind = true;
+    }
+}

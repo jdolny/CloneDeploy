@@ -1,0 +1,73 @@
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_settings is { } data)
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.h6">@Loc["Monitoring.Dependencies"]</MudText>
+            <MudSpacer />
+            @if (CanEdit)
+            {
+                <MudButton OnClick="Save" Disabled="@(_busy || _parents.SequenceEqual(data.Parents))" Variant="Variant.Filled" Color="Color.Primary">@Loc[LocKeys.Common.Save]</MudButton>
+            }
+        </MudStack>
+        @if (CanEdit)
+        {
+            <MudAutocomplete T="ParentCheck" @key="_parents.Count" Label="@Loc["Monitoring.Parents"]" SearchFunc="Search"
+                ValueChanged="Add" ToStringFunc="Label" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+        }
+        @foreach (var parent in _parents)
+        {
+            <div class="d-flex align-center gap-2 mt-2">
+                <MudLink Href="@($"/monitoring/targets/{parent.ParentId}")">@parent.Name</MudLink>
+                <MudText Typo="Typo.body2">@parent.Monitor</MudText>
+                @if (CanEdit)
+                {
+                    @if (!data.Choices.Contains(parent)) { <MudText Color="Color.Warning">@Loc["Monitoring.InactiveParent"]</MudText> }
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Disabled="_busy" Size="Size.Small" OnClick="@(() => _parents.Remove(parent))" aria-label="@Loc[LocKeys.Common.Delete]" />
+                }
+            </div>
+        }
+        @if (!CanEdit && _parents.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+    </MudPaper>
+    <DependencyTree Subject="Subject" @key="data" />
+}
+
+@code {
+    [Parameter] public int Subject { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    private DependencySettings? _settings;
+    private List<ParentCheck> _parents = [];
+    private bool _busy;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        var result = await Monitoring.DependenciesAsync(Subject);
+        if (result.HasData)
+        {
+            _settings = result.Data;
+            _parents = [.. _settings.Parents];
+        }
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+    private static string Label(ParentCheck? p) => p == null ? "" : $"{p.Name} / {p.Monitor}";
+    private Task<IEnumerable<ParentCheck>> Search(string? search, CancellationToken ct) =>
+        Task.FromResult(_settings!.Choices.Where(p => _parents.All(x => x.ParentId != p.ParentId) &&
+            Label(p).Contains(search ?? "", StringComparison.OrdinalIgnoreCase)));
+    private void Add(ParentCheck? p)
+    {
+        if (p != null && _parents.All(x => x.ParentId != p.ParentId)) _parents.Add(p);
+    }
+    private async Task Save()
+    {
+        if (_busy || _settings == null || !CanEdit) return;
+        _busy = true;
+        _error = null;
+        var result = await Monitoring.SaveDependenciesAsync(Subject, _settings.Parents, _parents);
+        if (result.Success) { await Load(); await Changed.InvokeAsync(); }
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+        _busy = false;
+    }
+}

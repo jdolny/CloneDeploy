@@ -1,0 +1,129 @@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">@_alert?.DeviceName / @_alert?.MonitorName</MudText></TitleContent>
+    <DialogContent>
+        @if (_alert != null)
+        {
+            <MudStack Spacing="3">
+                @if (_alert.Impact is { } impact)
+                {
+                    <MudText Typo="Typo.subtitle2">@Loc["Monitoring.AffectedCount", impact.AffectedCount] · @Loc["Monitoring.PausedAlerts", impact.PausedAlerts]</MudText>
+                    <MudDataGrid T="AffectedSubject" Items="impact.Subjects" Dense="true" Elevation="0" RowsPerPage="10">
+                        <Columns>
+                            <PropertyColumn Property="x => x.Name" Title="@Loc["Monitoring.Subject"]">
+                                <CellTemplate>
+                                    <button type="button" class="resource-name-link" @onclick="@(() => OpenSubject(context.Item.Id))">@context.Item.Name</button>
+                                </CellTemplate>
+                            </PropertyColumn>
+                            <PropertyColumn Property="x => x.OpenAlerts" Title="@Loc["Monitoring.OpenDownstream"]" />
+                        </Columns>
+                        <PagerContent><MudDataGridPager T="AffectedSubject" /></PagerContent>
+                    </MudDataGrid>
+                }
+                @if (_alert.AcknowledgedBy != null)
+                {
+                    <MudText>@Loc["Monitoring.AckBy", _alert.AcknowledgedBy]</MudText>
+                }
+                @if (_alert.FileHash != null)
+                {
+                    <MudText Typo="Typo.body2" Style="overflow-wrap:anywhere">SHA-256 @_alert.FileHash</MudText>
+                }
+                @if (_alert.ClosedUtc == null && _canEdit)
+                {
+                    <MudStack Row="true" Wrap="Wrap.Wrap">
+                        @if (_canRemediate && _alert.DeviceId > 0 && _alert.MonitorId > 0)
+                        {
+                            <MudButton OnClick="Remediate" Color="Color.Primary" Variant="Variant.Outlined" Disabled="_busy">@Loc["Monitoring.Remediation"]</MudButton>
+                        }
+                        @if (_alert.FileHash != null)
+                        {
+                            <MudChip T="string" Size="Size.Small">@Loc[_alert.BaselineAcceptedUtc == null ? "Monitoring.AwaitingApproval" : "Monitoring.Accepted"]</MudChip>
+                        }
+                        @if (_alert.FileHash != null && _alert.BaselineAcceptedUtc == null)
+                        {
+                            <MudButton Disabled="_busy" Color="Color.Primary" Variant="Variant.Outlined"
+                                OnClick="@(() => ChangeAsync(AlertEventKind.BaselineAccepted))">@Loc["Monitoring.AcceptChanges"]</MudButton>
+                        }
+                        <MudButton Disabled="@(_busy || _alert.AcknowledgedBy != null)" Color="Color.Primary" Variant="Variant.Filled"
+                            OnClick="@(() => ChangeAsync(AlertEventKind.Acknowledged))">@Loc["Monitoring.Acknowledge"]</MudButton>
+                        <MudButton Disabled="_busy" Color="Color.Primary" Variant="Variant.Outlined"
+                            OnClick="@(() => ChangeAsync(_alert.Muted ? AlertEventKind.Unmuted : AlertEventKind.Muted))">
+                            @Loc[_alert.Muted ? "Monitoring.Unmute" : "Monitoring.Mute"]
+                        </MudButton>
+                    </MudStack>
+                }
+                @if (_canEdit)
+                {
+                    <MudTextField @bind-Value="_note" Label="@Loc["Monitoring.Note"]" Lines="2" MaxLength="2000" Immediate="true" Variant="Variant.Outlined" />
+                    <MudButton Disabled="@(_busy || string.IsNullOrWhiteSpace(_note))" Color="Color.Primary"
+                        OnClick="@(() => ChangeAsync(AlertEventKind.Note))">@Loc["Monitoring.AddNote"]</MudButton>
+                }
+                <MudSimpleTable Dense="true" Elevation="0">
+                    <thead><tr><th>@Loc["Monitoring.When"]</th><th>@Loc["Monitoring.Event"]</th><th>@Loc["Monitoring.Details"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in _alert.Events)
+                        {
+                            <tr><td>@item.AtUtc.ToLocalTime().ToString("G")</td><td>@Loc["Monitoring." + item.Kind]</td>
+                                <td>
+                                    @if (item.Kind is AlertEventKind.Opened or AlertEventKind.Escalated or AlertEventKind.Recovered)
+                                    {
+                                        @if (item.Kind != AlertEventKind.Recovered) { @Loc["Monitoring.Severity" + item.Severity] }
+                                        @(item.Value is double v ? $" {_alert.FormatValue(v)}" : "")
+                                    }
+                                    @item.Actor @MonitoringTime.Detail(item)
+                                </td></tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="LoadAsync" Disabled="_busy">@Loc["Common.Refresh"]</MudButton>
+        <MudButton OnClick="@(() => Instance.Close())">@Loc["Monitoring.Close"]</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter] public Guid Id { get; set; }
+    private MonitorIncident? _alert;
+    private bool _busy, _canEdit, _canRemediate;
+    private async Task Remediate()
+    {
+        if (_alert == null) return;
+        await RemediationDialog.Open(Dialog, _alert.DeviceId, _alert.MonitorId, _alert.Revision,
+            _alert.DeviceName + " / " + _alert.MonitorName, Id);
+        await LoadAsync();
+    }
+    private string? _note;
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = await Monitoring.CanEditAsync();
+        _canRemediate = _canEdit && await Monitoring.CanRemediateAsync();
+        await LoadAsync();
+    }
+    private async Task LoadAsync()
+    {
+        var result = await Monitoring.IncidentAsync(Id);
+        if (result.HasData) _alert = result.Data;
+        else Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+    }
+    private void OpenSubject(int subject)
+    {
+        Instance.Close();
+        Navigation.NavigateTo(subject < 0 ? $"/monitoring/targets/{-subject}?dependencies=true" : $"/devices/manage/{subject}?tab=monitoring");
+    }
+
+    private async Task ChangeAsync(AlertEventKind kind)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var result = await Monitoring.UpdateAlertAsync(Id, kind, kind == AlertEventKind.BaselineAccepted ? _alert?.FileHash : _note);
+            if (!result.Success) Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);
+            else if (kind == AlertEventKind.Note) _note = null;
+            await LoadAsync();
+        }
+        finally { _busy = false; }
+    }
+}

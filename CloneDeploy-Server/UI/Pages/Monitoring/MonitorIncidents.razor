@@ -1,0 +1,43 @@
+<MudPaper Outlined="@(!Embedded)" Elevation="0" Class="@(Embedded ? null : "pa-4")">
+    @if (!Embedded) { <MudText Typo="Typo.h6" Class="mb-2">@Title</MudText> }
+    @if (Rows.Count == 0)
+    {
+        <MudText Style="color:var(--mud-palette-text-secondary)">@Loc["Monitoring.Empty"]</MudText>
+    }
+    @foreach (var row in Rows)
+    {
+        <MudDivider />
+        <div class="d-flex align-center gap-2 py-2 flex-wrap">
+            <MudIcon Icon="@Icons.Material.Filled.Circle" Size="Size.Small"
+                     Color="@(row.Retired ? Color.Default : row.ClosedUtc != null ? Color.Success : row.Severity == MonitorSeverity.Critical ? Color.Error : Color.Warning)"
+                     Title="@Loc["Monitoring." + (row.Retired ? "Retired" : row.ClosedUtc != null ? "Recovered" : "Severity" + row.Severity)]" />
+            <button type="button" class="resource-name-link" @onclick="@(() => Details(row.Id))">@row.MonitorName</button>
+            @if (ShowDevice) { <MudText Typo="Typo.body2">@row.DeviceName</MudText> }
+            @if (row.Impact is { } impact)
+            {
+                <button type="button" class="resource-name-link" @onclick="@(() => Details(row.Id))">@Loc["Monitoring.AffectedCount", impact.AffectedCount] · @Loc["Monitoring.PausedAlerts", impact.PausedAlerts]</button>
+            }
+            @if (row.AcknowledgedBy != null) { <MudIcon Icon="@Icons.Material.Filled.Done" Title="@Loc["Monitoring.Acknowledged"]" Size="Size.Small" /> }
+            @if (row.Muted) { <MudIcon Icon="@Icons.Material.Filled.NotificationsOff" Title="@Loc["Monitoring.Muted"]" Size="Size.Small" /> }
+            @if (row.InMaintenance) { <MudIcon Icon="@Icons.Material.Filled.Build" Title="@Loc["Monitoring.Maintenance"]" Size="Size.Small" /> }
+            <MudSpacer />
+            <MudText Typo="Typo.caption">@((row.ClosedUtc ?? row.StartedUtc).ToLocalTime().ToString("g"))</MudText>
+        </div>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public List<MonitorIncident> Rows { get; set; } = [];
+    [Parameter] public bool Embedded { get; set; }
+    [Parameter] public bool ShowDevice { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private async Task Details(Guid id)
+    {
+        var args = new DialogParameters<AlertDetailsDialog> { { x => x.Id, id } };
+        var dialog = await Dialog.ShowAsync<AlertDetailsDialog>(args, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        await dialog.Result;
+        await Changed.InvokeAsync();
+    }
+}

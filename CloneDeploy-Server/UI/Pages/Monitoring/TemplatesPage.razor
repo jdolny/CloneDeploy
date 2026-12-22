@@ -1,0 +1,230 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+
+@if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+@if (_view != null)
+{
+    var plan = Plans[_view.Id];
+    <ActionButtons>
+        <MainButton><MudButton StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="@(() => Start(_view))">@Loc["Monitoring.CopyTemplate"]</MudButton></MainButton>
+    </ActionButtons>
+    <MudPaper Class="pa-4" Elevation="0">
+        <div class="d-flex align-center gap-2 mb-3">
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => _view = null)" aria-label="@Loc["Monitoring.Templates"]" />
+            <MudText Typo="Typo.h6">@_view.Name</MudText>
+            <MudChip T="string" Size="Size.Small">@plan.Category</MudChip>
+        </div>
+        <MudText Typo="Typo.body2" Class="mb-4">@Summary(plan)</MudText>
+        @if (plan.Metrics.Count > 0)
+        {
+            <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="mb-4">
+                <thead><tr>
+                    <th>@Loc["Monitoring.MetricGroup"]</th><th>@Loc[LocKeys.Common.Name]</th>
+                    <th>@Loc["Monitoring.MetricSource"]</th><th>@Loc["Monitoring.MetricCalculation"]</th>
+                    <th>@Loc["Monitoring.MetricUnit"]</th><th>@Loc["Monitoring.MetricHistory"]</th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var m in plan.Metrics)
+                    {
+                        <tr>
+                            <td>@m.Group</td><td>@m.Name</td>
+                            <td>@(string.IsNullOrEmpty(m.Oid) ? Loc["Monitoring.Mapping" + m.Source].Value : m.Oid)
+                                @if (m.Ratio) { <div>@m.CapacityOid</div> }
+                            </td>
+                            <td>@Loc["Monitoring.Mapping" + m.Calculation] @if (m.Multiplier != 1) { <span>× @m.Multiplier</span> }</td>
+                            <td>@m.Unit</td>
+                            <td>@if (m.History) { <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Success" /> } else { <span>—</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        <TemplatePreview @key="_view.Id" Plan="plan" />
+    </MudPaper>
+}
+else if (_plan != null)
+{
+    <ActionButtons>
+        <MainButton>
+            <MudButton Disabled="_busy" StartIcon="@Icons.Material.Filled.Save" OnClick="Save">@Loc["Monitoring.SaveTemplate"]</MudButton>
+            <MudButton Disabled="_busy" OnClick="@(() => { _plan = null; _error = null; })">@Loc[LocKeys.Common.Cancel]</MudButton>
+        </MainButton>
+    </ActionButtons>
+    <MudPaper Elevation="0" Class="pa-4">
+        <MudForm @ref="_form" Disabled="_busy">
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.h6">@Loc["Monitoring.NewTemplate"]</MudText>
+                <MudTextField @bind-Value="_name" Required="true" MaxLength="200" Variant="Variant.Outlined" Label="@Loc["Monitoring.TemplateName"]" />
+                <SnmpTemplateFields Plan="_plan" />
+                <TemplatePreview @key="_plan" Plan="_plan" />
+            </MudStack>
+        </MudForm>
+    </MudPaper>
+}
+else if (_items != null)
+{
+    <ConfigurationActions CanEdit="true" Busy="_busy" Label="@Loc["Monitoring.NewTemplate"]" Create="@(() => Start(null))">
+        <Extra>
+            <MudMenuItem Icon="@Icons.Material.Filled.Upload" Label="@Loc["Monitoring.ImportTemplate"]"
+                         Disabled="_busy" OnClick="@(() => _importPicker.OpenFilePickerAsync())" />
+        </Extra>
+    </ConfigurationActions>
+    <MudFileUpload T="IBrowserFile" @key="_upload" @ref="_importPicker" Hidden="true"
+                   Accept=".json,application/json" OnFilesChanged="Import" Disabled="_busy">
+        <CustomContent>
+            @* Import JSON in the actions menu is the only file picker trigger. *@
+        </CustomContent>
+    </MudFileUpload>
+    <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
+        <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
+            Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined"
+            Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+    </MudPaper>
+    <MudDataGrid T="SnmpTemplate" Items="_items" QuickFilter="Matches" Class="device-list-grid device-search-grid mb-10" Hover="true"
+                 RowsPerPage="@Constants.UI.DefaultPageSize" Dense="true" Elevation="0" Loading="_busy" HorizontalScrollbar="true" ShowMenuIcon="false">
+        <ToolBarContent>
+            <MudIcon Icon="@Icons.Material.Filled.Router" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@Loc["Monitoring.Templates"]</MudText>
+        </ToolBarContent>
+        <Columns>
+            <PropertyColumn Property="t => t.Name" Title="@Loc[LocKeys.Common.Name]">
+                <CellTemplate>
+                    <button type="button" class="resource-name-link" @onclick="@(() => _view = context.Item)">@context.Item.Name</button>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="@Loc["Monitoring.Category"]"><CellTemplate>@Plans[context.Item.Id].Category</CellTemplate></TemplateColumn>
+            <TemplateColumn Title="@Loc["Monitoring.MappedMetrics"]"><CellTemplate>@Summary(Plans[context.Item.Id])</CellTemplate></TemplateColumn>
+            <TemplateColumn StickyRight="true" Sortable="false" Filterable="false" Title="@Loc[LocKeys.Common.Actions]">
+                <CellTemplate>
+                    <MudTooltip Text="@Loc["Monitoring.CopyTemplate"]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Color="Color.Primary" Disabled="_busy" OnClick="@(() => Start(context.Item))" aria-label="@Loc["Monitoring.CopyTemplate"]" />
+                    </MudTooltip>
+                    <MudTooltip Text="@Loc["Monitoring.ExportTemplate"]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary" Href="@Download(context.Item)" download="@($"snmp-template-{context.Item.Id}.json")" aria-label="@Loc["Monitoring.ExportTemplate"]" />
+                    </MudTooltip>
+                    @if (context.Item.Id > 0)
+                    {
+                        <MudTooltip Text="@Loc[LocKeys.Common.Delete]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
+                            <MudIconButton Disabled="_busy" Icon="@Icons.Material.Filled.Delete" Color="Color.Primary" OnClick="@(() => Delete(context.Item))" aria-label="@Loc[LocKeys.Common.Delete]" />
+                        </MudTooltip>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText>@Loc["Monitoring.Empty"]</MudText></NoRecordsContent>
+        <PagerContent><MudDataGridPager T="SnmpTemplate" /></PagerContent>
+    </MudDataGrid>
+}
+@code {
+    internal sealed record FileModel(int Version, string Name, SnmpHardwarePlan Plan);
+    private static readonly JsonSerializerOptions Format = new()
+    {
+        WriteIndented = true, MaxDepth = 8, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+    };
+    private Dictionary<int, SnmpHardwarePlan> Plans = [];
+    private List<SnmpTemplate>? _items;
+    private SnmpHardwarePlan? _plan;
+    private SnmpTemplate? _view;
+    private string? _search;
+    private bool Matches(SnmpTemplate t) => string.IsNullOrWhiteSpace(_search) ||
+        t.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        Plans[t.Id].Category.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        Summary(Plans[t.Id]).Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        Plans[t.Id].Metrics.Any(m => m.Oid?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true);
+
+    private string Summary(SnmpHardwarePlan plan)
+    {
+        var labels = new List<string>();
+        if (plan.HostResources || !string.IsNullOrEmpty(plan.CpuOid)) labels.Add(Loc["Monitoring.HwCpu"]);
+        if (plan.HostResources || !string.IsNullOrEmpty(plan.MemoryOid)) labels.Add(Loc["Monitoring.HwMemory"]);
+        if (plan.Sensors || !string.IsNullOrEmpty(plan.TemperatureOid)) labels.Add(Loc["Monitoring.HwTemperature"]);
+        if (plan.Vlans || !string.IsNullOrEmpty(plan.VlanColumn)) labels.Add(Loc["Monitoring.Vlans"]);
+        if (plan.Power || !string.IsNullOrEmpty(plan.PortPowerColumn)) labels.Add(Loc["Monitoring.HwPower"]);
+        return string.Join(", ", labels.Concat(plan.Metrics.Select(m => m.Name)).Distinct());
+    }
+    private string? _error;
+    private string _name = "";
+    private MudForm _form = null!;
+    private bool _busy;
+    private int _upload;
+
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        _busy = true;
+        _error = null;
+        var result = await Monitoring.TemplatesAsync();
+        _busy = false;
+        if (result.HasData)
+        {
+            _items = result.Data;
+            Plans = _items.ToDictionary(t => t.Id, t => JsonSerializer.Deserialize<SnmpHardwarePlan>(t.PlanJson)!);
+        }
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+    }
+    private void Start(SnmpTemplate? source)
+    {
+        _error = null;
+        _view = null;
+        _name = "";
+        _plan = source == null ? new() : JsonSerializer.Deserialize<SnmpHardwarePlan>(source.PlanJson);
+    }
+    internal static string Download(SnmpTemplate item)
+    {
+        var file = new FileModel(2, item.Name, JsonSerializer.Deserialize<SnmpHardwarePlan>(item.PlanJson)!);
+        return "data:application/json;base64," + Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(file, Format));
+    }
+    internal static async Task<FileModel> Parse(Stream stream)
+    {
+        var file = await JsonSerializer.DeserializeAsync<FileModel>(stream, Format);
+        if (file is not { Version: 1 or 2, Name.Length: > 0 and <= 200, Plan: not null } || !file.Plan.Valid())
+            throw new JsonException();
+        return file;
+    }
+    private MudFileUpload<IBrowserFile> _importPicker = null!;
+    private async Task Import(InputFileChangeEventArgs args)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await using var stream = args.File.OpenReadStream(524288);
+            var file = await Parse(stream);
+            _name = file.Name;
+            _plan = file.Plan;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException)
+        {
+            _error = Loc["Monitoring.InvalidTemplate"];
+        }
+        finally { _busy = false; _upload++; }
+    }
+    private async Task Save()
+    {
+        if (_busy || _plan == null) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _busy = true;
+        var result = await Monitoring.CreateTemplateAsync(_name, _plan);
+        if (result.Success) { _plan = null; _error = null; await Load(); }
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+        _busy = false;
+    }
+    private async Task Delete(SnmpTemplate item)
+    {
+        var args = new DialogParameters<ConfirmationDialog>
+        {
+            { x => x.ContentText, Loc["Monitoring.Delete", item.Name] },
+            { x => x.ButtonText, Loc[LocKeys.Common.Delete] }, { x => x.Color, Color.Error }
+        };
+        var dialog = await Dialog.ShowAsync<ConfirmationDialog>(args, Constants.UI.StandardDialogBox);
+        if (await dialog.Result is not { Canceled: false }) return;
+        _busy = true;
+        _error = null;
+        var result = await Monitoring.DeleteTemplateAsync(item.Id);
+        if (result.Success) await Load();
+        else _error = Loc[result.Error!.Code, result.Error.Args];
+        _busy = false;
+    }
+}

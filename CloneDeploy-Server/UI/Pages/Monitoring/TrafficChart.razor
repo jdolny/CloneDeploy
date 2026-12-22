@@ -1,0 +1,125 @@
+@using System.Globalization
+<MudPaper Class="pa-4 mt-3" Outlined="true" Elevation="0">
+    <div class="d-flex align-center flex-wrap gap-2">
+        <MudText Typo="Typo.h6">@Watch.DisplayName</MudText>
+        @if (Watch.Options.Utilization)
+        {
+            var usage = Watch.Utilization;
+            var exceeded = usage >= Watch.Options.WarningPercent;
+            <MudChip T="string" Size="Size.Small" Color="@(usage == null ? Color.Default : exceeded ? Color.Warning : Color.Success)">
+                @Loc[usage == null ? "Monitoring.MetricMissing" : exceeded ? "Monitoring.MetricTriggered" : "Monitoring.MetricNormal"]
+            </MudChip>
+        }
+        @if (!Watch.Options.History)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Loc["Monitoring.LiveOnly"]</MudChip>
+        }
+        <MudSpacer />
+        <MudText Typo="Typo.body2">@Loc["Monitoring.LinkSpeed"] · @Rate(Watch.Reading?.SpeedBps ?? Interface?.SpeedBps)</MudText>
+        <MudText Typo="Typo.body2">@Loc["Monitoring.PortLoad"] · @(Watch.Utilization is double load ? $"{load:0.#}%" : "—")</MudText>
+    </div>
+    <div class="d-flex align-center flex-wrap gap-2">
+        <MudText Typo="Typo.body2" Style="color:var(--mud-palette-text-secondary)">@Description</MudText>
+        <MudSpacer />
+        <MudText Typo="Typo.caption">@Watch.ObservedUtc?.ToLocalTime().ToString("G")</MudText>
+    </div>
+    <MudSimpleTable Dense="true" Elevation="0" Class="my-3">
+        <thead><tr>
+            <th></th><th>@Loc["Monitoring.Current"]</th><th>@Loc["Monitoring.Average"]</th><th>@Loc["Monitoring.Peak"]</th>
+        </tr></thead>
+        <tbody>
+            <tr>
+                <td><MudText Typo="Typo.body2" Color="Color.Info">● @Loc["Monitoring.Inbound"]</MudText></td>
+                <td>@Rate(Watch.InBps)</td><td>@Rate(_averageIn)</td><td>@Rate(_peakIn)</td>
+            </tr>
+            <tr>
+                <td><MudText Typo="Typo.body2" Color="Color.Success">● @Loc["Monitoring.Outbound"]</MudText></td>
+                <td>@Rate(Watch.OutBps)</td><td>@Rate(_averageOut)</td><td>@Rate(_peakOut)</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    @if (_history.Points.Count == 0) { <MudText>@Loc["Monitoring.NoSamples"]</MudText> }
+    else
+    {
+        <div class="d-flex gap-3">
+            <div class="d-flex flex-column justify-space-between" style="font-size:.78rem;white-space:nowrap">
+                <span>@Rate(_max)</span><span>@Rate(_max / 2)</span><span>0</span>
+            </div>
+            <svg width="100%" height="160" viewBox="0 0 720 160" preserveAspectRatio="none" role="img" aria-label="@Loc["Monitoring.Bandwidth"]">
+                <path d="M0 2H720 M0 80H720 M0 158H720" fill="none" stroke="var(--mud-palette-divider)" />
+                <path d="@_in" stroke="var(--mud-palette-info)" fill="none" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                <path d="@_out" stroke="var(--mud-palette-success)" fill="none" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                @foreach (var hit in _hits)
+                {
+                    <rect x="@hit.X" width="@hit.Width" height="160" fill="transparent"><title>@hit.Label</title></rect>
+                }
+            </svg>
+        </div>
+        <div class="d-flex justify-space-between mt-1" style="font-size:.78rem">
+            <span>@_history.Start.ToLocalTime().ToString("g")</span>
+            <span>@_history.End.ToLocalTime().ToString("g")</span>
+        </div>
+    }
+</MudPaper>
+@code {
+    [Parameter, EditorRequired] public PortView Watch { get; set; } = null!;
+    [Parameter] public SnmpInterface? Interface { get; set; }
+    [Parameter] public TrafficHistory? History { get; set; }
+    [Parameter] public int Hours { get; set; }
+    private TrafficHistory _history = null!;
+    private readonly List<TrafficPoint> _live = [];
+    private double _max;
+    private double? _averageIn, _averageOut, _peakIn, _peakOut;
+    private string Description => string.Join(" · ", new[] { Interface?.Alias, Interface?.Description }
+        .Where(x => !string.IsNullOrWhiteSpace(x) && x != Watch.Port.Name).Distinct());
+    private string _in = "", _out = "";
+    private readonly List<(string X, string Width, string Label)> _hits = [];
+
+    internal static string Rate(double? value) => value switch
+    {
+        null => "—", >= 1e9 => $"{value / 1e9:0.##} Gbps", >= 1e6 => $"{value / 1e6:0.##} Mbps",
+        >= 1000 => $"{value / 1000:0.##} Kbps", _ => $"{value:0.#} bps"
+    };
+    private static string N(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
+
+    protected override void OnParametersSet()
+    {
+        var now = DateTime.UtcNow;
+        if (!Watch.Options.History)
+        {
+            // Keep unrecorded samples only for this chart's lifetime, never duplicate a poll.
+            if (Watch.ObservedUtc is DateTime at && Watch.InBps is double currentIn && Watch.OutBps is double currentOut &&
+                (_live.Count == 0 || at > _live[^1].AtUtc))
+                _live.Add(new(at, currentIn, currentOut, currentIn, currentOut));
+            if (_live.Count > 360) _live.RemoveAt(0);
+        }
+        var start = now.AddHours(-Hours);
+        _history = History ?? new(start, now, Watch.Options.IntervalSeconds, _live.Where(p => p.AtUtc >= start).ToList());
+        _hits.Clear();
+        _averageIn = _averageOut = _peakIn = _peakOut = null;
+        if (_history.Points.Count == 0) return;
+        var count = _history.Points.Sum(p => p.Samples);
+        _averageIn = _history.Points.Sum(p => p.InBps * p.Samples) / count;
+        _averageOut = _history.Points.Sum(p => p.OutBps * p.Samples) / count;
+        _peakIn = _history.Points.Max(p => p.PeakIn);
+        _peakOut = _history.Points.Max(p => p.PeakOut);
+        _max = Math.Max(1, _history.Points.Max(p => Math.Max(p.InBps, p.OutBps)));
+        var scale = 720d / (_history.End - _history.Start).TotalSeconds;
+        var width = Math.Max(1, scale * _history.Seconds);
+        var inbound = new System.Text.StringBuilder();
+        var outbound = new System.Text.StringBuilder();
+        DateTime? last = null;
+        foreach (var p in _history.Points)
+        {
+            var x = (p.AtUtc - _history.Start).TotalSeconds * scale;
+            var move = !last.HasValue || (p.AtUtc - last.Value).TotalSeconds > _history.Seconds * 2;
+            string Segment(double rate) => $"{(move ? "M" : "L")}{N(x)} {N(158 - rate / _max * 156)}{(move ? "h0.1" : "")}";
+            inbound.Append(Segment(p.InBps));
+            outbound.Append(Segment(p.OutBps));
+            _hits.Add((N(x - width / 2), N(width), $"{p.AtUtc.ToLocalTime():g} · {Loc["Monitoring.Inbound"]} {Rate(p.InBps)} · {Loc["Monitoring.Outbound"]} {Rate(p.OutBps)}"));
+            last = p.AtUtc;
+        }
+        _in = inbound.ToString();
+        _out = outbound.ToString();
+    }
+}

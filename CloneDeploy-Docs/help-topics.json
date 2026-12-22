@@ -1,5 +1,30 @@
 [
   {
+    "route": "/monitoring/configuration/maintenance",
+    "title": "Maintenance Windows",
+    "href": "ui/monitoring/maintenance.html"
+  },
+  {
+    "route": "/monitoring/configuration",
+    "title": "Monitoring Profiles",
+    "href": "ui/monitoring/profiles.html"
+  },
+  {
+    "route": "/monitoring/configuration/templates",
+    "title": "SNMP Templates",
+    "href": "ui/monitoring/templates.html"
+  },
+  {
+    "route": "/monitoring/configuration/notifications",
+    "title": "Notification Rules",
+    "href": "ui/monitoring/notifications.html"
+  },
+  {
+    "route": "/monitoring/configuration/{Section}",
+    "title": "Configuration",
+    "href": "ui/monitoring/profiles.html"
+  },
+  {
     "route": "/actions/linuxupdate/{Id:int}",
     "title": "Linux Update actions",
     "href": "ui/policies-actions/linuxupdate-actions.html"
@@ -44,6 +69,71 @@
     "title": "Linux Updates",
     "href": "ui/reports/linux-updates.html"
   },
+{
+  "route": "/monitoring/targets/{Id:int}",
+  "title": "Network target",
+  "href": "ui/monitoring/target-overview.html"
+},
+{
+  "route": "/monitoring/services/{Id:int}",
+  "title": "Service details",
+  "href": "ui/monitoring/services.html"
+},
+{
+  "route": "/monitoring/services",
+  "title": "Services",
+  "href": "ui/monitoring/services.html"
+},
+{
+  "route": "/monitoring/targets",
+  "title": "Network Devices",
+  "href": "ui/monitoring/targets.html"
+},
+{
+  "route": "/monitoring/devices",
+  "title": "Managed Devices",
+  "href": "ui/monitoring/devices.html"
+},
+{
+  "route": "/monitoring/templates",
+  "title": "SNMP Templates",
+  "href": "ui/monitoring/templates.html"
+},
+{
+  "route": "/monitoring/overview",
+  "title": "Monitoring health",
+  "href": "ui/monitoring/overview.html"
+},
+{
+  "route": "/monitoring/alerts",
+  "title": "Active Alerts",
+  "href": "ui/monitoring/alerts.html"
+},
+{
+  "route": "/monitoring/history",
+  "title": "Alert History",
+  "href": "ui/monitoring/history.html"
+},
+{
+  "route": "/monitoring/notifications",
+  "title": "Notification Rules",
+  "href": "ui/monitoring/notifications.html"
+},
+{
+  "route": "/monitoring/maintenance",
+  "title": "Maintenance Windows",
+  "href": "ui/monitoring/maintenance.html"
+},
+{
+  "route": "/monitoring/monitors",
+  "title": "Checks",
+  "href": "ui/monitoring/monitors.html"
+},
+{
+  "route": "/monitoring/profiles",
+  "title": "Profiles",
+  "href": "ui/monitoring/profiles.html"
+},
 {
   "route": "/shared/reboot-coordination-groups",
   "title": "Reboot Coordination Groups",

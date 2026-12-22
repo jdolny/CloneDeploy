@@ -36,7 +36,7 @@ public sealed partial class ActionDeploymentService
         actions.AddRange(await db.FileActions.AsNoTracking().Where(x => x.ActionReference!.ArchivedAtUtc == null &&
             (!linux || x.Destination.StartsWith("/")))
             .Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.File)).ToListAsync());
-        actions.AddRange(await db.ScriptActions.AsNoTracking().Where(x => !x.IsCondition && x.ActionReference!.ArchivedAtUtc == null &&
+        actions.AddRange(await db.ScriptActions.AsNoTracking().Where(x => !x.IsCondition && !x.IsMonitoring && x.ActionReference!.ArchivedAtUtc == null &&
             (!linux || (!x.AddInventoryCollection && x.ManagedCredentialId == null &&
                 (x.ScriptType == ActionScriptType.Bash || x.ScriptType == ActionScriptType.Zsh))))
             .Select(x => new PolicyActionOptionDto(x.Guid, x.Id, x.Name, ActionType.Script)).ToListAsync());
