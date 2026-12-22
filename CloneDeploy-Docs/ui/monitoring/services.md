@@ -107,5 +107,3 @@ Enter **Public request headers** one per line, for example `Accept: application/
 - For **TLS certificate expiry**, specify the port and the number of remaining days that triggers an alert. **Days remaining** shows the number of whole days at the last check. Open the service’s **Checks** to see **Certificate subject** and **Expires**. When available, these values also appear in alert and recovery details. A certificate can appear here even if TLS validation failed. A failed connection without a certificate leaves these fields blank.
 
 The **Actions** column stays pinned to the right as you scroll. Hover over an icon or focus it with the keyboard to see its label. Select **Duplicate Service** to copy the settings, enter a new name and select **Create**. Edit either service independently. Use **Edit** and **Save** to change a service or **Cancel** to discard changes. To remove a service, select **Delete Service** and confirm.
-
-Existing generic targets with one direct availability check and no SNMP configuration appear here after upgrade. Other targets remain under [Network Devices](targets.md).

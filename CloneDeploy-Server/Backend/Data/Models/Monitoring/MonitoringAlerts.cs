@@ -25,7 +25,7 @@ public sealed class MonitorIncident
     public Guid Revision { get; set; }
     public MonitorSeverity Severity { get; set; }
     public double? Value { get; set; }
-    // Older incidents implicitly used percent. Preserve the unit across check edits and removal.
+    // Preserve the unit across check edits and removal.
     public Guid? PendingRemediation { get; set; }
     public MonitorType? CheckType { get; set; }
     public string? ValueUnit { get; set; }
@@ -62,7 +62,6 @@ public sealed class MonitorEvent
     public bool Pending { get; set; }
 }
 
-// Zero preserves the explicit assignments on pre-scope rules and windows.
 public enum MonitoringScope { Selected, All, ManagedDevices, NetworkDevices, Services }
 
 public interface IMonitoringScope

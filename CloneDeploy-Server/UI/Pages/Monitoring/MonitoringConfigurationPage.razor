@@ -1,10 +1,5 @@
 @page "/monitoring/configuration"
 @page "/monitoring/configuration/{Section}"
-@page "/monitoring/monitors"
-@page "/monitoring/profiles"
-@page "/monitoring/templates"
-@page "/monitoring/notifications"
-@page "/monitoring/maintenance"
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 
 <AppPageTitle Text="@Loc["Monitoring.Configuration"]" />
@@ -49,15 +44,8 @@
 
     protected override void OnParametersSet()
     {
-        var uri = new Uri(Navigation.Uri);
-        var path = uri.AbsolutePath.TrimEnd('/');
-        var section = Section ?? path.Split('/').Last();
-        _tab = Math.Max(0, Array.FindIndex(_sections, name => name.Equals(section, StringComparison.OrdinalIgnoreCase)));
-        var canonical = Route(_tab);
-        // Legacy profile links and the default route can have identical component parameters.
+        _tab = Math.Max(0, Array.FindIndex(_sections, name => name.Equals(Section, StringComparison.OrdinalIgnoreCase)));
         _ready = true;
-        if (!path.Equals(canonical, StringComparison.OrdinalIgnoreCase))
-            Navigation.NavigateTo(canonical + uri.Query + uri.Fragment, replace: true);
     }
 
     private string Route(int index) => index == 0 ? Root : Root + "/" + _sections[index];

@@ -386,12 +386,6 @@
     protected override async Task OnInitializedAsync()
     {
         _settings = Definition.ReadSettings();
-        if (Definition.Type == MonitorType.Dns && _settings is NetworkSettings { Dns: null } legacy)
-        {
-            legacy.Dns = new DnsSettings { Expected = legacy.ExpectedAddress,
-                RecordType = legacy.ExpectedAddress?.Contains(':') == true ? DnsRecordKind.AAAA : DnsRecordKind.A };
-            legacy.ExpectedAddress = null;
-        }
         if (Definition.Type == MonitorType.Internet && _settings is NetworkSettings network)
             network.Internet ??= new InternetSettings();
         if (_settings is ScriptCheckSettings) await LoadScripts();

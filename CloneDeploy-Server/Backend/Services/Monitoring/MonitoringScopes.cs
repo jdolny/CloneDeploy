@@ -20,7 +20,7 @@ internal static class MonitoringScopes
         var groups = scope.GroupIds;
         var network = scope.NetworkDeviceIds;
         var services = scope.ServiceIds;
-        return (profiles.Length == 0 || await db.Set<MonitoringProfile>().CountAsync(p => profiles.Contains(p.Id)) == profiles.Length)
+        return (profiles.Length == 0 || await db.Set<MonitoringProfile>().CountAsync(p => p.DirectCheckId == null && profiles.Contains(p.Id)) == profiles.Length)
             && (devices.Length == 0 || await DeviceGroupMembershipQuery.AllDevices(db).CountAsync(d => devices.Contains(d.Id)) == devices.Length)
             && (groups.Length == 0 || await db.DeviceGroups.CountAsync(g => groups.Contains(g.Id)) == groups.Length)
             && (network.Length == 0 || await db.Set<NetworkTarget>().CountAsync(t => !t.IsService && network.Contains(t.Id)) == network.Length)

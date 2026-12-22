@@ -12,9 +12,9 @@ internal static class DeviceAvailability
     internal const int PingOnly = int.MinValue + 1;
     internal const int SnmpOnly = int.MinValue + 2;
     internal const int None = 0;
-    internal static bool UsesPing(int? selection) => selection is Automatic or PingOnly;
+    internal static bool UsesPing(int selection) => selection is Automatic or PingOnly;
 
-    internal static bool IsPingThreshold(int? selection, MonitorType type, string? detail) =>
+    internal static bool IsPingThreshold(int selection, MonitorType type, string? detail) =>
         UsesPing(selection) && type == MonitorType.Ping && detail is "SlowResponse" or "ExcessLoss";
 
     internal static IQueryable<int> Online(CloneDeployDbContext db, DateTime now)
@@ -40,7 +40,7 @@ internal static class DeviceAvailability
             join m in db.Set<MonitorDefinition>() on a.MonitorId equals m.Id
             where !n.IsService && (onlyTarget == null || n.Id == onlyTarget) && types.Contains(m.Type) &&
                 (n.AvailabilityCheckId == SnmpOnly ? m.Type == MonitorType.SnmpSystem :
-                    n.AvailabilityCheckId == null || n.AvailabilityCheckId == Automatic || n.AvailabilityCheckId == PingOnly
+                    n.AvailabilityCheckId == Automatic || n.AvailabilityCheckId == PingOnly
                         ? m.Type == MonitorType.Ping : n.AvailabilityCheckId == m.Id)
             join state in db.Set<NetworkCheckState>() on new { TargetId = n.Id, MonitorId = m.Id }
                 equals new { state.TargetId, state.MonitorId } into states

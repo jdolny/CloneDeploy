@@ -14,7 +14,7 @@ Open **Monitoring > Configuration > Notification Rules**. Configure [server emai
 
 A device or service selection includes all its current and future checks. Network device selections include interface alerts. A group follows its current membership, including dynamic groups. The server checks membership again before sending. Probe availability alerts belong to the managed device running the probe.
 
-A monitoring profile covers the checks supplied through that profile. Existing **Direct** entries still cover direct assignments of the specified check. To cover the entire resource, select its name in the appropriate resource picker and remove the direct entry. Selecting a broader category replaces individual selections when you save.
+A monitoring profile covers the checks supplied through that profile. To cover direct checks as well, select the device or service in the appropriate resource picker. Selecting a broader category replaces individual selections when you save.
 
 [Maintenance Windows](maintenance.md) suppress messages while monitoring continues. A persistent problem can trigger a new alert notification when maintenance ends. Acknowledging an alert stops reminders. Suppressing it also stops other email about that alert.
 

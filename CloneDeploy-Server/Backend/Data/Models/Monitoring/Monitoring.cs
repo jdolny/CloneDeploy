@@ -23,7 +23,6 @@ public sealed class MonitorDefinition
     public bool AutomaticPing { get; set; }
     public bool Local { get; set; }
     public bool ServiceOnly { get; set; }
-    public string? BuiltInKey { get; set; }
     public MonitorDefinition Copy() => (MonitorDefinition)MemberwiseClone();
     public MonitorSettings ReadSettings() => MonitorCatalog.Decode(Type, SettingsJson);
     public AgentMonitor ToAgent() => new(Id, Revision, Type, SampleSeconds,
@@ -56,7 +55,6 @@ public sealed class MonitoringModel : IEntityTypeConfiguration<MonitorDefinition
     public void Configure(EntityTypeBuilder<MonitorDefinition> b)
     {
         b.ToTable("MonitorDefinitions");
-        b.HasIndex(m => m.BuiltInKey).IsUnique();
         b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.WindowsScriptId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.MacScriptId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ScriptAction>().WithMany().HasForeignKey(m => m.LinuxScriptId).OnDelete(DeleteBehavior.Restrict);

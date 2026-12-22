@@ -12,7 +12,7 @@ To reuse settings, choose **Duplicate Network Device** in the list or the menu b
 
 1. Select **New Network Device**. Enter a **Name**, optional **Description** and one **IP address or hostname** without a scheme, port or path.
 2. Choose the **Monitoring source**. The server is the default. To use a remote probe, first enable **Allow this device to act as a monitoring probe** in [Monitoring > Configure Monitoring](../devices/device-details-monitoring.md).
-3. Optionally select a **Network device profile** in the profile picker. Review its checks and choose **Exclude** for checks to omit on this device. Under **Use profile defaults**, clear a setting before entering a local value. Later changes to the profile update inherited values. Devices that previously had multiple profiles retain them until reassigned.
+3. Optionally select a **Network device profile** in the profile picker. Review its checks and choose **Exclude** for checks to omit on this device. Under **Use profile defaults**, clear a setting before entering a local value. Later changes to the profile update inherited values.
 4. Choose **Device type**. Devices with identifiable physical ports show a port diagram under **Interfaces**. Choose **Add check** for each check, including **TCP port** or **SNMP system**. To change an inherited threshold locally, select **Exclude** on the profile check and add your own. Select **Restore** to resume the inherited check.
 5. Select **Enabled** and **Create**. Open the device and choose **Edit** to change it, **Save** to apply changes or **Cancel** to discard them. Turn off **Enabled** to keep a draft without checks.
 

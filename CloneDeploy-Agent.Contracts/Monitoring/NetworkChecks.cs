@@ -30,7 +30,6 @@ public sealed partial class NetworkSettings : ConditionSettings
     public string? ExpectedContent { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DnsSettings? Dns { get; set; }
-    public string? ExpectedAddress { get; set; }
     public int CertificateDays { get; set; } = 30;
     public SnmpMetric? Metric { get; set; }
     public bool TrackLatency { get; set; }
@@ -43,8 +42,7 @@ public sealed partial class NetworkSettings : ConditionSettings
         Retries is < 0 or > 2 || TimeoutSeconds is < 1 or > 30 || Port is < 1 or > 65535 || ExpectedStatus is < 200 or > 599 ||
         CertificateDays is < 1 or > 3650 || !Text(Path, 1024) || !Path.StartsWith('/') ||
         Path.StartsWith("//", StringComparison.Ordinal) || Path.Contains('\\') || Path.Contains('#') ||
-        ExpectedContent is { Length: > 512 } ||
-        !string.IsNullOrWhiteSpace(ExpectedAddress) && !IPAddress.TryParse(ExpectedAddress, out _)
+        ExpectedContent is { Length: > 512 }
             ? "Monitoring.InvalidNetwork" : base.Validate();
 
     public static bool ValidHost(string? value)

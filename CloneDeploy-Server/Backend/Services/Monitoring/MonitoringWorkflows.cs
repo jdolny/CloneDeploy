@@ -28,8 +28,7 @@ public sealed partial class MonitoringAdministration
         profile.DefaultPort = input.DefaultPort;
         if (profile.Id == 0) return ServiceResult.Ok();
 
-        var devices = await db.Set<NetworkTarget>().Where(n => n.Profiles.Any(p => p.Id == profile.Id) &&
-            (n.SnmpCredentialId != null || n.Inherit != NetworkInheritance.None || n.ExcludedChecks.Length > 0 || n.AvailabilityCheckId != null))
+        var devices = await db.Set<NetworkTarget>().Where(n => n.Profiles.Any(p => p.Id == profile.Id))
             .AsSplitQuery().Include(n => n.Profiles).ThenInclude(p => p.Monitors).OrderBy(n => n.Id).ToListAsync();
         foreach (var n in devices)
         {
@@ -39,7 +38,7 @@ public sealed partial class MonitoringAdministration
             if (n.Inherit.HasFlag(NetworkInheritance.Credential)) n.SnmpCredentialId = profile.DefaultCredentialId;
             if (n.Inherit.HasFlag(NetworkInheritance.Port)) n.SnmpPort = profile.DefaultPort ?? 161;
             var previousGate = n.AvailabilityCheckId;
-            if (previousGate is > 0 && replacements.TryGetValue(previousGate.Value, out var replacement))
+            if (previousGate is > 0 && replacements.TryGetValue(previousGate, out var replacement))
                 n.AvailabilityCheckId = replacement;
             var excluded = n.ExcludedChecks.Select(id => replacements.GetValueOrDefault(id, id)).Intersect(profile.Monitors.Select(m => m.Id)).ToArray();
             var sameExclusions = excluded.SequenceEqual(n.ExcludedChecks);
@@ -80,9 +79,8 @@ public sealed partial class MonitoringAdministration
         }
         var prior = target.Profiles.SelectMany(p => p.Monitors).SingleOrDefault();
         if (prior != null && (prior.Id != check.Id || prior.Revision != check.Revision)) return ServiceResult.Fail(Conflict);
-        // Keep a migrated shared definition until this service actually diverges.
         if (prior != null && prior.Type == check.Type && prior.SampleSeconds == check.SampleSeconds &&
-            MonitorCatalog.Encode(prior.ReadSettings()) == check.SettingsJson && (!prior.ServiceOnly || input.Name == target.Name))
+            MonitorCatalog.Encode(prior.ReadSettings()) == check.SettingsJson && input.Name == target.Name)
         {
             ids.Add(prior.Id);
             return ServiceResult.Ok();
@@ -90,9 +88,8 @@ public sealed partial class MonitoringAdministration
         if (prior != null && prior.Type != check.Type && await db.Set<NetworkDependency>()
             .AnyAsync(l => l.ParentId == target.Id && l.MonitorId == prior.Id))
             return ServiceResult.Fail("Monitoring.ParentInUse");
-        check.Id = prior?.ServiceOnly == true ? prior.Id : 0;
-        check.Revision = check.Id == 0 ? Guid.Empty : prior!.Revision;
-        check.BuiltInKey = null;
+        check.Id = prior?.Id ?? 0;
+        check.Revision = prior?.Revision ?? Guid.Empty;
         check.ServiceOnly = true;
         check.Description = null;
         var label = input.Name.Trim();
@@ -102,9 +99,6 @@ public sealed partial class MonitoringAdministration
         var saved = await SaveCheckAsync(db, check, true);
         if (!saved.Success) return saved;
         ids.Add(check.Id);
-        if (prior != null && prior.Id != check.Id)
-            await db.Set<NetworkDependency>().Where(l => l.ParentId == target.Id && l.MonitorId == prior.Id)
-                .ExecuteUpdateAsync(u => u.SetProperty(l => l.MonitorId, check.Id));
         return ServiceResult.Ok();
     }
 }

@@ -655,7 +655,7 @@ internal sealed partial class NetworkScheduler(ICloneDeployDbFactory factory, Ag
                 if ((success.Value ? open : !open) &&
                     !(await NetworkDependencies.ReadAsync(db, now, ct)).Blocked.Contains(-target.Id))
                     await AlertLifecycle.ApplyAsync(db, -target.Id, target.Name, monitor.Id,
-                        outageCheck && target.AvailabilityCheckId != null ? $"Device offline ({monitor.Name})" : monitor.Name, monitor.Revision,
+                        outageCheck ? $"Device offline ({monitor.Name})" : monitor.Name, monitor.Revision,
                         now, success.Value ? null : job.Availability && monitor.AutomaticSnmp ? MonitorSeverity.Critical : settings.Severity,
                         null, ct, metricDetail ?? state.Detail);
             }

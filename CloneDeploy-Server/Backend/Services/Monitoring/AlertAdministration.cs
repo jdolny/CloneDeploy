@@ -116,7 +116,7 @@ public sealed partial class MonitoringAdministration
         if (!await ViewAsync()) return ServiceResult<AlertTargets>.Fail(Forbidden);
         await using var db = await factory.CreateContextAsync();
         return ServiceResult<AlertTargets>.Ok(new(
-            await db.Set<MonitoringProfile>().Where(x => profiles.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync(),
+            await db.Set<MonitoringProfile>().Where(x => x.DirectCheckId == null && profiles.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync(),
             await db.Devices.Where(x => devices.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync(),
             await db.DeviceGroups.Where(x => groups.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync(),
             await db.AppUserGroups.Where(x => recipients.Contains(x.Id)).Select(x => new MonitoringOption(x.Id, x.Name)).ToListAsync())

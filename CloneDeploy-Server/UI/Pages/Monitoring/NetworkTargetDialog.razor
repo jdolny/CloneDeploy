@@ -247,7 +247,7 @@
             ProbeId = source.ProbeId, SnmpTemplateId = source.SnmpTemplateId,
             SnmpCredentialId = source.SnmpCredentialId, SnmpPort = source.SnmpPort, SnmpIntervalSeconds = source.SnmpIntervalSeconds,
             Inherit = source.Inherit, ExcludedChecks = [.. source.ExcludedChecks],
-            AvailabilityCheckId = source.AvailabilityCheckId ?? DeviceAvailability.Automatic, OfflineAlerts = source.OfflineAlerts, Profiles = [.. source.Profiles], Checks = [.. source.Checks]
+            AvailabilityCheckId = source.AvailabilityCheckId, OfflineAlerts = source.OfflineAlerts, Profiles = [.. source.Profiles], Checks = [.. source.Checks]
         };
         if (!duplicate) return edit;
 
@@ -335,9 +335,12 @@
 
     private int Availability
     {
-        get => _edit.AvailabilityCheckId is int id && (id is DeviceAvailability.None or DeviceAvailability.SnmpOnly or
-            DeviceAvailability.Automatic or DeviceAvailability.PingOnly || AvailabilityChoices.Any(c => c.Id == id))
-            ? id : DeviceAvailability.Automatic;
+        get
+        {
+            var id = _edit.AvailabilityCheckId;
+            return id is DeviceAvailability.None or DeviceAvailability.SnmpOnly or DeviceAvailability.Automatic or
+                DeviceAvailability.PingOnly || AvailabilityChoices.Any(c => c.Id == id) ? id : DeviceAvailability.Automatic;
+        }
         set => _edit.AvailabilityCheckId = value;
     }
 

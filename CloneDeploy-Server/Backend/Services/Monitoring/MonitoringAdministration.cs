@@ -51,7 +51,6 @@ public sealed class ProfileEdit
             var draft = option.Definition!.Copy();
             draft.Id = 0;
             draft.Revision = default;
-            draft.BuiltInKey = null;
             draft.Local = true;
             return option with { Id = -index - 1, Definition = null, Draft = draft };
         }).ToList()
@@ -89,7 +88,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         var edit = await db.Set<MonitoringProfile>().AsSplitQuery().Where(p => p.DirectCheckId == null && p.Id == id).Select(p => new ProfileEdit
         {
             Id = p.Id, Revision = p.Revision, Name = p.Name, Description = p.Description, Platforms = p.Platforms, Enabled = p.Enabled, Network = p.Network,
-            DefaultDeviceType = p.DefaultDeviceType.HasValue ? ReadDeviceType(p.DefaultDeviceType.Value) : null, DefaultTemplateId = p.DefaultTemplateId, DefaultCredentialId = p.DefaultCredentialId, DefaultPort = p.DefaultPort,
+            DefaultDeviceType = p.DefaultDeviceType, DefaultTemplateId = p.DefaultTemplateId, DefaultCredentialId = p.DefaultCredentialId, DefaultPort = p.DefaultPort,
             Monitors = p.Monitors.OrderBy(m => m.Name).Select(m => new MonitoringOption(m.Id, m.Name) { Definition = m }).ToList(),
             Groups = p.Groups.OrderBy(g => g.Name).Select(g => new MonitoringOption(g.Id, g.Name)).ToList(),
             Devices = p.Devices.OrderBy(d => d.Name).Select(d => new MonitoringOption(d.Id, d.Name)).ToList()
@@ -158,7 +157,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
 
         var item = input.Id == 0 ? new MonitorDefinition() : await db.Set<MonitorDefinition>().FindAsync(input.Id);
         if (item == null || item.Revision != input.Revision) return ServiceResult.Fail(Conflict);
-        if (input.Id != 0 && item.Local != input.Local || input.ServiceOnly != service || input.Id != 0 && item.ServiceOnly != service || item.AutomaticSnmp || input.AutomaticSnmp || item.AutomaticPing || input.AutomaticPing || item.BuiltInKey != null || input.BuiltInKey != null) return ServiceResult.Fail(Forbidden);
+        if (input.Id != 0 && item.Local != input.Local || input.ServiceOnly != service || input.Id != 0 && item.ServiceOnly != service || item.AutomaticSnmp || input.AutomaticSnmp || item.AutomaticPing || input.AutomaticPing) return ServiceResult.Fail(Forbidden);
         if (item.Type == MonitorType.Script && !await CanDeployAsync()) return ServiceResult.Fail(Forbidden);
         if ((input.Type == MonitorType.SnmpValue || item.Type == MonitorType.SnmpValue) && !await CanBindSnmpAsync())
             return ServiceResult.Fail(Forbidden);
@@ -177,7 +176,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         }
         if (settings is NetworkSettings net && (net.Metric != null) != (input.Type == MonitorType.SnmpValue))
             return ServiceResult.Fail("Monitoring.InvalidMetric");
-        if (settings is NetworkSettings { Dns: not null } && input.Type != MonitorType.Dns)
+        if (settings is NetworkSettings dns && (dns.Dns != null) != (input.Type == MonitorType.Dns))
             return ServiceResult.Fail("Monitoring.InvalidDns");
         if (settings is NetworkSettings internet && ((internet.Internet != null) != (input.Type == MonitorType.Internet) ||
             internet.Internet != null && input.SampleSeconds < internet.TimeoutSeconds * InternetSettings.Attempts))
@@ -237,7 +236,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
                 if (targetId != null && previous.Type != check.Type && await db.Set<NetworkDependency>()
                     .AnyAsync(l => l.ParentId == targetId && l.MonitorId == previous.Id))
                     return ServiceResult.Fail("Monitoring.ParentInUse");
-                // Legacy definitions and bulk assignments may still be shared.
+                // Checks assigned in bulk can have multiple owners.
                 var soleOwner = previous.Local && await db.Set<MonitoringProfile>()
                     .Where(p => p.Monitors.Any(m => m.Id == previous.Id))
                     .AllAsync(p => owners.Contains(p.Id) && (p.DirectCheckId == null ||
@@ -246,7 +245,6 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
                 {
                     check.Id = 0;
                     check.Revision = Guid.Empty;
-                    check.BuiltInKey = null;
                 }
             }
             check.Local = true;
@@ -319,7 +317,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
         object? item = profile ? await db.Set<MonitoringProfile>().FindAsync(id) : await db.Set<MonitorDefinition>().FindAsync(id);
         if (item == null || (Guid)db.Entry(item).Property("Revision").CurrentValue! != revision)
             return ServiceResult.Fail(Conflict);
-        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { BuiltInKey: not null } or MonitorDefinition { ServiceOnly: true } or MonitorDefinition { AutomaticSnmp: true } or MonitorDefinition { AutomaticPing: true })
+        if (item is MonitoringProfile { DirectCheckId: not null } or MonitorDefinition { ServiceOnly: true } or MonitorDefinition { AutomaticSnmp: true } or MonitorDefinition { AutomaticPing: true })
             return ServiceResult.Fail(Forbidden);
         if (!profile && await db.Set<MonitoringProfile>().SingleOrDefaultAsync(p => p.DirectCheckId == id) is { } direct)
         {
@@ -363,7 +361,7 @@ public sealed partial class MonitoringAdministration(ICloneDeployDbFactory facto
             var next = available.Where(m => target.AvailabilityCheckId switch
             {
                 DeviceAvailability.SnmpOnly => m.Type == MonitorType.SnmpSystem,
-                DeviceAvailability.Automatic or DeviceAvailability.PingOnly or null => m.Type == MonitorType.Ping,
+                DeviceAvailability.Automatic or DeviceAvailability.PingOnly => m.Type == MonitorType.Ping,
                 _ => m.Id == target.AvailabilityCheckId
             }).OrderBy(m => m.Id).FirstOrDefault();
             // Recheck the old and new availability sources without touching unrelated metrics or port history.

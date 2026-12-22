@@ -37,7 +37,7 @@ internal sealed class NetworkRunner(Guid device)
         var watch = Stopwatch.StartNew();
         NetworkReply Reply(NetworkOutcome outcome, int? value = null) => new(request.Id, outcome, watch.Elapsed.TotalMilliseconds, value);
         if (s == null || s.Validate() != null || !s.ValidFor(request.Type) ||
-            (request.Access == null ? s.NeedsAccess(request.Type) : !s.CanUseAccess(request.Type) || string.IsNullOrEmpty(request.Access.Secret)) || (request.Type == MonitorType.Dns && s.Dns != null ? !s.Dns.ValidName(request.Host) : !NetworkSettings.ValidHost(request.Host)) ||
+            (request.Access == null ? s.NeedsAccess(request.Type) : !s.CanUseAccess(request.Type) || string.IsNullOrEmpty(request.Access.Secret)) || (request.Type == MonitorType.Dns ? s.Dns?.ValidName(request.Host) != true : !NetworkSettings.ValidHost(request.Host)) ||
             !Enum.IsDefined(request.Type) || MonitorCatalog.Get(request.Type).Category != MonitorCategory.Network)
             return Reply(NetworkOutcome.Blocked);
 
@@ -50,12 +50,6 @@ internal sealed class NetworkRunner(Guid device)
                 return await DnsRunner.QueryAsync(request, s.Dns, watch, token);
             var addresses = await Dns.GetHostAddressesAsync(request.Host, token);
             if (addresses.Length == 0) return Reply(NetworkOutcome.ResolutionFailed);
-            if (request.Type == MonitorType.Dns)
-            {
-                bool match = string.IsNullOrWhiteSpace(s.ExpectedAddress) || addresses.Contains(IPAddress.Parse(s.ExpectedAddress));
-                return Reply(match ? NetworkOutcome.Available : NetworkOutcome.AddressMismatch) with
-                    { DnsAnswers = addresses.Select(a => a.ToString()).Distinct().Order().ToArray() };
-            }
             // Pin the validated address through connection establishment, including HTTPS.
             var ip = addresses.Where(NetworkSettings.Allowed)
                 .OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault();

@@ -4043,9 +4043,6 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("AutomaticSnmp")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("BuiltInKey")
-                        .HasColumnType("text");
-
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -4089,9 +4086,6 @@ namespace CloneDeploy_Server.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("BuiltInKey")
-                        .IsUnique();
 
                     b.HasIndex("LinuxScriptId");
 
@@ -4839,7 +4833,7 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int?>("AvailabilityCheckId")
+                    b.Property<int>("AvailabilityCheckId")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("CheckRevision")
