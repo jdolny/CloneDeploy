@@ -157,7 +157,7 @@
       href: ui/devices/approvals.md
   - name: "Monitoring"
     items:
-    - name: "Dashboard"
+    - name: "Monitoring health"
       href: ui/monitoring/overview.md
     - name: "Managed Devices"
       href: ui/monitoring/devices.md

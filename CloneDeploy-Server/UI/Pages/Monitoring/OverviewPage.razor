@@ -3,9 +3,9 @@
 @attribute [Authorize(Policy = Constants.Permissions.MonitoringView)]
 @implements IDisposable
 
-<AppPageTitle Text="@Loc[_devices ? "Monitoring.ManagedDevices" : "Monitoring.Dashboard"]" />
+<AppPageTitle Text="@Loc[_devices ? "Monitoring.ManagedDevices" : "Dashboard.MonitoringHealth"]" />
 <div class="d-flex align-center flex-wrap mb-3 gap-2">
-    <MudText Typo="Typo.h6">@Loc[_devices ? "Monitoring.Monitored" : "Monitoring.Dashboard"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
+    <MudText Typo="Typo.h6">@Loc[_devices ? "Monitoring.Monitored" : "Dashboard.MonitoringHealth"] (@(_data?.Counts.Values.Sum() ?? 0))</MudText>
     <MudSpacer />
     @if (_data != null) { <MudText Typo="Typo.caption">@_data.AsOfUtc.ToLocalTime().ToString("T")</MudText> }
     <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="Load" aria-label="@Loc["Common.Refresh"]" />
@@ -157,11 +157,13 @@ else if (_error == null) { <MudProgressLinear Indeterminate="true" /> }
         MonitoringHealth.Critical, MonitoringHealth.Unknown, MonitoringHealth.Unreachable];
     private static readonly MonitorType[] Metrics = [MonitorType.CpuUsage, MonitorType.MemoryUsage, MonitorType.DiskUsage];
     private bool _devices;
+    [SupplyParameterFromQuery(Name = "health")] public string? Health { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
         _devices = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("monitoring/devices", StringComparison.OrdinalIgnoreCase);
-        _health = null;
+        _health = System.Enum.TryParse<MonitoringHealth>(Health, true, out var selected) && System.Enum.IsDefined(selected)
+            ? selected : null;
         _search = null;
         await Search();
     }

@@ -1,6 +1,6 @@
-# Monitoring dashboard
+# Monitoring health
 
-Open **Monitoring > Dashboard** to review [managed devices](devices.md), [network devices](targets.md) and [services](services.md) with assigned checks. Each appears once. The dashboard refreshes every 30 seconds. Select **Refresh** for an immediate update.
+On the [Dashboard](../dashboard/dashboard.md), select **View all** on the **Monitoring health** card to review [managed devices](devices.md), [network devices](targets.md) and [services](services.md) with assigned checks. Each appears once. The page refreshes every 30 seconds. Select **Refresh** for an immediate update.
 
 | Status | Meaning |
 |---|---|

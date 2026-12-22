@@ -101,7 +101,7 @@
 },
 {
   "route": "/monitoring/overview",
-  "title": "Monitoring dashboard",
+  "title": "Monitoring health",
   "href": "ui/monitoring/overview.html"
 },
 {

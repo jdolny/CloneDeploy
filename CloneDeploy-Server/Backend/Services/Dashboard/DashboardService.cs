@@ -10,6 +10,7 @@ namespace CloneDeploy_Server.Backend.Services;
 public sealed class DashboardService(DashboardQueries queries, ILogger<DashboardService> logger)
 {
     public Task<ServiceResult<DashboardSnapshotDto>> GetAsync(int days) => ExecuteAsync(() => queries.GetAsync(days));
+    public Task<ServiceResult> SaveLayoutAsync(List<DashboardTile>? tiles) => ExecuteAsync(() => queries.SaveLayoutAsync(tiles));
     public Task<ServiceResult<List<DashboardDeviceDto>>> GetDevicesAsync(string bucket, DateTime asOf) => ExecuteAsync(() => queries.GetDevicesAsync(bucket, asOf));
     public Task<ServiceResult<List<DashboardFleetDeviceDto>>> GetFleetDevicesAsync(string bucket, DateTime asOf, string? version, string? macVersion,
         string? linuxVersion = null, string? linuxArm64Version = null) =>

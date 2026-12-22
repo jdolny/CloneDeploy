@@ -1,0 +1,88 @@
+<div class="d-flex align-center gap-2 flex-wrap mb-4">
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.RestartAlt" OnClick="Reset" Disabled="Busy">@Loc["Dashboard.Restore"]</MudButton>
+    <MudSpacer />
+    <MudButton OnClick="Cancel" Disabled="Busy">@Loc["Common.Cancel"]</MudButton>
+    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Save" Disabled="Busy">@Loc["Common.Save"]</MudButton>
+</div>
+<div class="layout-grid">
+    @foreach (var tile in _items)
+    {
+        var index = _items.IndexOf(tile);
+        var name = Loc[Title(tile.Card)].Value;
+        <div @key="tile.Card" class="layout-tile span-@tile.Width @(tile.Visible ? "" : "hidden-card") @(_dragged == tile.Card ? "dragging" : "")"
+             @ondragover:preventDefault @ondrop="() => Drop(index)" @ondrop:preventDefault>
+            <div class="d-flex align-center gap-1">
+                <span class="grip" draggable="true" @ondragstart="() => _dragged = tile.Card" @ondragend="() => _dragged = null">
+                    <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
+                </span>
+                <MudCheckBox T="bool" Color="Color.Primary" Value="tile.Visible" Label="@name"
+                             ValueChanged="@(on => Update(index, tile with { Visible = on }))" Disabled="Busy" />
+            </div>
+            <div class="d-flex align-center gap-1 flex-wrap">
+                <div style="flex:1;min-width:108px">
+                    <MudSelect T="int" Label="@Loc["Dashboard.Width"]" Value="tile.Width" Disabled="@(Busy || !tile.Visible)"
+                               ValueChanged="@(width => Update(index, tile with { Width = width }))" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem Value="3">@Loc["Dashboard.Small"]</MudSelectItem>
+                        <MudSelectItem Value="6">@Loc["Dashboard.Medium"]</MudSelectItem>
+                        <MudSelectItem Value="12">@Loc["Dashboard.Full"]</MudSelectItem>
+                    </MudSelect>
+                </div>
+                <MudTooltip Text="@Loc["Dashboard.Earlier"]"><MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small"
+                    aria-label="@($"{Loc["Dashboard.Earlier"]} {name}")" Disabled="@(Busy || index == 0)" OnClick="@(() => Move(index, index - 1))" /></MudTooltip>
+                <MudTooltip Text="@Loc["Dashboard.Later"]"><MudIconButton Icon="@Icons.Material.Filled.ArrowForward" Size="Size.Small"
+                    aria-label="@($"{Loc["Dashboard.Later"]} {name}")" Disabled="@(Busy || index == _items.Count - 1)" OnClick="@(() => Move(index, index + 1))" /></MudTooltip>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DashboardSnapshotDto Data { get; set; } = null!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback Cancel { get; set; }
+    [Parameter] public EventCallback<List<DashboardTile>?> Saved { get; set; }
+    private List<DashboardTile> _items = [];
+    private DashboardCard? _dragged;
+    private bool _reset;
+
+    protected override void OnInitialized() => _items = [.. Data.Layout];
+
+    private static string Title(DashboardCard card) => card switch
+    {
+        DashboardCard.ServerHealth => "Dashboard.Health.Title",
+        DashboardCard.Certificates => "Dashboard.Certificates.Title",
+        DashboardCard.Agents or DashboardCard.Updates => "Dashboard.Fleet." + card,
+        DashboardCard.Active or DashboardCard.Recoveries or DashboardCard.Bandwidth => "Monitoring." + card,
+        DashboardCard.Health => "Dashboard.MonitoringHealth",
+        _ => "Dashboard." + card
+    };
+
+    private void Reset()
+    {
+        _items = DashboardLayout.Read(null, Data);
+        _reset = true;
+    }
+
+    private void Update(int index, DashboardTile tile)
+    {
+        _items[index] = tile;
+        _reset = false;
+    }
+
+    private void Drop(int index)
+    {
+        Move(_items.FindIndex(t => t.Card == _dragged), index);
+        _dragged = null;
+    }
+
+    private void Move(int from, int to)
+    {
+        if (Busy || from < 0 || to < 0 || to >= _items.Count || from == to) return;
+        var tile = _items[from];
+        _items.RemoveAt(from);
+        _items.Insert(to, tile);
+        _reset = false;
+    }
+
+    private Task Save() => Saved.InvokeAsync(_reset ? null : _items);
+}

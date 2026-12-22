@@ -9,6 +9,7 @@ public class AppUserOptions
     public int Id { get; set; }
     public int AppUserId { get; set; }
     public ColorMode ColorMode { get; set; }
+    public string? DashboardLayout { get; set; }
     public string? Language { get; set; }
 
     public AppUser AppUser { get; set; } = null!;

@@ -1,5 +1,4 @@
-<MudItem xs="12" sm="6" lg="4">
-    <MudPaper Elevation="2" Class="pa-4">
+    <MudPaper Elevation="2" Class="pa-4" Style="height:100%">
         <MudText Typo="Typo.h6">@Loc["Dashboard.Certificates.Title"]</MudText>
         <MudText Typo="Typo.caption">@Loc["Dashboard.Certificates.Scope"]</MudText>
         @foreach (var expired in new[] { false, true })
@@ -11,7 +10,6 @@
             </button>
         }
     </MudPaper>
-</MudItem>
 
 @code {
     [Parameter] public List<DashboardCertificateDto> Certificates { get; set; } = [];

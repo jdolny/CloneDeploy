@@ -818,6 +818,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<int>("ColorMode")
                         .HasColumnType("integer");
 
+                    b.Property<string>("DashboardLayout")
+                        .HasColumnType("text");
+
                     b.Property<string>("Language")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");

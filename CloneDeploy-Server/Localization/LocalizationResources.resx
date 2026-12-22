@@ -804,6 +804,23 @@
     <value>Administrator access is required to manage user groups.</value>
   </data>
   <data name="UserGroup.PermissionsSaved" xml:space="preserve"><value>Group permissions updated.</value></data>
+  <data name="Dashboard.Customize" xml:space="preserve"><value>Customize dashboard</value></data>
+  <data name="Dashboard.Restore" xml:space="preserve"><value>Reset to defaults</value></data>
+  <data name="Dashboard.Width" xml:space="preserve"><value>Card width</value></data>
+  <data name="Dashboard.Small" xml:space="preserve"><value>Small</value></data>
+  <data name="Dashboard.Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Dashboard.Full" xml:space="preserve"><value>Full width</value></data>
+  <data name="Dashboard.Earlier" xml:space="preserve"><value>Move earlier</value></data>
+  <data name="Dashboard.Later" xml:space="preserve"><value>Move later</value></data>
+  <data name="Dashboard.MonitoringHealth" xml:space="preserve"><value>Monitoring health</value></data>
+  <data name="Dashboard.Platforms" xml:space="preserve"><value>Devices by platform</value></data>
+  <data name="Dashboard.Unreachable" xml:space="preserve"><value>Unreachable devices</value></data>
+  <data name="Dashboard.FailedServices" xml:space="preserve"><value>Failed services</value></data>
+  <data name="Dashboard.Cpu" xml:space="preserve"><value>Highest CPU utilization</value></data>
+  <data name="Dashboard.Memory" xml:space="preserve"><value>Highest memory utilization</value></data>
+  <data name="Dashboard.Disk" xml:space="preserve"><value>Highest disk usage</value></data>
+  <data name="Dashboard.NoCards" xml:space="preserve"><value>No cards selected</value></data>
+  <data name="Dashboard.RefreshedAt" xml:space="preserve"><value>Refreshed {0}</value></data>
   <data name="Dashboard.Title" xml:space="preserve"><value>Dashboard</value></data>
   <data name="Dashboard.ActivityRange" xml:space="preserve"><value>Activity</value></data>
   <data name="Dashboard.SevenDays" xml:space="preserve"><value>Last 7 days</value></data>

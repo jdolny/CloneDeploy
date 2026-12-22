@@ -1,0 +1,126 @@
+@using CloneDeploy_Server.UI.Pages.Monitoring
+
+<MudPaper Class="pa-4" Elevation="2" Style="height:100%;overflow:auto">
+    <div class="d-flex align-center gap-2 mb-3 flex-wrap">
+        <MudText Typo="Typo.h6">@Loc[Title]</MudText>
+        <MudSpacer />
+        <MudLink Href="@Link">@Loc[LocKeys.Dashboard.ViewAll]</MudLink>
+    </div>
+    @if (Card == DashboardCard.Bandwidth)
+    {
+        <MudSimpleTable Dense="true" Elevation="0">
+            <thead><tr>
+                <th>@Loc["Monitoring.InterfaceName"]</th>
+                <th>@Loc["Monitoring.Inbound"]</th>
+                <th>@Loc["Monitoring.Outbound"]</th>
+                <th>@Loc["Monitoring.PortLoad"]</th>
+            </tr></thead>
+            <tbody>
+                @foreach (var row in Ports.OrderByDescending(p => p.Utilization).Take(5))
+                {
+                    <tr>
+                        <td><MudLink Href="@($"/monitoring/targets/{row.TargetId}?bandwidth={row.Port.Index}")">@row.Target / @row.Port.Name</MudLink></td>
+                        <td>@TrafficChart.Rate(row.InBps)</td>
+                        <td>@TrafficChart.Rate(row.OutBps)</td>
+                        <td>@(row.Utilization is double load ? $"{load:0.#}%" : "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        @if (Ports.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+    }
+    else if (Overview is { } data)
+    {
+        @switch (Card)
+        {
+            case DashboardCard.Health:
+                <div class="health-grid">
+                    @foreach (var status in Statuses)
+                    {
+                        <a class="health-count" href="@($"/monitoring/overview?health={status}")">
+                            <MudText Typo="Typo.h4" Color="@Tint(status)">@data.Counts.GetValueOrDefault(status)</MudText>
+                            <span>@Loc["Monitoring.Health" + status]</span>
+                        </a>
+                    }
+                </div>
+                break;
+            case DashboardCard.Active:
+            case DashboardCard.Recoveries:
+                <MonitorIncidents Title="@Loc[Title]" Rows="@(Card == DashboardCard.Active ? data.Active : data.Recoveries)"
+                                  Embedded="true" ShowDevice="true" Changed="Changed" />
+                break;
+            case DashboardCard.Unreachable:
+            case DashboardCard.FailedServices:
+                var issues = Issues(data).Take(5).ToList();
+                @if (issues.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+                @foreach (var row in issues)
+                {
+                    <div class="entry">
+                        @if (row.Url == null) { <span>@row.Name</span> }
+                        else { <MudLink Href="@row.Url">@row.Name</MudLink> }
+                        <MudText Typo="Typo.caption">@Loc[row.Kind]</MudText>
+                    </div>
+                }
+                break;
+            default:
+                var rows = data.Highest.GetValueOrDefault(Card) ?? [];
+                @if (rows.Count == 0) { <MudText>@Loc["Monitoring.Empty"]</MudText> }
+                @foreach (var row in rows)
+                {
+                    <div class="entry">
+                        @if (data.CanViewDevices)
+                        {
+                            <MudLink Href="@($"/devices/manage/{row.DeviceId}?tab=monitoring")">@row.Name</MudLink>
+                        }
+                        else { <span>@row.Name</span> }
+                        <strong>@($"{row.Value:0.#}%")</strong>
+                    </div>
+                }
+                break;
+        }
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public DashboardCard Card { get; set; }
+    [Parameter] public MonitoringOverview? Overview { get; set; }
+    [Parameter] public List<PortView> Ports { get; set; } = [];
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private string Title => Card switch
+    {
+        DashboardCard.Health => "Dashboard.MonitoringHealth",
+        DashboardCard.Active or DashboardCard.Recoveries or DashboardCard.Bandwidth => "Monitoring." + Card,
+        _ => "Dashboard." + Card
+    };
+
+    private string Link => Card switch
+    {
+        DashboardCard.Active => "/monitoring/alerts",
+        DashboardCard.Recoveries => "/monitoring/history",
+        DashboardCard.Unreachable => "/monitoring/overview?health=Unreachable",
+        DashboardCard.FailedServices => "/monitoring/services",
+        DashboardCard.Cpu or DashboardCard.Memory or DashboardCard.Disk => "/monitoring/devices",
+        _ => "/monitoring/overview"
+    };
+
+    private static readonly MonitoringHealth[] Statuses = [MonitoringHealth.Critical, MonitoringHealth.Warning,
+        MonitoringHealth.NoAlerts, MonitoringHealth.Unknown, MonitoringHealth.Unreachable];
+    private static Color Tint(MonitoringHealth status) => status switch
+    {
+        MonitoringHealth.Critical => Color.Error, MonitoringHealth.Warning => Color.Warning,
+        MonitoringHealth.NoAlerts => Color.Success, _ => Color.Default
+    };
+
+    private IEnumerable<(string Name, string? Url, string Kind)> Issues(MonitoringOverview data)
+    {
+        if (Card == DashboardCard.Unreachable)
+            foreach (var d in data.Devices.Where(d => d.Health == MonitoringHealth.Unreachable))
+                yield return (d.Name, data.CanViewDevices ? $"/devices/manage/{d.Id}?tab=monitoring" : null, "Monitoring.Device");
+        foreach (var n in data.Network.Where(n => Card == DashboardCard.Unreachable
+                     ? !n.IsService && n.Health == MonitoringHealth.Unreachable : n.IsService && n.Failed)
+                     .OrderByDescending(n => n.Alerts).ThenBy(n => n.Name))
+            yield return (n.Name, $"/monitoring/{(n.IsService ? "services" : "targets")}/{n.Id}",
+                n.IsService ? "Monitoring.Failed" : "Monitoring.NetworkTarget");
+    }
+}
