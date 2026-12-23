@@ -6606,4 +6606,7 @@ Please describe your issue:
   <data name="Monitoring.MappingMinimum" xml:space="preserve"><value>Minimum</value></data>
   <data name="Monitoring.MappingMaximum" xml:space="preserve"><value>Maximum</value></data>
   <data name="Monitoring.MappingAverage" xml:space="preserve"><value>Average</value></data>
+  <data name="Policy.Clone" xml:space="preserve"><value>Clone policy</value></data>
+  <data name="Policy.CopyName" xml:space="preserve"><value>Copy of {0}</value></data>
+  <data name="Policy.CloneHint" xml:space="preserve"><value>All settings and assignments from “{0}” will be copied. The new policy will be inactive.</value></data>
 </root>

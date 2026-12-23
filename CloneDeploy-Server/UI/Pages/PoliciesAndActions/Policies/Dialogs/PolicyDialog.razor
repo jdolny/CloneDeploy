@@ -1,14 +1,21 @@
 @inject PolicyService PolicyService
 
 <MudDialog>
-    <TitleContent><MudText Typo="Typo.h6">@Loc[LocKeys.Ui.ManagePoliciesPage.NewPolicy]</MudText></TitleContent>
+    <TitleContent><MudText Typo="Typo.h6">@Loc[Source is null ? LocKeys.Ui.ManagePoliciesPage.NewPolicy : "Policy.Clone"]</MudText></TitleContent>
     <DialogContent>
         <MudForm @ref="_form" Disabled="_saving">
             <MudStack Spacing="3">
                 <MudTextField @bind-Value="_name" Label="@Loc[LocKeys.Common.Name]" Required="true" Variant="Variant.Outlined" />
-                <MudTextField @bind-Value="_description" Label="@Loc[LocKeys.Common.Description]" Lines="4" Variant="Variant.Outlined" />
-                <MudText Typo="Typo.subtitle2">@Loc["Policy.TargetPlatforms"]</MudText>
-                <PlatformSelection @bind-Value="_platforms" ReadOnly="_saving" />
+                @if (Source is null)
+                {
+                    <MudTextField @bind-Value="_description" Label="@Loc[LocKeys.Common.Description]" Lines="4" Variant="Variant.Outlined" />
+                    <MudText Typo="Typo.subtitle2">@Loc["Policy.TargetPlatforms"]</MudText>
+                    <PlatformSelection @bind-Value="_platforms" ReadOnly="_saving" />
+                }
+                else
+                {
+                    <MudText>@Loc["Policy.CloneHint", Source.Name]</MudText>
+                }
             </MudStack>
         </MudForm>
     </DialogContent>
@@ -19,6 +26,13 @@
 </MudDialog>
 
 @code {
+    [Parameter] public Policy? Source { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Source is not null) _name = Loc["Policy.CopyName", Source.Name];
+    }
+
     private void OnCancelClicked() => MudDialog.Cancel();
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     private MudForm _form = null!;
@@ -32,7 +46,9 @@
         await _form.ValidateAsync();
         if (!_form.IsValid) return;
         _saving = true;
-        var result = await PolicyService.CreateAsync(_name, _description, _platforms);
+        var result = Source is null
+            ? await PolicyService.CreateAsync(_name, _description, _platforms)
+            : await PolicyService.CloneAsync(Source.Id, _name);
         _saving = false;
         if (result.Success) MudDialog.Close(DialogResult.Ok(result.Data!.Id));
         else Snackbar.Add(Loc[result.Error.Code, result.Error.Args], Severity.Error);

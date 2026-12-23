@@ -102,6 +102,11 @@
             <CellTemplate>
                 @if (!context.Item.Archived && context.Item.ArchivedAtUtc is null)
                 {
+                    <MudTooltip Placement="Placement.Left" Text="@Loc["Policy.Clone"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Color="Color.Primary"
+                                       OnClick="@Snackbar.GuardAction(() => _busy || !_canEdit, UiText.Get(LocKeys.Ui.TargetPolicies.YouDoNotHavePermissionToEditPolicies), () => OpenPolicyDialogAsync(context.Item))"
+                                       Disabled="_busy" aria-label="@Loc["Policy.Clone"]" />
+                    </MudTooltip>
                     <MudTooltip Placement="Placement.Left" Text="@(UiText.Get(LocKeys.Ui.ManagePoliciesPage.Archive0, (context.Item.Name)))"><MudIconButton Icon="@Icons.Material.Filled.Archive" Color="Color.Primary" OnClick="@Snackbar.GuardAction(() => _busy || !_canEdit, UiText.Get(LocKeys.Ui.TargetPolicies.YouDoNotHavePermissionToEditPolicies), () => OnPolicyActionClicked(UiText.Get(LocKeys.Policy.Archive), [context.Item]))" Disabled="@(_busy)" aria-label="@Loc[LocKeys.Ui.ManagePoliciesPage.ArchivePolicy]" /></MudTooltip>
                 }
                 else
@@ -168,10 +173,12 @@
     }
     private async Task SearchChanged(string? value) { _search = value; await LoadAsync(); }
     private async Task ArchivedChanged(bool value) { _includeArchived = value; await LoadAsync(); }
-    private async Task OnNewClicked()
+    private Task OnNewClicked() => OpenPolicyDialogAsync(null);
+    private async Task OpenPolicyDialogAsync(Policy? source)
     {
         if (_busy || !_canEdit) return;
-        var dialog = await Dialog.ShowAsync<PolicyDialog>(Constants.UI.StandardDialogBox);
+        var parameters = new DialogParameters<PolicyDialog> { { x => x.Source, source } };
+        var dialog = await Dialog.ShowAsync<PolicyDialog>(parameters, Constants.UI.StandardDialogBox);
         if (await dialog.Result is { Canceled: false, Data: int id }) Navigation.NavigateTo($"/policies/{id}");
     }
     private Task OnArchiveSelectedClicked() => OnPolicyActionClicked("Archive", _selectedItems.ToArray());

@@ -15618,4 +15618,7 @@ Bitte beschreiben Sie Ihr Problem:
   <data name="Policy.NoPlatformWork" xml:space="preserve">
     <value>Keine passenden Aufgaben auf dieser Plattform.</value>
   </data>
+  <data name="Policy.Clone" xml:space="preserve"><value>Richtlinie klonen</value></data>
+  <data name="Policy.CopyName" xml:space="preserve"><value>Kopie von {0}</value></data>
+  <data name="Policy.CloneHint" xml:space="preserve"><value>Alle Einstellungen und Zuweisungen von „{0}“ werden kopiert. Die neue Richtlinie ist inaktiv.</value></data>
 </root>

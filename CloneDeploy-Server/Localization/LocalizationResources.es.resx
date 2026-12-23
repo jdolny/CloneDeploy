@@ -15618,4 +15618,7 @@ Por favor, describa su problema:
   <data name="Policy.NoPlatformWork" xml:space="preserve">
     <value>No hay tareas aplicables en esta plataforma.</value>
   </data>
+  <data name="Policy.Clone" xml:space="preserve"><value>Clonar política</value></data>
+  <data name="Policy.CopyName" xml:space="preserve"><value>Copia de {0}</value></data>
+  <data name="Policy.CloneHint" xml:space="preserve"><value>Se copiarán todos los ajustes y asignaciones de «{0}». La nueva política estará inactiva.</value></data>
 </root>

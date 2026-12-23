@@ -39,7 +39,13 @@ public sealed class PolicyAdministration(
         return ServiceResult<List<Policy>>.Ok(await query.Include(x => x.PolicyTags).OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync());
     }
 
-    public async Task<ServiceResult<Policy>> CreateAsync(string name, string? description, PolicyPlatforms platforms = PolicyPlatforms.All)
+    public Task<ServiceResult<Policy>> CreateAsync(string name, string? description, PolicyPlatforms platforms = PolicyPlatforms.All) =>
+        CreatePolicyAsync(name, description, platforms, null);
+
+    public Task<ServiceResult<Policy>> CloneAsync(int sourceId, string name) =>
+        CreatePolicyAsync(name, null, PolicyPlatforms.All, sourceId);
+
+    private async Task<ServiceResult<Policy>> CreatePolicyAsync(string name, string? description, PolicyPlatforms platforms, int? sourceId)
     {
         var user = (await authentication.GetAuthenticationStateAsync()).User;
         if (!(await authorization.AuthorizeAsync(user, Constants.Permissions.PolicyView)).Succeeded)
@@ -52,11 +58,48 @@ public sealed class PolicyAdministration(
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         name = name.Trim();
         if (await db.Policies.AnyAsync(x => x.Name.ToLower() == name.ToLower())) return ServiceResult<Policy>.Fail(ErrorKeys.Common.AlreadyExists, name);
-        if (!PolicyPlatformRules.Valid(platforms)) return ServiceResult<Policy>.Fail("Policy.Validation", "Select at least one target platform.");
-        var policy = new Policy { Platforms = platforms, Name = name, Description = description, Guid = Guid.NewGuid(), StartDateUtc = DateTime.UtcNow.Date };
+        Policy policy;
+        if (sourceId is int id)
+        {
+            // Copy the saved configuration, leaving activation and run history on the source.
+            var copy = await db.Policies.AsNoTracking().AsSplitQuery()
+                .Include(x => x.PolicyActions).Include(x => x.PolicyTags)
+                .Include(x => x.GroupPolicies).Include(x => x.DirectoryOuPolicies)
+                .SingleOrDefaultAsync(x => x.Id == id && !x.Archived && x.ArchivedAtUtc == null);
+            if (copy is null) return ServiceResult<Policy>.Fail(ErrorKeys.Common.NotFound, id);
+            copy.Id = 0;
+            copy.Name = name;
+            copy.Hash = null;
+            copy.ExecutionRevision = 0;
+            foreach (var action in copy.PolicyActions) action.Id = action.PolicyId = 0;
+            foreach (var tag in copy.PolicyTags) tag.Id = tag.PolicyId = 0;
+            foreach (var group in copy.GroupPolicies) group.Id = group.PolicyId = 0;
+            foreach (var ou in copy.DirectoryOuPolicies) ou.PolicyId = 0;
+            policy = copy;
+        }
+        else
+        {
+            if (!PolicyPlatformRules.Valid(platforms)) return ServiceResult<Policy>.Fail("Policy.Validation", "Select at least one target platform.");
+            policy = new Policy { Platforms = platforms, Name = name, Description = description, StartDateUtc = DateTime.UtcNow.Date };
+        }
+        policy.Guid = Guid.NewGuid();
         db.Policies.Add(policy);
         await db.SaveChangesAsync();
-        if (!await AuditAsync(db, policy, AuditType.Create, "General"))
+        if (sourceId is int originalId)
+        {
+            var deviceIds = await db.DevicePolicies.Where(x => x.PolicyId == originalId)
+                .Select(x => x.DeviceId).ToListAsync();
+            db.DevicePolicies.AddRange(deviceIds.Select(deviceId => new DevicePolicy { DeviceId = deviceId, PolicyId = policy.Id }));
+
+            var access = await db.Set<PolicyUserAccess>().AsNoTracking().SingleOrDefaultAsync(x => x.PolicyId == originalId);
+            if (access is not null)
+            {
+                access.PolicyId = policy.Id;
+                access.Revision = Guid.NewGuid();
+                db.Add(access);
+            }
+        }
+        if (!await AuditAsync(db, policy, AuditType.Create, sourceId.HasValue ? $"Clone of policy {sourceId}" : "General"))
             return ServiceResult<Policy>.Fail("Policy.Forbidden");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();

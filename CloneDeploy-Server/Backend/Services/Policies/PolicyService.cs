@@ -27,6 +27,8 @@ public sealed class PolicyService(
 
     public Task<ServiceResult<Policy>> CreateAsync(string name, string? description, PolicyPlatforms platforms = PolicyPlatforms.All) => ExecuteAsync(() => policies.CreateAsync(name, description, platforms));
 
+    public Task<ServiceResult<Policy>> CloneAsync(int sourceId, string name) => ExecuteAsync(() => policies.CloneAsync(sourceId, name));
+
     public Task<ServiceResult<PolicyDetailsDto>> GetDetailsAsync(int id) => ExecuteAsync(() => policies.GetDetailsAsync(id));
 
     public Task<ServiceResult<List<PolicyRelationDto>>> GetRelationsAsync(int id) => ExecuteAsync(() => policies.GetRelationsAsync(id));

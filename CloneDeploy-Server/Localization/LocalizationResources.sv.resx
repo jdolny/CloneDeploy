@@ -15618,4 +15618,7 @@ Beskriv ditt problem:
   <data name="Policy.NoPlatformWork" xml:space="preserve">
     <value>Inga tillämpliga uppgifter på denna plattform.</value>
   </data>
+  <data name="Policy.Clone" xml:space="preserve"><value>Klona princip</value></data>
+  <data name="Policy.CopyName" xml:space="preserve"><value>Kopia av {0}</value></data>
+  <data name="Policy.CloneHint" xml:space="preserve"><value>Alla inställningar och tilldelningar från ”{0}” kopieras. Den nya principen blir inaktiv.</value></data>
 </root>
