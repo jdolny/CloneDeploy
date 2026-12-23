@@ -1,5 +1,3 @@
-using System.Management;
-
 namespace CloneDeploy_Agent;
 
 internal static class EnrollmentHardware
@@ -10,15 +8,10 @@ internal static class EnrollmentHardware
     {
         try
         {
-            using var query = new ManagementObjectSearcher("SELECT UUID FROM Win32_ComputerSystemProduct");
-            query.Options.Timeout = QueryTimeout;
-            using var results = query.Get();
-
-            foreach (ManagementObject row in results)
-                using (row)
-                    return row["UUID"]?.ToString();
+            foreach (var row in Wmi.Query("SELECT UUID FROM Win32_ComputerSystemProduct", timeout: QueryTimeout))
+                return row["UUID"]?.ToString();
         }
-        catch (Exception ex) when (ex is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is TimeoutException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
         {
             // Enrollment can still match an Ethernet MAC or a pre-provisioned hostname.
         }

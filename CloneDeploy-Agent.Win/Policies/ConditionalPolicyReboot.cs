@@ -1,4 +1,3 @@
-using System.Management;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using CloneDeploy_Agent.Contracts;
@@ -62,12 +61,9 @@ internal sealed class ConditionalPolicyReboot(string stateDirectory, ILogger? lo
 
     private static string WindowsBootId()
     {
-        using var search = new ManagementObjectSearcher("SELECT LastBootUpTime FROM Win32_OperatingSystem");
-        using var results = search.Get();
-        foreach (ManagementObject item in results)
+        foreach (var item in Wmi.Query("SELECT LastBootUpTime FROM Win32_OperatingSystem"))
         {
-            using (item)
-                if (item["LastBootUpTime"] is string value && !string.IsNullOrWhiteSpace(value)) return value;
+            if (item["LastBootUpTime"] is string value && !string.IsNullOrWhiteSpace(value)) return value;
         }
         throw new InvalidOperationException("Windows boot identity is unavailable.");
     }

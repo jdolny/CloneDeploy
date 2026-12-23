@@ -1,4 +1,3 @@
-using System.Management;
 using System.Net.Http.Json;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
@@ -21,19 +20,15 @@ public sealed partial class AgentImagingBoot
         await CheckAsync(plan.ServerUrl, ct);
         if (capture.Format == "Ffu")
         {
-            using var partitions = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT * FROM MSFT_Partition");
-            using var rows = partitions.Get();
+            const string storage = @"root\Microsoft\Windows\Storage";
             uint? disk = null;
-            foreach (ManagementObject partition in rows)
-            using (partition)
+            foreach (var partition in Wmi.Query("SELECT * FROM MSFT_Partition", storage))
                 if (Convert.ToChar(partition["DriveLetter"]) == Environment.SystemDirectory[0])
                     disk = Convert.ToUInt32(partition["DiskNumber"]);
             if (disk is null) throw new InvalidOperationException("Cannot identify the Windows disk for FFU capture.");
-            using var disks = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", $"SELECT * FROM MSFT_Disk WHERE Number = {disk.Value}");
-            using var diskRows = disks.Get();
             var gpt = false;
-            foreach (ManagementObject row in diskRows)
-            using (row) gpt = Convert.ToUInt32(row["PartitionStyle"]) == 2;
+            foreach (var row in Wmi.Query($"SELECT * FROM MSFT_Disk WHERE Number = {disk.Value}", storage))
+                gpt = Convert.ToUInt32(row["PartitionStyle"]) == 2;
             if (!gpt) throw new InvalidOperationException("FFU capture requires a GPT Windows disk. Select a WIM image for this computer.");
         }
         if (plan.DeviceGuid != identity.State.DeviceGuid || plan.Files.Length != 2
@@ -78,15 +73,13 @@ public sealed partial class AgentImagingBoot
     {
         await CheckAsync(capture.Boot.ServerUrl, ct);
         // Scripts may have changed encryption after the profile's decryption step.
-        using var volumes = new ManagementObjectSearcher(@"root\CIMV2\Security\MicrosoftVolumeEncryption",
-            "SELECT * FROM Win32_EncryptableVolume");
-        using var found = volumes.Get();
-        foreach (ManagementObject volume in found)
-        using (volume)
+        foreach (var volume in Wmi.Query("SELECT * FROM Win32_EncryptableVolume",
+                     @"root\CIMV2\Security\MicrosoftVolumeEncryption"))
         {
             if (capture.Format != "Ffu" && !string.Equals(Convert.ToString(volume["DriveLetter"]), Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) continue;
-            using var conversion = volume.InvokeMethod("GetConversionStatus", null, null);
-            if (Convert.ToUInt32(conversion["ReturnValue"]) != 0 || Convert.ToUInt32(conversion["ConversionStatus"]) != 0)
+            var decrypted = volume.Invoke("GetConversionStatus", result =>
+                result["ReturnValue"] is 0u && result["ConversionStatus"] is 0u);
+            if (!decrypted)
                 throw new InvalidOperationException("Capture volumes must be fully decrypted before automatic capture.");
         }
         using var client = Client();

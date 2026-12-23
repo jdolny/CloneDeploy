@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Management;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -26,8 +25,8 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(20);
 
     // Win32_OperatingSystem.ProductType identifies domain controllers (2) and servers (3).
-    private static bool IsMissingServerProvider(long productType, string section, ManagementStatus status) =>
-        productType is 2 or 3 && section is "Antivirus" or "BitLocker" && status == ManagementStatus.InvalidNamespace;
+    private static bool IsMissingServerProvider(long productType, string section, int status) =>
+        productType is 2 or 3 && section is "Antivirus" or "BitLocker" && status == Wmi.InvalidNamespace;
 
     public AgentInventory Collect(CancellationToken ct)
     {
@@ -42,7 +41,7 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
             {
                 return collect();
             }
-            catch (ManagementException ex) when (IsMissingServerProvider(productType, name, ex.ErrorCode))
+            catch (COMException ex) when (IsMissingServerProvider(productType, name, ex.ErrorCode))
             {
                 return null;
             }
@@ -255,27 +254,22 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
 
     private static List<T> Query<T>(
         string query,
-        Func<ManagementBaseObject, T> map,
+        Func<Wmi.Row, T> map,
         string scope = @"root\cimv2")
     {
-        using var searcher = new ManagementObjectSearcher(scope, $"SELECT * FROM {query}");
-        searcher.Options.Timeout = QueryTimeout;
-        using var rows = searcher.Get();
         var results = new List<T>();
-
-        foreach (ManagementBaseObject row in rows)
-            using (row)
-                results.Add(map(row));
+        foreach (var row in Wmi.Query($"SELECT * FROM {query}", scope, QueryTimeout))
+            results.Add(map(row));
 
         return results;
     }
 
-    private static string Text(ManagementBaseObject row, string property) => Convert.ToString(
+    private static string Text(Wmi.Row row, string property) => Convert.ToString(
                                 row[property],
                                 CultureInfo.InvariantCulture)?.Trim()
                             ?? "";
 
-    private static long Number(ManagementBaseObject row, string property) => Convert.ToInt64(
+    private static long Number(Wmi.Row row, string property) => Convert.ToInt64(
         row[property],
         CultureInfo.InvariantCulture);
 

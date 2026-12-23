@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Management;
 using System.Security;
 using CloneDeploy_Agent.Contracts;
 using Microsoft.Win32;
@@ -241,7 +240,7 @@ public static class WindowsUpdateConfigurationCollector
                         result[$"{path}\\{row["valueName"]}"] = names.GetValueOrDefault(id, id);
                 });
         }
-        catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        catch (Exception ex) when (ex is TimeoutException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
             snapshot.UnavailableSources.Add("Group Policy attribution (RSoP)");
             logger.LogDebug(ex, "Windows Update Group Policy attribution unavailable");
@@ -249,15 +248,10 @@ public static class WindowsUpdateConfigurationCollector
 
         return result;
 
-        static void Query(string query, Action<ManagementBaseObject> read)
+        static void Query(string query, Action<Wmi.Row> read)
         {
-            using var searcher = new ManagementObjectSearcher(@"root\RSOP\Computer", query);
-            searcher.Options.Timeout = QueryTimeout;
-            using var rows = searcher.Get();
-
-            foreach (ManagementBaseObject row in rows)
-                using (row)
-                    read(row);
+            foreach (var row in Wmi.Query(query, @"root\RSOP\Computer", QueryTimeout))
+                read(row);
         }
     }
 }

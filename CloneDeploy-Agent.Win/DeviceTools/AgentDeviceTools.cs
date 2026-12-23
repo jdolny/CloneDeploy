@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Management;
 using System.ServiceProcess;
 using CloneDeploy_Agent.Contracts;
 
@@ -61,7 +60,8 @@ public sealed class AgentDeviceTools
             return reply;
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception
-                                       or ManagementException or System.ServiceProcess.TimeoutException or UnauthorizedAccessException)
+                                       or System.Runtime.InteropServices.COMException or System.TimeoutException
+                                       or System.ServiceProcess.TimeoutException or UnauthorizedAccessException)
         {
             return AgentDeviceToolReply.Result(
                 request.RequestId,
@@ -104,18 +104,13 @@ public sealed class AgentDeviceTools
 
         if (request.Operation == AgentDeviceOperation.Services)
         {
-            using var search = new ManagementObjectSearcher("SELECT Name, DisplayName, State, StartMode FROM Win32_Service");
-            search.Options.Timeout = QueryTimeout;
-            using var results = search.Get();
             var rows = new List<AgentServiceRow>();
-
-            foreach (ManagementObject item in results)
-                using (item)
-                    rows.Add(new(
-                        Text(item["Name"]),
-                        Text(item["DisplayName"]),
-                        Text(item["State"]),
-                        Text(item["StartMode"])));
+            foreach (var item in Wmi.Query("SELECT Name, DisplayName, State, StartMode FROM Win32_Service", timeout: QueryTimeout))
+                rows.Add(new(
+                    Text(item["Name"]),
+                    Text(item["DisplayName"]),
+                    Text(item["State"]),
+                    Text(item["StartMode"])));
 
             var page = rows.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Skip(request.Offset).Take(AgentDeviceToolReply.PageSize + 1).ToArray();
 

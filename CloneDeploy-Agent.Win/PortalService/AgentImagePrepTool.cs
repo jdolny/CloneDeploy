@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
-using System.Management;
 using System.Runtime.InteropServices;
 using CloneDeploy_Agent.Contracts;
 
@@ -26,21 +25,15 @@ public sealed class AgentImagePrepTool(
         string? manufacturer = null, model = null;
         try
         {
-            using var search = new ManagementObjectSearcher(new ManagementScope("root\\cimv2"),
-                new ObjectQuery("SELECT Manufacturer, Model FROM Win32_ComputerSystem"),
-                new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(10) });
-            using var results = search.Get();
-            foreach (ManagementObject computer in results)
+            foreach (var computer in Wmi.Query("SELECT Manufacturer, Model FROM Win32_ComputerSystem",
+                         timeout: TimeSpan.FromSeconds(10)))
             {
-                using (computer)
-                {
-                    manufacturer = (computer["Manufacturer"] as string)?.Trim();
-                    model = (computer["Model"] as string)?.Trim();
-                }
+                manufacturer = (computer["Manufacturer"] as string)?.Trim();
+                model = (computer["Model"] as string)?.Trim();
                 break;
             }
         }
-        catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is TimeoutException or COMException or UnauthorizedAccessException)
         {
             logger.LogWarning(ex, "Could not read the current computer model; image prep will use the default WinPE environment");
         }

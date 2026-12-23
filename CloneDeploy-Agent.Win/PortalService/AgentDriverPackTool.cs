@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Compression;
-using System.Management;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -35,12 +34,8 @@ public sealed class AgentDriverPackTool(
 
     private static (string Manufacturer, string Model) ReadHardware()
     {
-        using var query = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem");
-        using var results = query.Get();
-
-        foreach (ManagementObject row in results)
-            using (row)
-                return (Convert.ToString(row["Manufacturer"])?.Trim() ?? "", Convert.ToString(row["Model"])?.Trim() ?? "");
+        foreach (var row in Wmi.Query("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
+            return (Convert.ToString(row["Manufacturer"])?.Trim() ?? "", Convert.ToString(row["Model"])?.Trim() ?? "");
 
         throw new InvalidOperationException("The computer's manufacturer and model could not be read.");
     }

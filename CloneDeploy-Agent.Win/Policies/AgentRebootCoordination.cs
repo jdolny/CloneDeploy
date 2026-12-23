@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Management;
 using System.Net.Http.Json;
 using CloneDeploy_Agent.Contracts;
 
@@ -42,7 +41,7 @@ public sealed class AgentRebootCoordination(AgentOptions options, AgentIdentity 
         using var certificate = identity.GetClientCertificate() ?? throw new IOException("Agent certificate unavailable.");
         using var client = http.Create(certificate);
         using var response = await client.PostAsJsonAsync("api/agent/v1/reboot-coordination",
-            new AgentRebootRequest(ManagementDateTimeConverter.ToDateTime(windows.ReadBootId()).ToUniversalTime().ToString("O"), operation), timeout.Token);
+            new AgentRebootRequest(Wmi.BootTimeUtc(windows.ReadBootId()).ToString("O"), operation), timeout.Token);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<AgentRebootDecision>(timeout.Token)
             ?? throw new IOException("Invalid coordination response.");
