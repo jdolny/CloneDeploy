@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CloneDeploy_Server.Backend.Auth;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,14 @@ public sealed class DeviceAccessSession(IHttpContextAccessor http)
     internal async Task<int?> ActorAsync()
     {
         var principal = Circuit == null ? http.HttpContext?.User : (await Circuit.GetAuthenticationStateAsync()).User;
-        if (Circuit == null && principal?.Identity?.IsAuthenticated != true) return null; // workers and agent APIs
+        if (Circuit == null)
+        {
+            if (principal?.Identity?.IsAuthenticated != true) return null; // workers and unauthenticated requests
+            // The agent handler uses a device GUID as NameIdentifier. Its certificate and
+            // device are authorized by the agent endpoints, independently of user group rules.
+            if (principal.Identity.AuthenticationType == AgentCertificateAuthentication.SchemeName &&
+                !principal.Identities.Skip(1).Any()) return null;
+        }
         return principal?.Identity?.IsAuthenticated == true &&
             int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
     }
