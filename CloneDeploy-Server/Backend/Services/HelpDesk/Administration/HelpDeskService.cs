@@ -414,7 +414,8 @@ public sealed class HelpDeskService(ICloneDeployDbFactory factory, IAuthorizatio
             var principal = await principals.CreateAsync(candidate);
             if (!await CanReceiveAsync(principal)) continue;
             var access = await RecipientAccessAsync(principal);
-            if (await Visible(db.HelpTickets, access).AnyAsync(x => x.Id == ticketId, ct)) recipients.Add(candidate.Email.Trim());
+            await using var recipient = await db.ForRecipientAsync(candidate.Id, ct);
+            if (await Visible(recipient.HelpTickets, access).AnyAsync(x => x.Id == ticketId, ct)) recipients.Add(candidate.Email.Trim());
         }
         return recipients.ToArray();
     }

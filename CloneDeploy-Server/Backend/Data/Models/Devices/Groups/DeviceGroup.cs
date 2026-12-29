@@ -14,6 +14,7 @@ namespace CloneDeploy_Server.Backend.Data.Models
         
         public DeviceGroupType Type { get; set; }
         public string? QueryDefinitionJson { get; set; }
+        public long AccessSnapshot { get; internal set; }
         public DateTime? MembershipEvaluatedAtUtc { get; set; }
 
         public int? ImageId { get; set; }

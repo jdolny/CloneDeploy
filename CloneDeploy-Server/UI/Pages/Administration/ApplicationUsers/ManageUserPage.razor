@@ -47,7 +47,7 @@ else if (_appUser is not null)
     </ActionButtons>
 
     <div class="device-detail device-workspace">
-        <ResponsiveTabs PanelOrder="@(new int[] { 0, 1, 2, 3 })" ActivePanelIndex="_activePanelIndex" ActivePanelIndexChanged="OnTabChanged" Class="device-primary-tabs" TabPanelsClass="device-section-content">
+        <ResponsiveTabs PanelOrder="@(new int[] { 0, 1, 2, 3, 4 })" ActivePanelIndex="_activePanelIndex" ActivePanelIndexChanged="OnTabChanged" Class="device-primary-tabs" TabPanelsClass="device-section-content">
             <MudTabPanel Text="@Loc[LocKeys.User.General]" Icon="@Icons.Material.Outlined.Info">
                 <TabHelp Href="ui/administration/users-general.html" Title="@Loc[LocKeys.User.General]" />
                 @if (_activePanelIndex == 0)
@@ -75,9 +75,16 @@ else if (_appUser is not null)
                     </MudStack>
                 }
             </MudTabPanel>
+            <MudTabPanel Text="Device Access" Icon="@Icons.Material.Outlined.Devices">
+                <TabHelp Href="ui/administration/users-device-access.html" Title="Device Access" />
+                @if (_activePanelIndex == 3)
+                {
+                    <DeviceAccessTab UserId="_appUser.Id" @key="_appUser.Id" />
+                }
+            </MudTabPanel>
             <MudTabPanel Class="page-tab-divider" Text="@Loc[LocKeys.User.AuditHistory]" Icon="@Icons.Material.Outlined.History">
                 <TabHelp Href="ui/administration/users-audit.html" Title="@Loc[LocKeys.User.AuditHistory]" />
-                @if (_activePanelIndex == 3)
+                @if (_activePanelIndex == 4)
                 {
                     <MudStack Class="py-4">
                     <AppUserAuditHistoryTab AppUser="@_appUser"/>
@@ -93,7 +100,7 @@ else if (_appUser is not null)
     [Parameter] public int Id { get; set; }
     [Parameter] public string? Tab { get; set; }
 
-    private static readonly string[] TabRoutes = ["general", "options", "permissions", "audit"];
+    private static readonly string[] TabRoutes = ["general", "options", "permissions", "device-access", "audit"];
     private int _activePanelIndex;
     private bool _isLoading = true, _isAdmin, _denied, _isSelf, _resettingMfa;
     private int _mfaResetVersion;

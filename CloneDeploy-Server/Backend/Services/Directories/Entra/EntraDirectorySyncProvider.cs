@@ -27,7 +27,7 @@ public sealed class EntraDirectorySyncProvider(IEntraTokenProvider credentials, 
             "SELECT pg_advisory_xact_lock(hashtextextended('directory-device-reconciliation', 0))", ct);
         // Serialize device creation with agent enrollment and imaging registration.
         await db.Database.ExecuteSqlRawAsync("LOCK TABLE \"Devices\" IN SHARE ROW EXCLUSIVE MODE", ct);
-        var devices = await db.Devices.IgnoreQueryFilters().ToListAsync(ct);
+        var devices = await db.Devices.ToListAsync(ct);
         var reconciliation = DirectoryDeviceReconciler.ReconcileEntra(source.Id, snapshot.Objects, devices);
         db.Devices.AddRange(reconciliation.Additions);
         foreach (var conflict in reconciliation.Conflicts)

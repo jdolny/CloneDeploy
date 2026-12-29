@@ -92,6 +92,10 @@ public sealed class DeviceGroupAdministration(
         if (groups.Any(x => x.Type is not (DeviceGroupType.Manual or DeviceGroupType.Dynamic)))
             return ServiceResult.Fail(ErrorKeys.DeviceGroup.Validation, UiText.Get(LocKeys.Ui.DeviceGroupAdministration.OnlyLocalManualAndDynamicGroupsCanBeDeleted));
 
+        if (await db.Set<DeviceAccessRule>().AnyAsync(r => r.IncludedGroups.Any(id => selected.Contains(id)) ||
+            r.ExcludedGroups.Any(id => selected.Contains(id))))
+            return ServiceResult.Fail(ErrorKeys.DeviceGroup.Validation, "Remove references in Device Access before deleting this group.");
+
         var otherGroups = await db.DeviceGroups.AsNoTracking()
             .Where(x => !selected.Contains(x.Id) && x.QueryDefinitionJson != null).ToListAsync();
         foreach (var other in otherGroups)

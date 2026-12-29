@@ -23,7 +23,7 @@ else if (_group is not null)
         </Content>
     </ActionButtons>
     <div class="device-detail device-workspace">
-        <ResponsiveTabs PanelOrder="@(new int[] { 0, 2, 3, 1 })" ActivePanelIndex="_activePanelIndex" ActivePanelIndexChanged="OnTabChanged" Class="device-primary-tabs" TabPanelsClass="device-section-content">
+        <ResponsiveTabs PanelOrder="@(new int[] { 0, 2, 3, 1, 4 })" ActivePanelIndex="_activePanelIndex" ActivePanelIndexChanged="OnTabChanged" Class="device-primary-tabs" TabPanelsClass="device-section-content">
             <MudTabPanel Text="@Loc[LocKeys.User.General]" Icon="@Icons.Material.Outlined.Info">
                 <TabHelp Href="ui/administration/user-groups-general.html" Title="@Loc[LocKeys.User.General]" />
                 @if (_activePanelIndex == 0)
@@ -58,6 +58,13 @@ else if (_group is not null)
                     </MudStack>
                 }
             </MudTabPanel>
+            <MudTabPanel Text="Device Access" Icon="@Icons.Material.Outlined.Devices">
+                <TabHelp Href="ui/administration/user-groups-device-access.html" Title="Device Access" />
+                @if (_activePanelIndex == 4)
+                {
+                    <DeviceAccessTab GroupId="_group.Id" @key="_group.Id" />
+                }
+            </MudTabPanel>
         </ResponsiveTabs>
     </div>
 }
@@ -65,7 +72,7 @@ else if (_group is not null)
 @code {
     [Parameter] public int Id { get; set; }
     [Parameter] public string? Tab { get; set; }
-    private static readonly string[] TabRoutes = ["general", "permissions", "members", "directory"];
+    private static readonly string[] TabRoutes = ["general", "permissions", "members", "directory", "device-access"];
     private AppUserGroup? _group;
     private bool _loading = true;
     private int _activePanelIndex;

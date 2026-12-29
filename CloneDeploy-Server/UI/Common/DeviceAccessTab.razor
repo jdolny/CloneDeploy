@@ -1,0 +1,112 @@
+@inject DeviceAccessAdministration Access
+
+@if (_editor is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudPaper Class="pa-5 mb-4" Elevation="1">
+        <fieldset disabled="@_busy" style="border:0;padding:0;min-width:0">
+        <MudStack Spacing="3">
+            @if (_editor.Administrator)
+            {
+                <MudAlert Severity="Severity.Info">Administrators have unrestricted device access. These rules only apply without administrator rights.</MudAlert>
+            }
+            @if (_editor.Inherited.Length > 0)
+            {
+                <MudText Typo="Typo.body2">Inherited restrictions from @string.Join(", ", _editor.Inherited)</MudText>
+            }
+            <MudSwitch T="bool" Color="Color.Primary" Label="Enable device access restrictions" @bind-Value="_enabled" @bind-Value:after="Changed" />
+            @if (!_enabled)
+            {
+                <MudText Typo="Typo.body2">@(UserId.HasValue ? "Only restrictions inherited from user groups apply. Without any restrictions, all devices are available." : "This group adds no device restrictions.")</MudText>
+            }
+            else
+            {
+                @Groups(true)
+                @Groups(false)
+                <MudText Typo="Typo.body2">Included groups combine across the user and their user groups. Exclusions always win. Without any included groups, no devices are available.</MudText>
+            }
+            @if (_preview != null)
+            {
+                <MudAlert Severity="Severity.Info">
+                    <strong>@_preview.Count.ToString("N0") devices</strong> · @_preview.Reason
+                    @if (_preview.Names.Length > 0)
+                    {
+                        <div>@string.Join(", ", _preview.Names)@(_preview.Count > _preview.Names.Length ? " …" : "")</div>
+                    }
+                </MudAlert>
+            }
+            <MudStack Row="true" Justify="Justify.FlexEnd">
+                <MudButton Disabled="_busy" OnClick="PreviewAsync" Variant="Variant.Outlined">Preview access</MudButton>
+                <MudButton Disabled="_busy" OnClick="SaveAsync" Color="Color.Primary" Variant="Variant.Filled">Save</MudButton>
+            </MudStack>
+        </MudStack>
+        </fieldset>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public int? UserId { get; set; }
+    [Parameter] public int? GroupId { get; set; }
+    private AccessEditor? _editor;
+    private DeviceAccessRule Rule => _editor!.Rule;
+    private AccessPreview? _preview;
+    private bool _enabled, _busy;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _editor = await Access.LoadAsync(UserId, GroupId);
+        _enabled = _editor.Enabled;
+    }
+
+    private void Changed() => _preview = null;
+
+    private RenderFragment Groups(bool include) => @<MudSelect T="int" Variant="Variant.Outlined" MultiSelection="true"
+        Label="@(include ? "Included Device Groups" : "Excluded Device Groups")"
+        SelectedValues="@(include ? Rule.IncludedGroups : Rule.ExcludedGroups)"
+        SelectedValuesChanged="values => SetGroups(include, values)" ToStringFunc="GroupName">
+        @foreach (var g in _editor!.Groups)
+        {
+            <MudSelectItem Value="@g.Id">@g.Name</MudSelectItem>
+        }
+        @foreach (var id in (include ? Rule.IncludedGroups : Rule.ExcludedGroups).Except(_editor.Groups.Select(x => x.Id)))
+        {
+            <MudSelectItem Value="@id">@GroupName(id)</MudSelectItem>
+        }
+    </MudSelect>;
+
+    private string GroupName(int id) => _editor!.Groups.FirstOrDefault(x => x.Id == id)?.Name ?? $"Unavailable group #{id}";
+    private void SetGroups(bool include, IEnumerable<int>? values)
+    {
+        if (include) Rule.IncludedGroups = values?.ToArray() ?? [];
+        else Rule.ExcludedGroups = values?.ToArray() ?? [];
+        Changed();
+    }
+
+    private async Task PreviewAsync()
+    {
+        _busy = true;
+        try { _preview = await Access.PreviewAsync(Rule, _enabled); }
+        finally { _busy = false; }
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        try
+        {
+            if (await Access.SaveAsync(Rule, _enabled) is string error) Snackbar.Add(error, Severity.Error);
+            else
+            {
+                await LoadAsync();
+                Changed();
+                Snackbar.Add("Device access saved.", Severity.Success);
+            }
+        }
+        finally { _busy = false; }
+    }
+}

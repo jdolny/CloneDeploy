@@ -19,6 +19,7 @@ public sealed class DynamicDeviceGroupRunner(ICloneDeployDbFactory factory, ILog
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
         // Keep the graph and manual memberships stable for the entire pass.
         await DeviceGroupDependencies.LockAsync(db, ct);
+        var snapshot = await AccessSnapshotAsync(db, ct);
         var groups = await db.DeviceGroups.AsNoTracking().ToDictionaryAsync(x => x.Id, ct);
         var targets = groups.Values.Where(x => x.Type == DeviceGroupType.Dynamic && x.QueryDefinitionJson != null)
             .OrderBy(x => x.Id).ToList();
@@ -62,7 +63,7 @@ public sealed class DynamicDeviceGroupRunner(ICloneDeployDbFactory factory, ILog
                 var (query, error) = await DeviceQueryBuilder.BuildAsync(db, definition, ct);
                 if (error is not null) throw new InvalidOperationException(error);
                 db.Attach(group);
-                var count = await ReplaceMembershipAsync(db, group, query!, ct);
+                var count = await ReplaceMembershipAsync(db, snapshot, group, query!, ct);
                 await db.SaveChangesAsync(ct);
                 outcomes[group.Id] = new(new(group.Id, count, group.MembershipEvaluatedAtUtc!.Value), null);
             }
@@ -87,6 +88,7 @@ public sealed class DynamicDeviceGroupRunner(ICloneDeployDbFactory factory, ILog
             db.Database.SetCommandTimeout(30);
             await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
             await DeviceGroupDependencies.LockAsync(db, ct);
+            var snapshot = await AccessSnapshotAsync(db, ct);
             var groups = await db.DeviceGroups.ToDictionaryAsync(x => x.Id, ct);
             if (!groups.TryGetValue(groupId, out var group))
                 return new(null, "Device group not found.");
@@ -107,7 +109,7 @@ public sealed class DynamicDeviceGroupRunner(ICloneDeployDbFactory factory, ILog
                 var definition = DeviceQueryDefinitionDto.Parse(current.QueryDefinitionJson!);
                 var (query, error) = await DeviceQueryBuilder.BuildAsync(db, definition, ct);
                 if (error is not null) return new(null, $"{current.Name}: {error}");
-                var members = await ReplaceMembershipAsync(db, current, query!, ct);
+                var members = await ReplaceMembershipAsync(db, snapshot, current, query!, ct);
                 // Persist each dependency before evaluating its parents, but commit the whole
                 // chain together so a failure preserves every previous membership snapshot.
                 await db.SaveChangesAsync(ct);
@@ -123,11 +125,16 @@ public sealed class DynamicDeviceGroupRunner(ICloneDeployDbFactory factory, ILog
         }
     }
 
-    private static async Task<int> ReplaceMembershipAsync(CloneDeployDbContext db, DeviceGroup group, IQueryable<Device> query, CancellationToken ct)
+    // Transactions below xmin have finished before any membership query in this pass.
+    private static Task<long> AccessSnapshotAsync(CloneDeployDbContext db, CancellationToken ct) =>
+        db.Database.SqlQueryRaw<long>("SELECT pg_snapshot_xmin(pg_current_snapshot())::text::bigint AS \"Value\"").SingleAsync(ct);
+
+    private static async Task<int> ReplaceMembershipAsync(CloneDeployDbContext db, long snapshot, DeviceGroup group, IQueryable<Device> query, CancellationToken ct)
     {
         var ids = await query.Select(x => x.Id).ToListAsync(ct);
         await db.DeviceGroupMemberships.Where(x => x.DeviceGroupId == group.Id).ExecuteDeleteAsync(ct);
         db.DeviceGroupMemberships.AddRange(ids.Select(deviceId => new DeviceGroupMembership { DeviceGroupId = group.Id, DeviceId = deviceId }));
+        group.AccessSnapshot = snapshot;
         group.MembershipEvaluatedAtUtc = DateTime.UtcNow;
         return ids.Count;
     }

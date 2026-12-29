@@ -27,6 +27,10 @@ internal static class ImagingPermissions
         if (access.Managed && !access.Allowed) return false;
         if (access.Allowed && access.Administrator) return true;
         if (permission == Constants.Permissions.AdminOnly) return false;
+        if (permission is Constants.Permissions.ImagingAccess or Constants.Permissions.ImagerDeploy or
+            Constants.Permissions.ImagerOverride or Constants.Permissions.DeviceAdd or Constants.Permissions.DeviceGroupDeployMulticast &&
+            await db.Set<CloneDeploy_Server.Backend.Data.Models.DeviceAccessRule>().AnyAsync(r => r.AppUserId == userId ||
+                (r.AppUserGroupId.HasValue && access.GroupIds.Contains(r.AppUserGroupId.Value)), ct)) return false;
         if (await db.AppUserRights.AnyAsync(x => x.AppUserId == userId && x.Right == permission, ct)) return true;
         var groups = db.AppUserGroupMemberships.Where(x => x.AppUserId == userId).Select(x => x.AppUserGroupId);
         return await db.AppUserGroupRights.AnyAsync(x => x.Right == permission &&

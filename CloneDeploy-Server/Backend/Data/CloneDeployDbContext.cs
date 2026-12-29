@@ -7,9 +7,15 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CloneDeploy_Server.Backend.Data;
 
-public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options)
+public partial class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options)
     : IdentityDbContext<AppUser, IdentityRole<int>, int>(options)
 {
+    internal async Task<CloneDeployDbContext> ForRecipientAsync(int userId, CancellationToken ct)
+    {
+        var recipient = await DeviceScope.ResolveAsync(this, userId, ct);
+        return new CloneDeployDbContext(options) { Scope = recipient };
+    }
+
     public DbSet<ImageUpload> ImageUploads => Set<ImageUpload>();
     public DbSet<WindowsUpdateAutoApprovalRule> WindowsUpdateAutoApprovalRules => Set<WindowsUpdateAutoApprovalRule>();
     public DbSet<WinPeDefinition> WinPeDefinitions => Set<WinPeDefinition>();
@@ -167,6 +173,8 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        if (Restricted && ChangedDevices() is { Length: > 0 } ids && Devices.Count(d => ids.Contains(d.Id)) != ids.Length)
+            throw new UnauthorizedAccessException("Device access denied.");
         if (ArchivedPolicyReferences() is { } archivedReferences && archivedReferences.Any())
             throw new InvalidOperationException("Archived actions cannot be assigned to policies or used as conditions.");
         var guids = NewActionGuids();
@@ -177,6 +185,8 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        if (Restricted && ChangedDevices() is { Length: > 0 } ids && await Devices.CountAsync(d => ids.Contains(d.Id), cancellationToken) != ids.Length)
+            throw new UnauthorizedAccessException("Device access denied.");
         if (ArchivedPolicyReferences() is { } archivedReferences && await archivedReferences.AnyAsync(cancellationToken))
             throw new InvalidOperationException("Archived actions cannot be assigned to policies or used as conditions.");
         var guids = NewActionGuids();
@@ -205,6 +215,7 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         base.OnConfiguring(optionsBuilder);
+        optionsBuilder.ReplaceService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory, DeviceModelKey>();
         optionsBuilder.ReplaceService<IMigrationsModelDiffer, CloneDeployModelDiffer>();
     }
 
@@ -236,5 +247,6 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
             .IsUnique().AreNullsDistinct(false);
         modelBuilder.Entity<SoftwareAssessment>().HasIndex(x => new { x.SoftwareId, x.Platform });
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CloneDeployDbContext).Assembly);
+        ConfigureDeviceAccess(modelBuilder);
     }
 }

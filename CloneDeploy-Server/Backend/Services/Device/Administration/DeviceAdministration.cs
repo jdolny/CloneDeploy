@@ -105,7 +105,7 @@ public sealed class DeviceAdministration(
     {
         if (!await CanDeviceAsync(Constants.Permissions.DeviceEdit)) return ServiceResult.Fail("Device.Forbidden");
         await using var db = await _dbFactory.CreateContextAsync();
-        var device = await db.Devices.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id);
+        var device = await db.Devices.SingleOrDefaultAsync(x => x.Id == id);
         if (device is null) return ServiceResult.Fail("Common.NotFound", id);
         if (device.ArchivedAtUtc.HasValue && device.ProvisionStatus == DeviceProvisionStatus.Archived) return ServiceResult.Ok();
         device.ArchivedAtUtc ??= DateTime.UtcNow;
@@ -119,7 +119,7 @@ public sealed class DeviceAdministration(
     {
         if (!await CanDeviceAsync(Constants.Permissions.DeviceEdit)) return ServiceResult.Fail("Device.Forbidden");
         await using var db = await _dbFactory.CreateContextAsync();
-        var device = await db.Devices.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id);
+        var device = await db.Devices.SingleOrDefaultAsync(x => x.Id == id);
         if (device is null) return ServiceResult.Fail("Common.NotFound", id);
         if (device.ArchivedAtUtc is null && device.ProvisionStatus != DeviceProvisionStatus.Archived) return ServiceResult.Ok();
         device.ArchivedAtUtc = null;
@@ -136,10 +136,10 @@ public sealed class DeviceAdministration(
         if (!await CanDeviceAsync(Constants.Permissions.DeviceEdit)) return ServiceResult.Fail("Device.Forbidden");
         await using var db = await _dbFactory.CreateContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync();
-        var device = await db.Devices.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id);
+        var device = await db.Devices.SingleOrDefaultAsync(x => x.Id == id);
         if (device is null) return ServiceResult.Fail("Common.NotFound", id);
         // Retain the directory principal for rediscovery and the audit snapshot for history.
-        if (await db.Devices.IgnoreQueryFilters().Where(x => x.Id == id).ExecuteDeleteAsync() != 1)
+        if (await db.Devices.Where(x => x.Id == id).ExecuteDeleteAsync() != 1)
             return ServiceResult.Fail("Common.NotFound", id);
         await AuditAsync(db, device, AuditType.Delete, "Device deleted");
         await db.SaveChangesAsync();
@@ -376,7 +376,7 @@ public sealed class DeviceAdministration(
         // Enrollment and imaging registration take this same lock before matching names.
         await db.Database.ExecuteSqlRawAsync("LOCK TABLE \"Devices\" IN SHARE ROW EXCLUSIVE MODE");
         var normalized = requested.Select(name => name.ToLowerInvariant()).ToArray();
-        var existing = (await db.Devices.IgnoreQueryFilters().Where(d => normalized.Contains(d.Name.ToLower()))
+        var existing = (await db.Devices.Where(d => normalized.Contains(d.Name.ToLower()))
             .Select(d => d.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var created = requested.Where(name => !existing.Contains(name)).Select(name => new Device
         {

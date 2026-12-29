@@ -96,7 +96,7 @@ public sealed class DeviceActivityFeed(IServiceScopeFactory scopes, TimeProvider
     }
 }
 
-public sealed class DeviceActivityService(DeviceActivityFeed feed, AuthenticationStateProvider authentication, IAuthorizationService authorization)
+public sealed class DeviceActivityService(ICloneDeployDbFactory factory, DeviceActivityFeed feed, AuthenticationStateProvider authentication, IAuthorizationService authorization)
 {
     public async Task<IDisposable> SubscribeAsync(int[] ids, Func<IReadOnlyList<DeviceActivitySnapshot>, Task> receive)
     {
@@ -106,7 +106,11 @@ public sealed class DeviceActivityService(DeviceActivityFeed feed, Authenticatio
         return await feed.SubscribeAsync(ids, async snapshots =>
         {
             if (!await Allowed()) throw new UnauthorizedAccessException();
-            await receive(snapshots);
+            await using var db = await factory.CreateContextAsync();
+            if (!db.Restricted) { await receive(snapshots); return; }
+            var changed = snapshots.Select(x => x.DeviceId).ToArray();
+            var allowed = await db.Devices.Where(x => changed.Contains(x.Id)).Select(x => x.Id).ToHashSetAsync();
+            await receive(snapshots.Where(x => allowed.Contains(x.DeviceId)).ToArray());
         });
     }
 }

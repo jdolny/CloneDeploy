@@ -217,7 +217,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
                 await tx.CommitAsync(ct);
                 throw new AgentEnrollmentPendingException(new(1, pending.Id, "PendingReset", 60));
             }
-            device = await db.Devices.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == pending.TargetDeviceId, ct);
+            device = await db.Devices.SingleOrDefaultAsync(x => x.Id == pending.TargetDeviceId, ct);
             if (device is null || device.ArchivedAtUtc is not null)
                 throw new AgentEnrollmentException(409, EnrollmentConflict.ResetTargetUnavailable);
         }
@@ -360,7 +360,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
     {
         const int netBiosLength = 15;
         var installation = installationId.ToString("D");
-        var matches = await db.Devices.IgnoreQueryFilters()
+        var matches = await db.Devices
             .Where(x => x.InstallationId == installation || x.Name.ToLower() == name.ToLower()).ToListAsync(ct);
         if (matches.Count > 1)
             throw new AgentEnrollmentException(409, EnrollmentConflict.MultipleResetMatches, [.. matches.Take(3).Select(x => x.Id)]);
@@ -397,7 +397,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
             .Distinct().ToArray();
         // Imaging registration uses this same table lock, including across server instances.
         await db.Database.ExecuteSqlRawAsync("LOCK TABLE \"Devices\" IN SHARE ROW EXCLUSIVE MODE", ct);
-        var matches = await db.Devices.IgnoreQueryFilters().Where(d =>
+        var matches = await db.Devices.Where(d =>
             (uuid != null && d.UUID != null && d.UUID.Replace("-", "").Replace("{", "").Replace("}", "").Trim().ToUpper() == uuid) ||
             (d.ImagingMac != null && macs.Contains(d.ImagingMac.Replace(":", "").Replace("-", "").Trim().ToUpper())) ||
             d.Nics.Any(n => n.Mac != null && macs.Contains(n.Mac.Replace(":", "").Replace("-", "").Trim().ToUpper())))
@@ -422,7 +422,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
         var candidate = await FindHardwareDevice(db, hardwareUuid, macAddresses, ct);
         if (pending?.TargetDeviceId is { } targetId)
         {
-            var target = await db.Devices.IgnoreQueryFilters().SingleOrDefaultAsync(d => d.Id == targetId, ct)
+            var target = await db.Devices.SingleOrDefaultAsync(d => d.Id == targetId, ct)
                 ?? throw new AgentEnrollmentException(409, EnrollmentConflict.ReservationUnavailable, targetId);
             if (candidate is not null && candidate.Id != targetId)
                 throw new AgentEnrollmentException(409, EnrollmentConflict.ReservationHardwareConflict, targetId, candidate.Id);
@@ -436,7 +436,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
                 throw new AgentEnrollmentException(409, EnrollmentConflict.UnmanagedDevice, named.Id);
             return named;
         }
-        if (await db.Devices.IgnoreQueryFilters().Where(d => d.Id != candidate.Id && d.Name.ToLower() == name.ToLower())
+        if (await db.Devices.Where(d => d.Id != candidate.Id && d.Name.ToLower() == name.ToLower())
             .Select(d => (int?)d.Id).FirstOrDefaultAsync(ct) is int conflictingId)
             throw new AgentEnrollmentException(409, EnrollmentConflict.HostnameConflict, candidate.Id, conflictingId);
         // Keep the existing eligibility, certificate, archive and reservation checks.
@@ -446,7 +446,7 @@ public sealed partial class AgentEnrollmentService(ICloneDeployDbFactory factory
     private static async Task<Device?> FindAvailableDevice(CloneDeployDbContext db, string name, Guid installationId, Guid? requestId, CancellationToken ct)
     {
         var installation = installationId.ToString("D");
-        var matches = await db.Devices.IgnoreQueryFilters().Where(x => x.InstallationId == installation || x.Name.ToLower() == name.ToLower()).ToListAsync(ct);
+        var matches = await db.Devices.Where(x => x.InstallationId == installation || x.Name.ToLower() == name.ToLower()).ToListAsync(ct);
         if (matches.Count > 1) throw new AgentEnrollmentException(409, EnrollmentConflict.MultipleEnrollmentMatches, [.. matches.Take(3).Select(x => x.Id)]);
         var device = matches.SingleOrDefault();
         if (device is null) return null;

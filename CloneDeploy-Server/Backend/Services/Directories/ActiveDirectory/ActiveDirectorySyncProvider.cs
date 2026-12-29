@@ -37,7 +37,7 @@ public sealed class ActiveDirectorySyncProvider(IActiveDirectoryReader reader, I
         // Different directory sources can reconcile the same previously unlinked device.
         await db.Database.ExecuteSqlRawAsync(
             "SELECT pg_advisory_xact_lock(hashtextextended('directory-device-reconciliation', 0))", ct);
-        var devices = await db.Devices.IgnoreQueryFilters().Include(x => x.ComputerSystem).ToListAsync(ct);
+        var devices = await db.Devices.Include(x => x.ComputerSystem).ToListAsync(ct);
         var reconciliation = DirectoryDeviceReconciler.Reconcile(settings.DirectorySourceId, snapshot.Objects, devices);
         db.Devices.AddRange(reconciliation.Additions);
         foreach (var conflict in reconciliation.Conflicts)

@@ -236,6 +236,9 @@ try
         .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
     builder.Services.AddHostedService<ExternalDownloadWorker>();
 
+    builder.Services.AddScoped<DeviceAccessSession>();
+    builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, DeviceAccessCircuit>();
+    builder.Services.AddScoped<DeviceAccessAdministration>();
     builder.Services.AddScoped<ICloneDeployDbFactory, CloneDeployDbFactory>();
     builder.Services.AddScoped<TftpSettingsStore>();
     builder.Services.AddScoped<TftpSettingsAdministration>();

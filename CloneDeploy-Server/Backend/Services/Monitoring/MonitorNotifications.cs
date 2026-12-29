@@ -16,6 +16,19 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
+    private static async Task<bool> CanDeliverAsync(CloneDeployDbContext db, string address, int deviceId, CancellationToken ct)
+    {
+        if (deviceId < 0 || !await db.Set<DeviceAccessRule>().AnyAsync(ct)) return true;
+        var users = await db.Users.Where(x => x.Email != null && x.Email.Trim().ToLower() == address.Trim().ToLower())
+            .Select(x => x.Id).ToArrayAsync(ct);
+        foreach (var user in users)
+        {
+            await using var recipient = await db.ForRecipientAsync(user, ct);
+            if (recipient.Restricted && !await recipient.Devices.AnyAsync(d => d.Id == deviceId, ct)) return false;
+        }
+        return true;
+    }
+
     private static bool Matches(MonitorNotificationRule rule, MonitorEvent ev) =>
         (ev.Severity == MonitorSeverity.Warning ? rule.Warning : rule.Critical) &&
         ev.Kind switch
@@ -135,6 +148,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                     e.Kind == AlertEventKind.MaintenanceEnded, ct) ||
                 !await NetworkAssignments.All(db).AnyAsync(t => t.DeviceId == alert.DeviceId && t.MonitorId == alert.MonitorId &&
                     t.Revision == alert.Revision && (resourceMatch || rule.ProfileIds.Contains(t.ProfileId)), ct) ||
+                !await CanDeliverAsync(db, mail.Address, alert.DeviceId, ct) ||
                 !(await RecipientsAsync(db, rule, ct)).Contains(mail.Address, StringComparer.OrdinalIgnoreCase) ||
                 await AlertLifecycle.MaintenanceAsync(db, alert,
                     await db.Set<MonitorMaintenance>().Where(w => w.Enabled).ToArrayAsync(ct), at, ct))

@@ -25,7 +25,8 @@ public sealed partial class EmailDigestBuilder(ICloneDeployDbFactory factory, Ap
 
     public async Task<EmailDigestContent?> BuildAsync(UserEmailSubscription subscription, bool weekly, DateTime now, CancellationToken ct, DateTime? alertUntil = null)
     {
-        await using var db = await factory.CreateContextAsync();
+        await using var lookup = await factory.CreateContextAsync();
+        await using var db = await lookup.ForRecipientAsync(subscription.AppUserId, ct);
         var user = await db.AppUsers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == subscription.AppUserId, ct);
         if (user is null || user.LockoutEnd > now) return null;
         var access = await permissions.GetDirectoryAccessAsync(user.Id);

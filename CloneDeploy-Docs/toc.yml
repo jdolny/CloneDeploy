@@ -589,6 +589,8 @@
         href: ui/administration/users-options.md
       - name: "Permissions"
         href: ui/administration/users-permissions.md
+      - name: "Device Access"
+        href: ui/administration/users-device-access.md
       - name: "Audit History"
         href: ui/administration/users-audit.md
     - name: "Application User Groups"
@@ -602,6 +604,8 @@
         href: ui/administration/entra-directory-groups.md
       - name: "Permissions"
         href: ui/administration/user-groups-permissions.md
+      - name: "Device Access"
+        href: ui/administration/user-groups-device-access.md
     - name: "Agent Settings"
       href: ui/administration/agent-enrollment.md
       items:

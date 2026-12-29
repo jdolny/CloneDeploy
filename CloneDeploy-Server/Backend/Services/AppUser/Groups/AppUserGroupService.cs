@@ -100,6 +100,8 @@ public class AppUserGroupService(ICloneDeployDbFactory factory, AuthenticationSt
         if (groups.Count != ids.Length)
             return ServiceResult.Fail(ErrorKeys.Common.NotFound);
 
+        if (await db.Set<DeviceAccessRule>().AnyAsync(r => r.AppUserGroupId.HasValue && ids.Contains(r.AppUserGroupId.Value)))
+            return ServiceResult.Fail(LocKeys.UserGroup.Validation, "Disable Device Access before deleting this user group.");
         db.AppUserGroups.RemoveRange(groups);
         await db.SaveChangesAsync();
         return ServiceResult.Ok();

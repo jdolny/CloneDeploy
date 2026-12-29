@@ -100,6 +100,17 @@ public class AppUserPermissionService(IDbContextFactory<CloneDeployDbContext> fa
             .Select(x => x.Right).Distinct().ToListAsync();
         var valid = Constants.Permissions.All.Select(x => x.Key).ToHashSet(StringComparer.Ordinal);
         result.Data.Selected.UnionWith(inherited.Where(valid.Contains));
+        // These operations change shared targets or dispatch work outside the current device query.
+        if (!access.Administrator && await db.Set<DeviceAccessRule>().AnyAsync(x => x.AppUserId == userId ||
+            (x.AppUserGroupId.HasValue && access.GroupIds.Contains(x.AppUserGroupId.Value))))
+            result.Data.Selected.ExceptWith([
+                Constants.Permissions.DeviceAdd, Constants.Permissions.DeviceApprove,
+                Constants.Permissions.DeviceGroupEdit, Constants.Permissions.DeviceGroupPowerManagement,
+                Constants.Permissions.DeviceGroupDeployImage, Constants.Permissions.DeviceGroupDeployMulticast,
+                Constants.Permissions.PolicyEdit, Constants.Permissions.PolicyActivate, Constants.Permissions.PolicyDeactivate,
+                Constants.Permissions.DeploymentRuleEdit, Constants.Permissions.ImagerDeploy,
+                Constants.Permissions.ImagingAccess, Constants.Permissions.ImagerOverride,
+                Constants.Permissions.MonitoringEdit, Constants.Permissions.RebootCoordinationEdit]);
         return result;
     }
 }

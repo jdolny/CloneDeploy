@@ -639,6 +639,13 @@
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Administration/ApplicationUsers/ManageUserPage.razor",
+    "tab": "Device Access",
+    "title": "Device Access",
+    "href": "ui/administration/users-device-access.html",
+    "label": "Device Access"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Administration/ApplicationUsers/ManageUserPage.razor",
     "tab": "@Loc[LocKeys.User.AuditHistory]",
     "title": "Audit History",
     "href": "ui/administration/users-audit.html",
@@ -1168,6 +1175,13 @@
     "title": "Permissions",
     "href": "ui/administration/user-groups-permissions.html",
     "label": "Permissions"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Administration/ApplicationUserGroups/ManageUserGroupPage.razor",
+    "tab": "Device Access",
+    "title": "Device Access",
+    "href": "ui/administration/user-groups-device-access.html",
+    "label": "Device Access"
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Administration/ApplicationUserGroups/ManageUserGroupPage.razor",

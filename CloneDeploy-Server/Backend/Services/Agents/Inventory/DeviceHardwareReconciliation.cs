@@ -25,7 +25,7 @@ internal static class DeviceHardwareReconciliation
         var uuid = Uuid(active.UUID);
         var macs = (inventory.Nics?.Select(n => Mac(n.Mac)) ?? []).Where(m => m is not null).Cast<string>().Distinct().ToArray();
         if (uuid is null && macs.Length == 0) return (null, null);
-        var matches = await db.Devices.IgnoreQueryFilters().Where(d => d.Id != active.Id &&
+        var matches = await db.Devices.Where(d => d.Id != active.Id &&
             ((uuid != null && d.UUID != null && d.UUID.Replace("-", "").Replace("{", "").Replace("}", "").Trim().ToUpper() == uuid) ||
              (d.ImagingMac != null && macs.Contains(d.ImagingMac.Replace(":", "").Replace("-", "").Trim().ToUpper())) ||
              d.Nics.Any(n => n.Mac != null && macs.Contains(n.Mac.Replace(":", "").Replace("-", "").Trim().ToUpper()))))
