@@ -77,6 +77,43 @@ public sealed class SchedulerAdministration(
             emails.LastEvaluatedAtUtc = clock.GetUtcNow().UtcDateTime;
         }
 
+        var vulnerabilities = db.ChangeTracker.Entries<ScheduledTask>().Select(x => x.Entity)
+            .SingleOrDefault(x => x.Id == ScheduledTaskType.VulnerabilityUpdate);
+        if (vulnerabilities is not null)
+        {
+            var name = "Vulnerability database updates";
+            for (var suffix = 2; await db.Schedules.AnyAsync(x => x.Name == name); suffix++)
+                name = $"Vulnerability database updates ({suffix})";
+            vulnerabilities.IsEnabled = true;
+            vulnerabilities.Schedule = new Schedule { Name = name, Description = "Refresh public advisories and evaluate software inventory.",
+                Type = ScheduleType.Interval, IntervalMinutes = 360, StartsAtUtc = clock.GetUtcNow().UtcDateTime };
+            vulnerabilities.LastEvaluatedAtUtc = clock.GetUtcNow().UtcDateTime;
+        }
+
+        var intelligence = db.ChangeTracker.Entries<ScheduledTask>().Select(x => x.Entity)
+            .SingleOrDefault(x => x.Id == ScheduledTaskType.ThreatIntelligence);
+        if (intelligence != null)
+        {
+            var name = "Threat intelligence updates";
+            for (int n = 2; await db.Schedules.AnyAsync(x => x.Name == name); n++) name = $"Threat intelligence updates ({n})";
+            intelligence.IsEnabled = true;
+            intelligence.Schedule = new Schedule { Name = name, Description = "Refresh threat intelligence independently of inventory evaluation.",
+                Type = ScheduleType.Interval, IntervalMinutes = 60, StartsAtUtc = clock.GetUtcNow().UtcDateTime };
+            intelligence.LastEvaluatedAtUtc = clock.GetUtcNow().UtcDateTime;
+        }
+
+        var news = db.ChangeTracker.Entries<ScheduledTask>().Select(x => x.Entity)
+            .SingleOrDefault(x => x.Id == ScheduledTaskType.SecurityNews);
+        if (news != null)
+        {
+            var name = "Security news updates";
+            for (int n = 2; await db.Schedules.AnyAsync(x => x.Name == name); n++) name = $"Security news updates ({n})";
+            news.IsEnabled = true;
+            news.Schedule = new Schedule { Name = name, Description = "Refresh selected security news feeds.",
+                Type = ScheduleType.Interval, IntervalMinutes = 60, StartsAtUtc = clock.GetUtcNow().UtcDateTime };
+            news.LastEvaluatedAtUtc = clock.GetUtcNow().UtcDateTime;
+        }
+
         var power = db.ChangeTracker.Entries<ScheduledTask>().Select(x => x.Entity).SingleOrDefault(x => x.Id == ScheduledTaskType.GroupPowerSchedules);
         if (power is not null)
         {

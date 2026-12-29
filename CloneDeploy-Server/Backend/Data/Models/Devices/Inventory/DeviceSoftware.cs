@@ -8,6 +8,9 @@ namespace CloneDeploy_Server.Backend.Data.Models
         
         public int SoftwareId { get; set; }
 
+        public string? Publisher { get; set; }
+        public string? LinuxContext { get; set; }
+        public string? PackageId { get; set; }
         public string? UninstallString { get; set; }
         
         //navigation properties

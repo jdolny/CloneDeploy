@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CloneDeploy_Server.Backend.Data.Models;
 
-public enum ScheduledTaskType { DirectorySync = 1, DynamicGroupRecalculation = 2, ExternalFileRefresh = 3, WinGetManifestImport = 4, WindowsUpdateAutoApproval = 5, EmailDigests = 6, GroupPowerSchedules = 7 }
+public enum ScheduledTaskType { DirectorySync = 1, DynamicGroupRecalculation = 2, ExternalFileRefresh = 3, WinGetManifestImport = 4, WindowsUpdateAutoApproval = 5, EmailDigests = 6, GroupPowerSchedules = 7, VulnerabilityUpdate = 8, ThreatIntelligence = 9, SecurityNews = 10 }
 public enum ScheduledTaskStatus { Queued, Running, Succeeded, Failed, Interrupted, Canceled }
 
 // The application defines the available tasks. Administrators only configure when they run.

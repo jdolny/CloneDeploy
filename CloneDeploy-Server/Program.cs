@@ -270,6 +270,26 @@ try
     builder.Services.AddScoped<DeviceReportBuilderService>();
     builder.Services.AddScoped<UserDeviceReportService>();
     builder.Services.AddScoped<SoftwareReportService>();
+    builder.Services.AddScoped<VulnerabilityReport>();
+    builder.Services.AddScoped<ThreatIntelligenceService>();
+    builder.Services.AddScoped<IScheduledTaskHandler, ThreatIntelligenceTask>();
+    builder.Services.AddScoped<IScheduledTaskHandler, SecurityNewsTask>();
+    builder.Services.AddHttpClient("SecurityNews", client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(20);
+        client.MaxResponseContentBufferSize = 5_000_000;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("CloneDeploy/1.0");
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false, UseCookies = false, AutomaticDecompression = System.Net.DecompressionMethods.All
+    });
+    builder.Services.AddHttpClient("Vulnerabilities", client =>
+    {
+        client.Timeout = TimeSpan.FromMinutes(5);
+        client.MaxResponseContentBufferSize = 128 * 1024 * 1024;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("CloneDeploy/1.0");
+    });
+    builder.Services.AddScoped<IScheduledTaskHandler, VulnerabilityTask>();
     builder.Services.AddScoped<DeviceStatsService>();
     builder.Services.AddScoped<EmailNotificationService>();
     builder.Services.AddScoped<IEmailTransport, SmtpEmailTransport>();

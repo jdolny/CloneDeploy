@@ -29,6 +29,11 @@ else if (_settings is not null)
             <MudCheckBox T="bool" @bind-Value="_settings.DeviceWarnings" Label="@Loc[LocKeys.Ui.EmailNotificationOptions.DeviceWarningsAndFleetCountWeeklyOnly]" Disabled="_busy" />
             @if (_settings.AdminDigestsAvailable)
             {
+                <MudCheckBox T="bool" @bind-Value="_settings.ThreatDigest" Label="Threat intelligence in daily and weekly digests" Disabled="_busy" />
+                <MudCheckBox T="bool" @bind-Value="_settings.MajorNewsDigest" Label="Major security news in daily and weekly digests" Disabled="_busy" />
+                <MudCheckBox T="bool" Value="_settings.UrgentThreatsSinceUtc.HasValue" ValueChanged="@((bool on) => _settings.UrgentThreatsSinceUtc = on ? DateTime.UtcNow : null)"
+                             Label="Email new urgent threats after intelligence updates (independent of digests)" Disabled="_busy" />
+                <MudCheckBox T="bool" @bind-Value="_settings.Vulnerabilities" Label="Vulnerability summary" Disabled="_busy" />
                 <MudCheckBox T="bool" @bind-Value="_settings.Security" Label="@Loc[LocKeys.Ui.EmailNotificationOptions.SecurityActivity]" Disabled="_busy" />
                 <MudCheckBox T="bool" @bind-Value="_settings.ServerUpdates" Label="@Loc[LocKeys.Ui.EmailNotificationOptions.CloneDeployServerUpdates]" Disabled="_busy" />
             }

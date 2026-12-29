@@ -105,6 +105,12 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<SocketConnection> SocketConnections => Set<SocketConnection>();
     public DbSet<SoftwareAction> SoftwareActions => Set<SoftwareAction>();
+    public DbSet<AdvisoryFeed> AdvisoryFeeds => Set<AdvisoryFeed>();
+    public DbSet<ProductMapping> ProductMappings => Set<ProductMapping>();
+    public DbSet<ThreatPreference> ThreatPreferences => Set<ThreatPreference>();
+    public DbSet<VulnerabilityException> VulnerabilityExceptions => Set<VulnerabilityException>();
+    public DbSet<SoftwareAssessment> SoftwareAssessments => Set<SoftwareAssessment>();
+    public DbSet<VulnerabilityHistory> VulnerabilityHistory => Set<VulnerabilityHistory>();
     public DbSet<Software> Software => Set<Software>();
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<ActionFile> ActionFiles => Set<ActionFile>();
@@ -226,6 +232,9 @@ public class CloneDeployDbContext(DbContextOptions<CloneDeployDbContext> options
         modelBuilder.Entity<IdentityRoleClaim<int>>().ToTable("AppRoleClaims");
         modelBuilder.Entity<IdentityUserToken<int>>().ToTable("AppUserTokens");
 
+        modelBuilder.Entity<VulnerabilityException>().HasIndex(x => new { x.DeviceId, x.Cve, x.SoftwareKey, x.Version })
+            .IsUnique().AreNullsDistinct(false);
+        modelBuilder.Entity<SoftwareAssessment>().HasIndex(x => new { x.SoftwareId, x.Platform });
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CloneDeployDbContext).Assembly);
     }
 }

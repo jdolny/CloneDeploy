@@ -6,12 +6,12 @@ public sealed class EmailDigestTaskHandler(ICloneDeployDbFactory factory, EmailD
 {
     public ScheduledTaskType Type => ScheduledTaskType.EmailDigests;
     public string Name => "Email digest delivery";
-    public string Description => "Checks opted-in daily and weekly subscriptions and delivers digests due in each user's timezone.";
+    public string Description => "Checks opted-in urgent threat alerts and scheduled daily and weekly email digests.";
     public async Task<List<int>> GetTargetsAsync(CancellationToken ct)
     {
         await using var db = await factory.CreateContextAsync();
         if (!await db.Set<EmailServerSettings>().AnyAsync(x => x.Id == 1 && x.Enabled, ct)) return [];
-        return await db.Set<UserEmailSubscription>().Where(x => (x.Daily || x.Weekly) && db.AppUsers.Any(u => u.Id == x.AppUserId && u.Email != null && u.Email != "")).OrderBy(x => x.AppUserId).Select(x => x.AppUserId).ToListAsync(ct);
+        return await db.Set<UserEmailSubscription>().Where(x => (x.Daily || x.Weekly || x.UrgentThreatsSinceUtc != null) && db.AppUsers.Any(u => u.Id == x.AppUserId && u.Email != null && u.Email != "")).OrderBy(x => x.AppUserId).Select(x => x.AppUserId).ToListAsync(ct);
     }
     public async Task<string?> GetTargetNameAsync(int id, CancellationToken ct)
     {

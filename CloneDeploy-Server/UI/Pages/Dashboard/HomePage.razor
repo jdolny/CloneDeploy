@@ -60,6 +60,12 @@
                             <DashboardFleet Summary="_data.Fleet!" AsOf="_data.AsOfUtc" ShowAgents="@(tile.Card == DashboardCard.Agents)"
                                             ShowUpdates="@(tile.Card == DashboardCard.Updates)" IsAdmin="_data.IsAdmin" />
                             break;
+                        case DashboardCard.EmergingThreats:
+                            <DashboardEmerging AsOf="_data.AsOfUtc" />
+                            break;
+                        case DashboardCard.ThreatIntelligence:
+                            <DashboardThreats AsOf="_data.AsOfUtc" />
+                            break;
                         case DashboardCard.Certificates:
                             <DashboardCertificates Certificates="_data.Certificates" AsOf="_data.AsOfUtc" />
                             break;

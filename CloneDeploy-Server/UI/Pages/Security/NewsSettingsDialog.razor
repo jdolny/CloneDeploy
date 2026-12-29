@@ -1,0 +1,68 @@
+@inject ThreatIntelligenceService Intelligence
+@inject ILogger<NewsSettingsDialog> Logger
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+            <MudText Typo="Typo.body2">These settings apply to both Security News and Emerging Threats.</MudText>
+            <MudGrid Spacing="1">
+                @foreach (var source in NewsOptions.Catalog)
+                {
+                    <MudItem xs="12" md="6">
+                        <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                            <MudCheckBox T="bool" Label="@source.Name" Value="_sources.Contains(source.Name)" ValueChanged="@((bool on) => Toggle(source.Name, on))" />
+                            <MudLink Href="@source.Url" Target="_blank" Typo="Typo.caption">Feed</MudLink>
+                            @if (Board.LastSuccess.TryGetValue(source.Name, out var success))
+                            {
+                                <MudText Typo="Typo.caption"><cd-local-time datetime="@success.ToString("O")"></cd-local-time></MudText>
+                            }
+                        </MudStack>
+                    </MudItem>
+                }
+            </MudGrid>
+            <MudNumericField T="int" Label="Retention in days" Min="7" Max="90" @bind-Value="_days" Margin="Margin.Dense" Variant="Variant.Outlined" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Disabled="_busy" OnClick="@(() => Instance.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy" OnClick="Save">Save settings</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter, EditorRequired] public ThreatBoard Board { get; set; } = null!;
+    private HashSet<string> _sources = [];
+    private int _days;
+    private bool _busy;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        _sources = Board.Options.Sources.ToHashSet();
+        _days = Board.Options.Days;
+    }
+
+    private void Toggle(string name, bool on)
+    {
+        if (on) _sources.Add(name); else _sources.Remove(name);
+    }
+
+    private async Task Save()
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            await Intelligence.SetNewsAsync(new(_sources.ToArray(), _days));
+            Instance.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Security news settings update failed");
+            _error = "Could not save changes. Check your permissions and reload.";
+        }
+        finally { _busy = false; }
+    }
+}

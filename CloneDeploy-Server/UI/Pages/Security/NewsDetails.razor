@@ -1,0 +1,61 @@
+<MudDialog Class="threat-details">
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.h6">@Item.Latest.Title</MudText>
+            <MudText Typo="Typo.body2">@Item.Score priority points · @string.Join(" · ", Item.Signals)</MudText>
+            <MudText Typo="Typo.caption">Signals come from publisher wording. Verify exploitation and patch availability with the vendor.</MudText>
+            @if (Item.Watches.Length > 0)
+            {
+                <MudText>Watchlist · @string.Join(", ", Item.Watches)</MudText>
+            }
+            @if (Item.Cves.Length > 0)
+            {
+                <MudStack Row Wrap="Wrap.Wrap">
+                    @foreach (var id in Item.Cves)
+                    {
+                        var tracked = Board.Threats.Any(t => t.Id == id);
+                        <MudLink Href="@(tracked ? $"/security/threats?scope=all&cve={id}" : $"https://nvd.nist.gov/vuln/detail/{id}")" Target="_blank">@id</MudLink>
+                    }
+                </MudStack>
+                <MudText Typo="Typo.subtitle2">Matching devices · @Item.Devices.Count</MudText>
+                @if (Board.CanViewDevices && Item.Devices.Count > 0)
+                {
+                    <MudTable T="InstalledApp" Items="Item.Devices" Dense RowsPerPage="5" Elevation="0">
+                        <RowTemplate><MudTd><MudLink Href="@($"/devices/manage/{context.DeviceId}?tab=vulnerabilities")">@context.DeviceName</MudLink></MudTd></RowTemplate>
+                        <PagerContent><MudTablePager /></PagerContent>
+                    </MudTable>
+                }
+            }
+            else { <MudText>No CVE identified in the feed. Device exposure is unknown.</MudText> }
+            <MudText Typo="Typo.subtitle2">Related coverage · @Item.Story.Articles.Count</MudText>
+            @foreach (var article in Item.Story.Articles)
+            {
+                <MudDivider />
+                <div>
+                    <MudText Typo="Typo.caption">@article.Source · <cd-local-time datetime="@article.Published.ToString("O")"></cd-local-time></MudText>
+                    <MudLink Href="@article.Url" Target="_blank" rel="noopener noreferrer">@article.Title</MudLink>
+                    <MudText Typo="Typo.body2">@article.Summary</MudText>
+                </div>
+            }
+            @if (Item.Acknowledgement is { } ack)
+            {
+                <MudText Typo="Typo.caption">Acknowledged by @ack.ChangedBy <cd-local-time datetime="@ack.ChangedUtc.ToString("O")"></cd-local-time></MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Instance.Cancel())">Close</MudButton>
+        @if (Board.Admin)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => Instance.Close(DialogResult.Ok(true)))">
+                @(Item.Acknowledgement == null ? "Acknowledge for everyone" : "Reopen")
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter, EditorRequired] public NewsItem Item { get; set; } = null!;
+    [Parameter, EditorRequired] public ThreatBoard Board { get; set; } = null!;
+}

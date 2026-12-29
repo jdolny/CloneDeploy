@@ -219,6 +219,15 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
                 }
             });
         result.Software = Scan("Software", CollectSoftware);
+        if (result.Software is { } software)
+        {
+            if (Scan("Store applications", () => StoreApplications.Collect(ct)) is { } packages)
+                software.AddRange(packages);
+            if (Scan(WindowsComponentInventory.FrameworkSection, WindowsComponents.Frameworks) is { } frameworks)
+                software.AddRange(frameworks);
+            if (Scan(WindowsComponentInventory.FeatureSection, () => WindowsComponents.Features(ct)) is { } features)
+                software.AddRange(features);
+        }
         result.Certificate = Scan("Certificates", CollectCertificates);
         var updateScan = new InventoryWindowsUpdateScan
         {
@@ -229,6 +238,10 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
         updateScan.Configuration = Scan(
             "Windows Update configuration",
             () => WindowsUpdateConfigurationCollector.Collect(logger));
+        updateScan.FrameworkKbs = Scan(".NET Framework updates", WindowsComponents.FrameworkUpdates);
+        if (int.TryParse(Scan("Windows build revision", () => RegistryText(
+            @"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "UBR")), out var revision))
+            updateScan.BuildRevision = revision;
         ReadUpdateContext(updateScan);
         result.WindowsUpdate = Scan(
             "Windows updates",
@@ -343,6 +356,8 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
                 {
                     Name = display,
                     Version = version,
+                    Publisher = Convert.ToString(key.GetValue("Publisher")),
+                    PackageId = name,
                     UninstallString = Convert.ToString(key.GetValue("UninstallString")),
                     Major = parts.ElementAtOrDefault(0),
                     Minor = parts.ElementAtOrDefault(1),
@@ -365,7 +380,7 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
                 Read(users, $"{sid}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
         }
 
-        return items.DistinctBy(x => (x.Name, x.Version, x.UninstallString)).ToList();
+        return items.DistinctBy(x => (x.Name, x.Version, x.PackageId, x.UninstallString)).ToList();
     }
 
     private static List<InventoryCertificate> CollectCertificates()
@@ -481,6 +496,21 @@ public sealed class InventoryCollector(ILogger<InventoryCollector> logger)
                                     DateTimeKind.Utc)
                             };
                             TryReadUpdateDetail(() => item.BrowseOnly = (bool)update.BrowseOnly);
+                            TryReadUpdateDetail(() => item.RebootRequired = (bool)update.RebootRequired);
+                            if (item.Type == "Software" && item.IsInstalled)
+                                TryReadUpdateDetail(() =>
+                                {
+                                    dynamic ids = update.SupersededUpdateIDs;
+                                    try
+                                    {
+                                        var values = new HashSet<Guid>();
+                                        var count = (int)ids.Count;
+                                        for (var j = 0; j < count && values.Count < 4096; j++)
+                                            if (Guid.TryParse((string)ids.Item(j), out var id)) values.Add(id);
+                                        item.SupersededUpdateIds = values.ToArray();
+                                    }
+                                    finally { Marshal.FinalReleaseComObject(ids); }
+                                });
                             items.Add(item);
                         }
                         finally

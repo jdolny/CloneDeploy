@@ -1,5 +1,61 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Security/ThreatIntelligencePage.razor",
+    "tab": "Threat advisories",
+    "title": "Threat advisories",
+    "href": "ui/security/threats.html",
+    "label": "Threat advisories"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Security/ThreatIntelligencePage.razor",
+    "tab": "Emerging threats",
+    "title": "Emerging threats",
+    "href": "ui/security/threats.html",
+    "label": "Emerging threats"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Security/ThreatIntelligencePage.razor",
+    "tab": "Security news",
+    "title": "Security news",
+    "href": "ui/security/threats.html",
+    "label": "Security news"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Common/VulnerabilityPanel.razor",
+    "tab": "Manual exclusions",
+    "title": "Manual exclusions",
+    "href": "ui/reports/manual-exclusions.html",
+    "label": "Manual exclusions"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Common/VulnerabilityPanel.razor",
+    "tab": "Potential vulnerabilities",
+    "title": "Potential vulnerabilities",
+    "href": "ui/reports/vulnerabilities-potential.html",
+    "label": "Potential vulnerabilities"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Devices/Devices/ManageDevicePage.razor",
+    "tab": "Vulnerabilities",
+    "title": "Vulnerabilities",
+    "href": "ui/devices/device-inventory-vulnerabilities.html",
+    "label": "Vulnerabilities"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Common/VulnerabilityPanel.razor",
+    "tab": "Software coverage",
+    "title": "Software coverage",
+    "href": "ui/reports/vulnerabilities-coverage.html",
+    "label": "Software coverage"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Common/VulnerabilityPanel.razor",
+    "tab": "Detected vulnerabilities",
+    "title": "Detected vulnerabilities",
+    "href": "ui/reports/vulnerabilities-findings.html",
+    "label": "Detected vulnerabilities"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/MonitoringConfigurationPage.razor",
     "tab": "@Loc[\"Monitoring.Windows\"]",
     "title": "Maintenance Windows",

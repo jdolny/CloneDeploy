@@ -6047,6 +6047,8 @@ Please describe your issue:
   <data name="Dashboard.PendingChanges" xml:space="preserve"><value>Changes awaiting approval</value></data>
   <data name="Dashboard.SecurityHistory" xml:space="preserve"><value>Recent security incidents</value></data>
   <data name="Dashboard.ProtectionDisabled" xml:space="preserve"><value>Disabled protection</value></data>
+  <data name="Dashboard.EmergingThreats" xml:space="preserve"><value>Emerging threats</value></data>
+  <data name="Dashboard.ThreatIntelligence" xml:space="preserve"><value>Threat intelligence</value></data>
   <data name="Dashboard.AuthenticationFailures" xml:space="preserve"><value>Excessive authentication failures</value></data>
   <data name="Monitoring.Security" xml:space="preserve"><value>Security</value></data>
   <data name="Monitoring.Files" xml:space="preserve"><value>Files and configuration</value></data>

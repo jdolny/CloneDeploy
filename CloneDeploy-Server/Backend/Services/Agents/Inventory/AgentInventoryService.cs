@@ -45,7 +45,9 @@ public sealed class AgentInventoryService(ICloneDeployDbFactory factory, TimePro
         if (inventory.LinuxUpdateScan is { } linuxScan &&
             (!LinuxUpdateStorage.Valid(linuxScan) || linuxScan.Installed.Count != 0 || linuxScan.Success != (linuxScan.Pending is not null)))
             throw new ArgumentException("Invalid Linux update inventory.");
-        if (inventory.WindowsUpdate?.Any(x => x.RevisionNumber < 0 || x.KBArticleIds?.Length > 128
+        if (inventory.WindowsUpdateScan?.BuildRevision < 0 || inventory.WindowsUpdateScan?.FrameworkKbs?.Length > 4096 ||
+            inventory.WindowsUpdateScan?.FrameworkKbs?.Any(kb => kb is null || kb.Length is < 6 or > 8 || !kb.All(char.IsAsciiDigit)) == true ||
+            inventory.WindowsUpdate?.Any(x => x.SupersededUpdateIds?.Length > 4096 || x.RevisionNumber < 0 || x.KBArticleIds?.Length > 128
             || x.KBArticleIds?.Any(id => id is null || id.Length > 64) == true
             || x.Categories?.Count > 128 || x.Categories?.Any(c => c is null
                 || string.IsNullOrWhiteSpace(c.Id) || c.Id.Length > 128
@@ -333,12 +335,42 @@ public sealed class AgentInventoryService(ICloneDeployDbFactory factory, TimePro
                     ORDER BY "Name" COLLATE "C" NULLS FIRST, "Version" COLLATE "C" NULLS FIRST
                     ON CONFLICT ("Name", "Version") DO NOTHING;
                     """, ct), ct);
-            SyncRows(db, await db.DeviceSoftware.Where(x => x.DeviceId == deviceId).Include(x => x.Software).ToListAsync(ct),
-                software.DistinctBy(x => (x.Name, x.Version, x.UninstallString)).Select(x => new DeviceSoftware
+            var existingSoftware = await db.DeviceSoftware.Where(x => x.DeviceId == deviceId).Include(x => x.Software).ToListAsync(ct);
+            // A failed Store query must not make installed packages appear remediated.
+            if (device.AgentPlatform == AgentPlatform.Windows && inventory.Warnings.Contains("Store applications"))
+                existingSoftware.RemoveAll(x => x.PackageId != null && x.Software?.Name is { } name &&
+                    x.PackageId.StartsWith(name + "_", StringComparison.OrdinalIgnoreCase) &&
+                    x.PackageId.Length == name.Length + 14 && string.IsNullOrEmpty(x.UninstallString));
+            if (device.AgentPlatform == AgentPlatform.Windows)
+            {
+                if (inventory.Warnings.Contains(WindowsComponentInventory.FrameworkSection))
+                    existingSoftware.RemoveAll(x => WindowsComponentInventory.IsFramework(x.PackageId));
+                if (inventory.Warnings.Contains(WindowsComponentInventory.FeatureSection))
+                    existingSoftware.RemoveAll(x => WindowsComponentInventory.IsFeature(x.PackageId));
+            }
+            // A transient repository failure must not clear known CVEs on unchanged installations.
+            var priorPackages = existingSoftware.Where(x => x.LinuxContext != null)
+                .GroupBy(x => (x.Software!.Name, x.Software.Version, x.PackageId))
+                .ToDictionary(x => x.Key, x => x.First().LinuxContext!);
+            string? LinuxContext(InventorySoftware item)
+            {
+                if (device.AgentPlatform != AgentPlatform.Linux || item.Linux is not { } linux ||
+                    inventory.Os is not { } os || linux.Distribution != os.ReleaseId || linux.Release != os.Version) return null;
+                if (linux is { Manager: "rpm", Updates: null } &&
+                    priorPackages.TryGetValue((item.Name, item.Version, item.PackageId), out var json) &&
+                    JsonSerializer.Deserialize<LinuxPackage>(json) is { Updates.Length: > 0 } prior &&
+                    prior with { Updates = null, Stale = false } == linux)
+                    linux = prior with { Stale = true };
+                return JsonSerializer.Serialize(linux);
+            }
+            SyncRows(db, existingSoftware,
+                software.DistinctBy(x => (x.Name, x.Version, x.PackageId, x.UninstallString)).Select(x => new DeviceSoftware
                 {
                     DeviceId = deviceId, Software = catalog[(x.Name, x.Version)],
+                    Publisher = x.Publisher?.Trim(), PackageId = x.PackageId,
+                    LinuxContext = LinuxContext(x),
                     SoftwareId = catalog[(x.Name, x.Version)].Id, UninstallString = x.UninstallString
-                }), x => (x.Software!.Name, x.Software.Version), x => x.UninstallString);
+                }), x => (x.Software!.Name, x.Software.Version, x.PackageId), x => x.UninstallString);
         }
         if (inventory.Certificate is { } certificates)
         {
@@ -419,6 +451,8 @@ public sealed class AgentInventoryService(ICloneDeployDbFactory factory, TimePro
                 db.Add(entity);
             }
             if (entity.SourceId != scan.SourceId) entity.LastSuccessfulOnlineScanAtUtc = null;
+            entity.PatchEvidenceJson = device.AgentPlatform == AgentPlatform.Windows
+                ? JsonSerializer.Serialize(WindowsPatchEvidence.Capture(inventory)) : null;
             entity.CollectedAtUtc = scan.CollectedAtUtc;
             entity.IsOnline = scan.IsOnline;
             entity.Succeeded = scan.Succeeded;

@@ -1,0 +1,62 @@
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.subtitle1">@Title</MudText>
+        <MudText Typo="Typo.body2">The last scheduled check covers the latest 12 published Microsoft monthly releases. Missing means Windows Update offered an applicable fix. Unknown results are excluded from vulnerability totals.</MudText>
+        <MudDataGrid T="DevicePatchCheck" Items="Checks" QuickFilter="Matches" Dense Hover HorizontalScrollbar RowsPerPage="10">
+            <ToolBarContent>
+                <MudTextField T="string" @bind-Value="_search" @bind-Value:after="ClearSelection" Immediate Clearable Placeholder="Search by KB, CVE, device, product or status" />
+            </ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.Device" Title="Device" />
+                <PropertyColumn Property="x => x.Check.Product" Title="Microsoft product" />
+                <PropertyColumn Property="x => x.Check.Kb" Title="KB" />
+                <PropertyColumn Property="x => x.Check.Status" Title="Status" />
+                <PropertyColumn Property="x => x.Check.Reason" Title="Evidence" />
+                <TemplateColumn Title="CVEs">
+                    <CellTemplate>
+                        @if (context.Item.Check.Cves.Length > 0)
+                        {
+                            <MudButton Size="Size.Small" Color="Color.Primary" OnClick="@(() => Toggle(context.Item))">
+                                @context.Item.Check.Cves.Length CVEs
+                            </MudButton>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent>
+                <MudText Class="pa-4">@(Checks.Count == 0 ? "No Windows or .NET Framework patch checks are available." : "No matching patch checks.")</MudText>
+            </NoRecordsContent>
+            <PagerContent><MudDataGridPager T="DevicePatchCheck" /></PagerContent>
+        </MudDataGrid>
+        @if (_selected is { } selected)
+        {
+            <MudText Typo="Typo.subtitle2">@selected.Device · KB@selected.Check.Kb · @selected.Check.Status</MudText>
+            <MudDataGrid @key="selected" T="string" Items="selected.Check.Cves" Dense RowsPerPage="10">
+                <Columns>
+                    <TemplateColumn Title="Microsoft Security Update Guide">
+                        <CellTemplate>
+                            <MudLink Href="@($"https://msrc.microsoft.com/update-guide/vulnerability/{context.Item}")" Target="_blank">@context.Item</MudLink>
+                        </CellTemplate>
+                    </TemplateColumn>
+                </Columns>
+                <PagerContent><MudDataGridPager T="string" /></PagerContent>
+            </MudDataGrid>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="@(() => Instance.Close())">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter, EditorRequired] public List<DevicePatchCheck> Checks { get; set; } = [];
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    private string? _search;
+    private DevicePatchCheck? _selected;
+    private void ClearSelection() => _selected = null;
+    private void Toggle(DevicePatchCheck row) => _selected = _selected == row ? null : row;
+    private string Title => $"Windows and .NET Framework patch checks · {Checks.Count(x => x.Check.Status == "Missing")} missing · {Checks.Count(x => x.Check.Status == "Unknown")} unknown";
+    private bool Matches(DevicePatchCheck row) => string.IsNullOrWhiteSpace(_search) ||
+        $"{row.Device} {row.Check.Product} KB{row.Check.Kb} {row.Check.Status}".Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        row.Check.Cves.Any(id => id.Contains(_search, StringComparison.OrdinalIgnoreCase));
+}

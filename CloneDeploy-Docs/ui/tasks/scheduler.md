@@ -28,6 +28,10 @@ Creates a reusable schedule; interval schedules have a five-minute minimum.
 
 Saves the task’s enabled state and schedule. A saved schedule does not itself run the task immediately.
 
+**Update threat intelligence** checks public threat feeds hourly and records daily EPSS trends. Disable the task to pause automatic refreshes and threat emails. The separate **Threat intelligence** page shows the latest saved data.
+
+**Update vulnerability database** refreshes public CVE, Microsoft security update, KEV and EPSS data, uses the bundled product mapping catalog and evaluates installed software every six hours by default. Disable automatic scheduling to pause updates and evaluation. See **Vulnerabilities**.
+
 **Email digest delivery** checks user subscriptions through a five-minute interval schedule. See Application user Options — scheduling and delivery status.
 
 **Check device group power schedules** checks wake-up and shutdown assignments every five minutes by default. Configure the actual action times on each group's **Power schedules** tab. **Run Now** evaluates due assignments without forcing future ones. See Device groups.

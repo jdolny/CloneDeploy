@@ -104,7 +104,7 @@ public sealed class EmailNotificationService(ICloneDeployDbFactory factory, Auth
         }
         if (current is null || current.Revision != input.Revision) return Error<bool>("Reload changed notification options before saving.");
         var address = (await db.AppUsers.Where(x => x.Id == input.AppUserId).Select(x => x.Email).SingleOrDefaultAsync())?.Trim() ?? "";
-        if ((input.Daily || input.Weekly) && !SmtpEmailTransport.ValidAddress(address))
+        if ((input.Daily || input.Weekly || input.UrgentThreatsSinceUtc.HasValue) && !SmtpEmailTransport.ValidAddress(address))
             return ServiceResult<bool>.Fail("Email.AccountAddressRequired");
         if ((!current.Daily && input.Daily) || (!current.Weekly && input.Weekly)) current.EnabledAtUtc = clock.GetUtcNow().UtcDateTime;
         current.Daily = input.Daily; current.Weekly = input.Weekly; current.SkipEmpty = input.SkipEmpty;
@@ -113,6 +113,11 @@ public sealed class EmailNotificationService(ICloneDeployDbFactory factory, Auth
         current.HelpDesk = input.HelpDesk;
         var access = await DirectoryApplicationAccess.ForUserAsync(db, input.AppUserId);
         current.ServerUpdates = input.ServerUpdates && access.Allowed && access.Administrator;
+        current.Vulnerabilities = input.Vulnerabilities && access.Allowed && access.Administrator;
+        current.ThreatDigest = input.ThreatDigest && access.Allowed && access.Administrator;
+        current.MajorNewsDigest = input.MajorNewsDigest && access.Allowed && access.Administrator;
+        current.UrgentThreatsSinceUtc = input.UrgentThreatsSinceUtc.HasValue && access.Allowed && access.Administrator
+            ? current.UrgentThreatsSinceUtc ?? clock.GetUtcNow().UtcDateTime : null;
         current.Security = input.Security && access.Allowed && access.Administrator;
         current.TimeZoneId = input.TimeZoneId; current.DeliveryMinute = input.DeliveryMinute; current.WeeklyDay = input.WeeklyDay; current.Revision = Guid.NewGuid();
         if (options is not null)

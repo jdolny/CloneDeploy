@@ -1231,6 +1231,16 @@
     "href": "ui/shared-resources/directory-user-details.html"
   },
   {
+    "route": "/security/threats",
+    "title": "Threat intelligence",
+    "href": "ui/security/threat-intelligence.html"
+  },
+  {
+    "route": "/reports/vulnerabilities",
+    "title": "Vulnerabilities",
+    "href": "ui/reports/vulnerabilities.html"
+  },
+  {
     "route": "/reports/software",
     "title": "Software reports",
     "href": "ui/reports/software-reports.html"

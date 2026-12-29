@@ -34,19 +34,32 @@ public sealed class EmailDigestRunner(ICloneDeployDbFactory factory, EmailDigest
         if (!locked) return;
         try
         {
-            var s = await db.Set<UserEmailSubscription>().AsNoTracking().SingleOrDefaultAsync(x => x.AppUserId == userId && (x.Daily || x.Weekly), ct);
+            var s = await db.Set<UserEmailSubscription>().AsNoTracking().SingleOrDefaultAsync(x => x.AppUserId == userId && (x.Daily || x.Weekly || x.UrgentThreatsSinceUtc != null), ct);
             var settings = await db.Set<EmailServerSettings>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1 && x.Enabled, ct);
             if (s is null || settings is null) return;
             var address = (await db.AppUsers.Where(x => x.Id == userId).Select(x => x.Email).SingleOrDefaultAsync(ct))?.Trim() ?? "";
             if (!SmtpEmailTransport.ValidAddress(address)) return;
-            foreach (var weekly in new[] { false, true })
+            foreach (var kind in new[] { "Daily", "Weekly", "Threat" })
             {
-                if (weekly ? !s.Weekly : !s.Daily) continue;
+                var weekly = kind == "Weekly";
                 var now = clock.GetUtcNow().UtcDateTime;
-                var due = EmailDigestSchedule.Due(s, weekly, now);
-                if (due is null) continue;
-                var kind = weekly ? "Weekly" : "Daily";
-                var period = TimeZoneInfo.ConvertTimeFromUtc(due.Value, TimeZoneInfo.FindSystemTimeZoneById(s.TimeZoneId)).ToString("yyyy-MM-dd");
+                string period;
+                DateTime? alertUntil = null;
+                if (kind == "Threat")
+                {
+                    if (s.UrgentThreatsSinceUtc is not { } since) continue;
+                    alertUntil = await db.AdvisoryFeeds.Where(x => x.Id == Scheduler.ThreatSnapshot.Key)
+                        .Select(x => (DateTime?)x.UpdatedUtc).SingleOrDefaultAsync(ct);
+                    if (alertUntil == null || alertUntil <= since) continue;
+                    period = alertUntil.Value.ToString("yyyyMMddHHmmssffffff", System.Globalization.CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    if (weekly ? !s.Weekly : !s.Daily) continue;
+                    var due = EmailDigestSchedule.Due(s, weekly, now);
+                    if (due is null) continue;
+                    period = TimeZoneInfo.ConvertTimeFromUtc(due.Value, TimeZoneInfo.FindSystemTimeZoneById(s.TimeZoneId)).ToString("yyyy-MM-dd");
+                }
                 var delivery = await db.Set<EmailDigestDelivery>().SingleOrDefaultAsync(x => x.AppUserId == userId && x.Kind == kind && x.Period == period, ct);
                 if (delivery?.Status == EmailDeliveryStatus.Sending)
                 {
@@ -54,7 +67,13 @@ public sealed class EmailDigestRunner(ICloneDeployDbFactory factory, EmailDigest
                     delivery.UpdatedAtUtc = now; await db.SaveChangesAsync(ct); continue;
                 }
                 if (delivery is not null && (delivery.Status != EmailDeliveryStatus.Failed || delivery.Attempts >= 3 || delivery.UpdatedAtUtc > now.AddMinutes(-30))) continue;
-                var content = await builder.BuildAsync(s, weekly, now, ct);
+                var content = await builder.BuildAsync(s, weekly, now, ct, alertUntil);
+                if (alertUntil != null && content == null)
+                {
+                    await db.Set<UserEmailSubscription>().Where(x => x.AppUserId == userId)
+                        .ExecuteUpdateAsync(x => x.SetProperty(v => v.UrgentThreatsSinceUtc, alertUntil), ct);
+                    continue;
+                }
                 if (delivery is null) { delivery = new() { AppUserId = userId, Kind = kind, Period = period }; db.Add(delivery); }
                 delivery.UpdatedAtUtc = now;
                 if (content is null || s.SkipEmpty && content.AttentionCount == 0)
@@ -63,11 +82,22 @@ public sealed class EmailDigestRunner(ICloneDeployDbFactory factory, EmailDigest
                     await db.SaveChangesAsync(ct); continue;
                 }
                 delivery.Status = EmailDeliveryStatus.Sending; delivery.Attempts++; delivery.Detail = null;
-                // Persist the send intent before contacting SMTP. A crash leaves an uncertain send, never an automatic duplicate.
-                await db.SaveChangesAsync(ct);
+                // Commit the alert cursor and send intent together, before attempting SMTP.
+                if (alertUntil != null)
+                {
+                    await using var tx = await db.Database.BeginTransactionAsync(ct);
+                    await db.Set<UserEmailSubscription>().Where(x => x.AppUserId == userId)
+                        .ExecuteUpdateAsync(x => x.SetProperty(v => v.UrgentThreatsSinceUtc, alertUntil), ct);
+                    await db.SaveChangesAsync(ct);
+                    await tx.CommitAsync(ct);
+                }
+                else await db.SaveChangesAsync(ct);
                 EmailSendOutcome outcome;
                 try { outcome = await transport.SendAsync(settings, address, content.Subject, content.Body, $"digest-{userId}-{kind}-{period}", ct); }
                 catch { outcome = EmailSendOutcome.Uncertain; }
+                if (alertUntil != null && outcome == EmailSendOutcome.Rejected)
+                    await db.Set<UserEmailSubscription>().Where(x => x.AppUserId == userId)
+                        .ExecuteUpdateAsync(x => x.SetProperty(v => v.UrgentThreatsSinceUtc, s.UrgentThreatsSinceUtc), CancellationToken.None);
                 delivery.Status = outcome switch { EmailSendOutcome.Accepted => EmailDeliveryStatus.Sent, EmailSendOutcome.Rejected => EmailDeliveryStatus.Failed, _ => EmailDeliveryStatus.Uncertain };
                 delivery.Detail = outcome switch { EmailSendOutcome.Accepted => "Accepted by SMTP server.", EmailSendOutcome.Rejected => "SMTP rejected delivery. Up to three attempts, 30 minutes apart.", _ => "SMTP acceptance could not be confirmed. Not retried to avoid duplicate email." };
                 delivery.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;

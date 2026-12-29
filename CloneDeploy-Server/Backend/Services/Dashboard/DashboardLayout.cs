@@ -8,7 +8,7 @@ public enum DashboardCard
 {
     ServerHealth, Updates, Agents, Certificates, Devices, Overdue, Approvals, Failed, Results, Checkins,
     Deployments, Scheduler, Platforms, Health, Active, Recoveries, Bandwidth, Unreachable, FailedServices,
-    Cpu, Memory, Disk, SecurityAlerts, PendingChanges, SecurityHistory, ProtectionDisabled, AuthenticationFailures
+    Cpu, Memory, Disk, SecurityAlerts, PendingChanges, SecurityHistory, ProtectionDisabled, AuthenticationFailures, ThreatIntelligence, EmergingThreats
 }
 
 public sealed record DashboardTile(DashboardCard Card, int Width, bool Visible = true);
@@ -30,7 +30,8 @@ public static class DashboardLayout
         new(DashboardCard.Memory, 3, false), new(DashboardCard.Disk, 3, false),
         new(DashboardCard.SecurityAlerts, 6, false), new(DashboardCard.PendingChanges, 6, false),
         new(DashboardCard.SecurityHistory, 6, false), new(DashboardCard.ProtectionDisabled, 6, false),
-        new(DashboardCard.AuthenticationFailures, 6, false)
+        new(DashboardCard.AuthenticationFailures, 6, false), new(DashboardCard.ThreatIntelligence, 6, false),
+        new(DashboardCard.EmergingThreats, 6, false)
     ];
 
     public static bool Security(DashboardCard card) => card is DashboardCard.SecurityAlerts or DashboardCard.PendingChanges
@@ -42,6 +43,7 @@ public static class DashboardLayout
 
     public static bool Allowed(DashboardCard card, DashboardSnapshotDto user) => card switch
     {
+        DashboardCard.ThreatIntelligence or DashboardCard.EmergingThreats => user.CanViewThreats,
         DashboardCard.Scheduler => user.IsAdmin,
         DashboardCard.Updates => user.CanViewUpdates,
         DashboardCard.Approvals => user.CanApprove,

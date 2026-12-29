@@ -9,6 +9,7 @@ public class DashboardSnapshotDto
 {
     public DateTime AsOfUtc { get; set; }
     public int Days { get; set; }
+    public bool CanViewThreats { get; set; }
     public bool CanMonitor { get; set; }
     public List<DashboardTile> Layout { get; set; } = [];
     public Dictionary<string, int> Platforms { get; set; } = [];

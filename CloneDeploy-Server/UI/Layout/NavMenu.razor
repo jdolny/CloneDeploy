@@ -56,6 +56,11 @@
 
     @if (_features.Management)
     {
+    <AuthorizedNavigationGroup Policies="@SecurityPermissions" Title="Security" Icon="@Icons.Material.Filled.Security">
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportSoftware" Href="/security/threats" Text="Threat intelligence" />
+        <AuthorizedNavigationLink Policy="@Constants.Permissions.ReportSoftware" Href="/reports/vulnerabilities" Text="Vulnerabilities" />
+    </AuthorizedNavigationGroup>
+
     <AuthorizedNavigationGroup Policies="@MonitoringPermissions" Title="@Loc["Monitoring.Title"]" Icon="@Icons.Material.Filled.MonitorHeart">
         <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/alerts" Text="@Loc["Monitoring.AlertTab"]" />
         <AuthorizedNavigationLink Policy="@Constants.Permissions.MonitoringView" Href="/monitoring/devices" Text="@Loc["Monitoring.ManagedDevices"]" />
@@ -119,6 +124,7 @@
 
 @code {
     private static readonly string[] DevicesPermissions = [Constants.Permissions.DeviceView, Constants.Permissions.DeviceGroupView, Constants.Permissions.DeviceApprove];
+    private static readonly string[] SecurityPermissions = [Constants.Permissions.ReportSoftware];
     private static readonly string[] MonitoringPermissions = [Constants.Permissions.MonitoringView];
     private static readonly string[] PoliciesPermissions = [Constants.Permissions.PolicyView];
     private static readonly string[] ImagingPermissions = [Constants.Permissions.ImageView, Constants.Permissions.DeploymentProfileView, Constants.Permissions.DeploymentRuleView, Constants.Permissions.OuNamingRuleView, Constants.Permissions.DriverPackView, Constants.Permissions.ImagePrepProfileView];

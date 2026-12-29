@@ -1,0 +1,53 @@
+@inject ThreatIntelligenceService Intelligence
+@inject ILogger<DashboardThreats> Logger
+
+<MudPaper Class="pa-4" Outlined Elevation="0">
+    <MudStack Spacing="2">
+        <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+            <MudText Typo="Typo.h6">Threat intelligence</MudText>
+            <MudLink Href="/security/threats?scope=all">Review</MudLink>
+        </MudStack>
+        @if (_failed) { <MudText>Could not load threat intelligence.</MudText> }
+        else if (_board == null) { <MudProgressLinear Indeterminate /> }
+        else if (_board.Updated == null) { <MudText>Awaiting the first threat intelligence update.</MudText> }
+        else
+        {
+            <MudText Typo="Typo.body2">@_total urgent or high priority · Last 7 days</MudText>
+            @foreach (var t in _items)
+            {
+                <div>
+                    <MudLink Href="@($"/security/threats?cve={t.Id}")">@t.Id</MudLink>
+                    <MudText Typo="Typo.body2">@t.Product · @t.Priority</MudText>
+                </div>
+            }
+            <MudText Typo="Typo.caption">@(_board.Enabled ? "Updated" : "Updates disabled · Last updated") <cd-local-time datetime="@_board.Updated.Value.ToString("O")"></cd-local-time></MudText>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter] public DateTime AsOf { get; set; }
+    private ThreatBoard? _board;
+    private int _total;
+    private List<ThreatItem> _items = [];
+    private bool _failed;
+    private DateTime? _loaded;
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded > AsOf.AddMinutes(-5)) return;
+        _loaded = AsOf;
+        try
+        {
+            _board = await Intelligence.LoadAsync();
+            var active = _board.Threats.Where(t => t.InDigest(AsOf.AddDays(-7))).ToList();
+            _total = active.Count;
+            _items = active.Take(4).ToList();
+            // Keep only the compact card data between refreshes.
+            _board.Threats.Clear();
+            _board.News.Clear();
+            _board.Inventory.Clear();
+            _failed = false;
+        }
+        catch (Exception ex) { _failed = true; Logger.LogError(ex, "Failed to load dashboard threats"); }
+    }
+}

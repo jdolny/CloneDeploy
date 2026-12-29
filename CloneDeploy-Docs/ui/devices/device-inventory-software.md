@@ -2,6 +2,14 @@
 
 Review installed applications from the last saved inventory. Queuing an uninstall does not refresh inventory.
 
+The Windows agent reads installed desktop applications and main AppX/MSIX packages registered to users. A Store package can appear alongside a related desktop entry. Store entries have no registry uninstall command. Review their package family names in **Security > Vulnerabilities > Software coverage**.
+
+Search for **Microsoft .NET Framework** to find installed 3.5 and 4.x Full runtimes. The name shows the product release and **Version** shows the registry version. For example, Framework 4.8.1 can report 4.8.10008. SDKs and targeting packs are separate entries.
+
+Search for **Windows feature** to find enabled optional features such as Internet Information Services or Hyper-V. The name includes the Windows feature identifier. The version is blank when Windows supplies no component version. The agent supplies no uninstall command for these components. A failed component query retains the previous entries until the next successful query.
+
+These entries show installation status only. Check Windows servicing updates separately to establish whether a security fix is installed.
+
 <div class="ui-controls-spacer"></div>
 
 **Name**

@@ -1,0 +1,89 @@
+<MudDialog Class="threat-details">
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText><strong>Threat priority · @Item.Priority</strong> · @Item.PriorityReason</MudText>
+            <MudText>@string.Join(" · ", Item.Reasons)</MudText>
+            <MudText>@(Item.Entry.Kev?.ShortDescription ?? Item.Entry.Description ?? "Open the source record for vulnerability details.")</MudText>
+            @if (Item.Entry.Products.Length > 0)
+            {
+                <MudText Typo="Typo.body2">Products · @string.Join(", ", Item.Entry.Products)</MudText>
+            }
+            <MudText Typo="Typo.body2">Published @(Item.Entry.Published?.ToString("yyyy-MM-dd") ?? "unknown") · CVSS @(Item.Entry.Score?.ToString("0.0") ?? "unavailable") · EPSS @(Item.Probability?.ToString("P2") ?? "unavailable")</MudText>
+            @if (Item.Entry.Kev is { } kev)
+            {
+                <MudText>Added to KEV @kev.DateAdded.ToString("yyyy-MM-dd") · Ransomware use @kev.KnownRansomwareCampaignUse</MudText>
+                <MudAlert Severity="Severity.Info">@kev.RequiredAction</MudAlert>
+            }
+            @if (Item.Entry.History.Count > 0)
+            {
+                <MudText Typo="Typo.subtitle2">Daily EPSS · @Item.Entry.History.First().Day.ToString("MMM d") – @Item.Entry.History.Last().Day.ToString("MMM d")</MudText>
+                <div class="threat-trend">
+                    @foreach (var point in Item.Entry.History)
+                    {
+                        <span title="@($"{point.Day:yyyy-MM-dd} · {point.Probability:P2}")" style="@($"height:{(point.Probability * 100).ToString("F3", System.Globalization.CultureInfo.InvariantCulture)}%")"></span>
+                    }
+                </div>
+                <MudText Typo="Typo.caption">Estimated probability of exploitation in the next 30 days. Each bar uses a 0–100% scale.</MudText>
+            }
+            @if (Item.Devices.Count > 0)
+            {
+                <MudText Typo="Typo.subtitle2">Matching devices · @Item.Devices.Count</MudText>
+                <MudTable T="InstalledApp" Items="Item.Devices" Dense RowsPerPage="5" Elevation="0">
+                    <RowTemplate>
+                        <MudTd>
+                            @if (Board.CanViewDevices)
+                            {
+                                <MudLink Href="@($"/devices/manage/{context.DeviceId}?tab=vulnerabilities")">@context.DeviceName</MudLink>
+                            }
+                            else { @context.DeviceName }
+                        </MudTd>
+                        <MudTd>@context.Name @context.Version</MudTd>
+                    </RowTemplate>
+                    <PagerContent><MudTablePager /></PagerContent>
+                </MudTable>
+            }
+            else
+            {
+                <MudText>No confirmed device matches in the latest assessment. Unassessed products may still be affected.</MudText>
+            }
+            <MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                <MudLink Href="@($"https://nvd.nist.gov/vuln/detail/{Item.Id}")" Target="_blank">NVD and vendor references</MudLink>
+                @if (Item.Entry.Kev != null)
+                {
+                    <MudLink Href="@($"https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext={Item.Id}")" Target="_blank">CISA KEV</MudLink>
+                }
+                @if (Item.Entry.VendorAdvisory is { } link)
+                {
+                    <MudLink Href="@link" Target="_blank" rel="noopener noreferrer">Vendor advisory (@(new Uri(link).Host))</MudLink>
+                }
+                @if (Item.Product.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase))
+                {
+                    <MudLink Href="@($"https://msrc.microsoft.com/update-guide/vulnerability/{Item.Id}")" Target="_blank">Microsoft advisory</MudLink>
+                }
+            </MudStack>
+            @if (Item.Acknowledged is { } ack)
+            {
+                <MudText Typo="Typo.caption">Acknowledged by @ack.ChangedBy <cd-local-time datetime="@ack.ChangedUtc.ToString("O")"></cd-local-time></MudText>
+            }
+            else if (Board.Admin)
+            {
+                <MudText Typo="Typo.caption">Acknowledgement removes this CVE from open threats and threat emails for everyone. Device vulnerabilities remain active.</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Instance.Cancel())">Close</MudButton>
+        @if (Board.Admin)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Instance.Close(DialogResult.Ok(true)))">
+                @(Item.Acknowledged == null ? "Acknowledge for everyone" : "Reopen")
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter, EditorRequired] public ThreatItem Item { get; set; } = null!;
+    [Parameter, EditorRequired] public ThreatBoard Board { get; set; } = null!;
+}

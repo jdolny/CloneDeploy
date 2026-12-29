@@ -147,14 +147,33 @@ public sealed class InventoryPrinter
     public string? SystemName { get; set; }
 }
 
+public static class WindowsComponentInventory
+{
+    public const string FrameworkSection = ".NET Framework";
+    public const string FeatureSection = "Windows optional features";
+    public const string FrameworkPrefix = "WindowsComponent:Framework:";
+    public const string FeaturePrefix = "WindowsComponent:Feature:";
+
+    public static bool IsFramework(string? packageId) => packageId?.StartsWith(FrameworkPrefix, StringComparison.Ordinal) == true;
+    public static bool IsFeature(string? packageId) => packageId?.StartsWith(FeaturePrefix, StringComparison.Ordinal) == true;
+}
+
+public sealed record LinuxSecurityFix(string Cve, string Version);
+public sealed record LinuxPackage(string Distribution, string Release, string? Codename, string Manager,
+    string Architecture, string Source, string SourceVersion, LinuxSecurityFix[]? Updates = null, bool Stale = false);
+
 public sealed class InventorySoftware
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LinuxPackage? Linux { get; set; }
     public string? Name { get; set; }
     public string? Version { get; set; }
     public int Major { get; set; }
     public int Minor { get; set; }
     public int Build { get; set; }
     public int Revision { get; set; }
+    public string? Publisher { get; set; }
+    public string? PackageId { get; set; }
     public string? UninstallString { get; set; }
 }
 
@@ -172,6 +191,8 @@ public sealed class InventoryCertificate
 
 public sealed class InventoryWindowsUpdate
 {
+    public Guid[]? SupersededUpdateIds { get; set; }
+    public bool? RebootRequired { get; set; }
     public int? RevisionNumber { get; set; }
     public string[]? KBArticleIds { get; set; }
     public List<InventoryUpdateCategory>? Categories { get; set; }
@@ -196,6 +217,8 @@ public sealed class InventoryUpdateCategory
 
 public sealed class InventoryWindowsUpdateScan
 {
+    public int? BuildRevision { get; set; }
+    public string[]? FrameworkKbs { get; set; }
     public InventoryWindowsUpdateConfiguration? Configuration { get; set; }
     public DateTime CollectedAtUtc { get; set; }
     public bool IsOnline { get; set; }

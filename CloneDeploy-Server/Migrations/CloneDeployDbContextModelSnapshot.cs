@@ -263,6 +263,23 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("ActiveMonitorAlerts", (string)null);
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.AdvisoryFeed", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AdvisoryFeeds");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.AgentCertificate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2317,6 +2334,15 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<int>("DeviceId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("LinuxContext")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PackageId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Publisher")
+                        .HasColumnType("text");
+
                     b.Property<int>("SoftwareId")
                         .HasColumnType("integer");
 
@@ -2482,6 +2508,12 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<DateTime?>("LastSuccessfulSearchAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PatchEvidenceJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PatchResultsJson")
+                        .HasColumnType("text");
 
                     b.Property<bool?>("RebootRequired")
                         .HasColumnType("boolean");
@@ -5500,6 +5532,20 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("PrinterActions");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ProductMapping", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Product")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProductMappings");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.RebootCoordinationAgentState", b =>
                 {
                     b.Property<int>("DeviceId")
@@ -6490,6 +6536,59 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("SoftwareActions");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.SoftwareAssessment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Findings")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Identification")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("IdentificationReason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("LinuxContext")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PackageId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Product")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Publisher")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SoftwareId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SoftwareId", "Platform");
+
+                    b.ToTable("SoftwareAssessments");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.StorageMove", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6747,6 +6846,31 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("Tags");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ThreatPreference", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ChangedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Product")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Vendor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ThreatPreferences");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.UserAudience", b =>
                 {
                     b.Property<int>("Id")
@@ -6832,6 +6956,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("Imaging")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("MajorNewsDigest")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("Policies")
                         .HasColumnType("boolean");
 
@@ -6848,9 +6975,18 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("SkipEmpty")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ThreatDigest")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("UrgentThreatsSinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Vulnerabilities")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("Weekly")
                         .HasColumnType("boolean");
@@ -6882,6 +7018,99 @@ namespace CloneDeploy_Server.Migrations
                     b.HasKey("NotificationId", "UserKey");
 
                     b.ToTable("UserNotificationAcknowledgments", (string)null);
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.VulnerabilityException", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Cve")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SoftwareKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SoftwareName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Version")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId", "Cve", "SoftwareKey", "Version")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("DeviceId", "Cve", "SoftwareKey", "Version"), false);
+
+                    b.ToTable("VulnerabilityExceptions");
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.VulnerabilityHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.PrimitiveCollection<string[]>("Active")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("Cleared")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("ConfidenceEvaluated")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Devices")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EvaluatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Installations")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<string[]>("NewPriority")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("Priority")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("VulnerabilityHistory");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.WinGetInstallerManifest", b =>
@@ -9447,6 +9676,17 @@ namespace CloneDeploy_Server.Migrations
                         .HasForeignKey("AppUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.VulnerabilityException", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.WinPeBuild", b =>

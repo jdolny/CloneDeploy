@@ -33,6 +33,10 @@ public sealed class UserEmailSubscription
     public bool DeviceWarnings { get; set; } = true;
     public bool ServerUpdates { get; set; }
     public bool HelpDesk { get; set; }
+    public bool Vulnerabilities { get; set; }
+    public bool ThreatDigest { get; set; }
+    public bool MajorNewsDigest { get; set; }
+    public DateTime? UrgentThreatsSinceUtc { get; set; }
     public bool Security { get; set; }
     public string TimeZoneId { get; set; } = "UTC";
     public int DeliveryMinute { get; set; } = 480;

@@ -6,6 +6,7 @@
       <!-- Installation-specific overrides must never enter an upgrade payload. -->
       <Content Update="server.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
       <None Update="server.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+      <EmbeddedResource Include="../CVE_Mapping/catalog.json" LogicalName="CloneDeploy.CveMappings.json" />
       <EmbeddedResource Include="Legal/AGPL-3.0.txt" LogicalName="CloneDeploy.Legal.AGPLv3" />
       <EmbeddedResource Include="THIRD-PARTY-NOTICES.txt" LogicalName="CloneDeploy.Legal.Third-party notices" />
       <EmbeddedResource Include="UI/wwwroot/vendor/xterm/LICENSE" LogicalName="CloneDeploy.Legal.xterm.js" />

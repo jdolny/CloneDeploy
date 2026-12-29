@@ -1,0 +1,82 @@
+@inject ThreatIntelligenceService Intelligence
+@inject ILogger<WatchlistDialog> Logger
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+            <MudText Typo="Typo.body2">Use a vendor alone to follow all its products or enter a specific product. Names ignore case, spaces and punctuation.</MudText>
+            @if (_board.Admin)
+            {
+                <WatchlistPicker Board="_board" Busy="_busy" Follow="Follow" />
+            }
+            <MudTable Items="_board.Watches" T="ThreatPreference" Dense Outlined Elevation="0">
+                <HeaderContent><MudTh>Vendor</MudTh><MudTh>Product</MudTh><MudTh>Added by</MudTh><MudTh /></HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Vendor</MudTd><MudTd>@(context.Product == "" ? "All products" : context.Product)</MudTd>
+                    <MudTd>@context.ChangedBy</MudTd>
+                    <MudTd>@if (_board.Admin) { <MudButton Disabled="_busy" OnClick="@(() => Watch(context.Vendor, context.Product, false))">Unfollow</MudButton> }</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>No manual watches.</NoRecordsContent>
+            </MudTable>
+            @if (_board.Admin)
+            {
+                <MudText Typo="Typo.h6">Suggested from network monitoring</MudText>
+                <MudText Typo="Typo.body2">Review the SNMP identification before following. Suggestions do not verify the installed version.</MudText>
+                <MudTable T="NetworkSuggestion" Items="_board.Suggestions" Dense Outlined Elevation="0" RowsPerPage="10">
+                    <HeaderContent><MudTh>Network target</MudTh><MudTh>Reported evidence</MudTh><MudTh>Suggested watch</MudTh><MudTh /></HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Target</MudTd><MudTd>@context.Evidence</MudTd>
+                        <MudTd>@context.Product.Vendor · @(context.Product.Product == "" ? "All products" : context.Product.Product)</MudTd>
+                        <MudTd><MudButton Color="Color.Primary" Disabled="_busy" OnClick="@(() => Watch(context.Product.Vendor, context.Product.Product, true))">Follow</MudButton></MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>No additional products recognized from monitored network devices.</NoRecordsContent>
+                    <PagerContent><MudTablePager /></PagerContent>
+                </MudTable>
+            }
+            <MudText Typo="Typo.h6">Automatically followed from software inventory</MudText>
+            <MudDataGrid T="WatchProduct" Items="_board.Inventory" Dense Outlined Filterable RowsPerPage="10">
+                <Columns>
+                    <PropertyColumn Property="x => x.Vendor" Title="Vendor" />
+                    <PropertyColumn Property="x => x.Product" Title="Product" />
+                </Columns>
+                <PagerContent><MudDataGridPager T="WatchProduct" /></PagerContent>
+            </MudDataGrid>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" Disabled="_busy" OnClick="@(() => Instance.Close())">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter, EditorRequired] public ThreatBoard Board { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<ThreatBoard> Changed { get; set; }
+    private ThreatBoard _board = null!;
+    private bool _busy;
+    private string? _error;
+
+    protected override void OnInitialized() => _board = Board;
+
+    private Task Follow(WatchProduct item) => Watch(item.Vendor, item.Product, true);
+
+    private async Task Watch(string vendor, string product, bool add)
+    {
+        if (_busy || !_board.Admin) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Intelligence.WatchAsync(vendor, product, add);
+            _board = await Intelligence.LoadAsync(suggestions: true);
+            await Changed.InvokeAsync(_board);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update watchlist");
+            _error = "Could not update the watchlist. Check your permissions and reload.";
+        }
+        finally { _busy = false; }
+    }
+}

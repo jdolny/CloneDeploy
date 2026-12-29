@@ -35,6 +35,22 @@ internal sealed class LinuxUpdateRunner(string manager, Func<string, string[], b
         invoke("/usr/bin/python3", ["-I", "-c", AptScript.Value, mode.ToString(), string.Join(',', packages),
             string.Join(',', excluded)], mode != LinuxUpdateMode.Scan, ct);
 
+    internal async Task CollectAdvisoriesAsync(AgentInventory inventory, CancellationToken ct)
+    {
+        if (inventory.Software is not { } packages || !packages.Any(x => x.Linux?.Manager == "rpm")) return;
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(TimeSpan.FromSeconds(60));
+            if (manager is not ("dnf" or "dnf5")) throw new IOException("DNF unavailable.");
+            var updates = await DnfAsync([manager == "dnf5" ? "advisory" : "updateinfo",
+                "list", "--updates", "--security", "--with-cve"], false, deadline.Token);
+            LinuxInventory.ApplyUpdates(packages, updates);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is IOException or InvalidDataException or System.ComponentModel.Win32Exception or OperationCanceledException)
+        { inventory.Warnings.Add("DNF security advisories"); }
+    }
+
     private async Task<string> DnfAsync(string[] args, bool install, CancellationToken ct)
     {
         try

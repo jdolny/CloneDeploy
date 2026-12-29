@@ -108,7 +108,7 @@ public sealed class MacInventoryCollector
             var version = app.TryGetProperty("version", out var v) ? v.GetString() : null;
             if (name.Length > MaximumApplicationFieldCharacters || version?.Length > MaximumApplicationFieldCharacters) continue;
             Version.TryParse(version, out var parsed);
-            result.Add(new() { Name = name, Version = version, Major = parsed?.Major ?? 0, Minor = Math.Max(0, parsed?.Minor ?? 0), Build = Math.Max(0, parsed?.Build ?? 0), Revision = Math.Max(0, parsed?.Revision ?? 0) });
+            result.Add(new() { Name = name, PackageId = app.TryGetProperty("bundle_identifier", out var bundle) && bundle.ValueKind == JsonValueKind.String ? bundle.GetString() : null, Version = version, Major = parsed?.Major ?? 0, Minor = Math.Max(0, parsed?.Minor ?? 0), Build = Math.Max(0, parsed?.Build ?? 0), Revision = Math.Max(0, parsed?.Revision ?? 0) });
             if (result.Count > MaximumApplications) throw new InvalidDataException("Too many installed applications.");
         }
         return result.DistinctBy(x => (x.Name, x.Version)).ToList();

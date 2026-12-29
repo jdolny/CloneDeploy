@@ -1,0 +1,37 @@
+<MudStack Spacing="1" Class="pa-2">
+    <MudText Typo="Typo.subtitle2">Affected versions compared with @Preview.ComparisonVersion on @App.Platform</MudText>
+    <MudText Typo="Typo.body2">A range match assumes the product is correct. Check the publisher and any additional conditions before mapping.</MudText>
+    @if (Preview.Matches > 0)
+    {
+        <MudCheckBox T="bool" @bind-Value="_matchesOnly" Dense Label="Only show CVEs with a direct version match" />
+    }
+    <div style="max-height:300px;overflow:auto">
+        @foreach (var advisory in Filtered.Take(_limit))
+        {
+            <div class="py-2" @key="advisory.Id">
+                <a class="mud-primary-text" href="@($"https://nvd.nist.gov/vuln/detail/{advisory.Id}")" target="_blank" rel="noopener noreferrer">@advisory.Id ↗</a>
+                <span class="ml-2">@(advisory.Published?.ToString("yyyy-MM-dd") ?? "Publication date unknown")</span>
+                @foreach (var range in advisory.Ranges)
+                {
+                    <div>
+                        <strong>@range.Result</strong> · @range.Rule.DescribeVersion() · @(range.Rule.Target == "*" ? "Any platform" : range.Rule.Target)
+                        @(range.Rule.VendorStart ? " · Vendor lower bound" : "")
+                        @(range.Rule.Conditional ? " · Additional conditions" : "")
+                    </div>
+                }
+            </div>
+        }
+        @if (Filtered.Skip(_limit).Any())
+        {
+            <MudButton Size="Size.Small" Color="Color.Primary" OnClick="@(() => _limit += 10)">Show more CVEs</MudButton>
+        }
+    </div>
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public ProductPreview Preview { get; set; } = null!;
+    [Parameter, EditorRequired] public InstalledApp App { get; set; } = null!;
+    private bool _matchesOnly;
+    private int _limit = 10;
+    private IEnumerable<PreviewCve> Filtered => Preview.Advisories.Where(x => !_matchesOnly || x.Matches);
+}

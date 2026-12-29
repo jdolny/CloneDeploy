@@ -1,0 +1,544 @@
+{
+  "schema": 1,
+  "programs": [
+    {
+      "id": "seven-zip",
+      "platform": "Windows",
+      "name": "7-Zip(?: \\d+\\.\\d+(?: \\((?:x64|x86|arm64)(?: edition)?\\))?)?",
+      "publisher": "Igor Pavlov|7-Zip",
+      "products": [
+        "7-zip:7-zip"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+)(?:\\.0+){0,2}"
+      }
+    },
+    {
+      "id": "edge",
+      "platform": "Windows",
+      "name": "Microsoft Edge",
+      "publisher": "Microsoft(?: Corporation)?",
+      "products": [
+        "microsoft:edge_chromium"
+      ],
+      "minimumMajor": 79
+    },
+    {
+      "id": "chrome",
+      "platform": "Windows",
+      "name": "Google Chrome",
+      "publisher": "Google(?: LLC| Inc\\.?)?",
+      "products": [
+        "google:chrome"
+      ]
+    },
+    {
+      "id": "firefox",
+      "platform": "Windows",
+      "name": "Mozilla Firefox(?: \\d+(?:\\.\\d+)+)?(?: \\((?:x64|x86|arm64) [a-z-]+\\))?",
+      "publisher": "Mozilla(?: Corporation)?",
+      "products": [
+        "mozilla:firefox"
+      ]
+    },
+    {
+      "id": "notepad-plus-plus",
+      "platform": "Windows",
+      "name": "Notepad\\+\\+(?: \\((?:32-bit x86|64-bit (?:x64|arm64))\\))?",
+      "publisher": "Notepad\\+\\+ Team",
+      "products": [
+        "notepad-plus-plus:notepad\\+\\+",
+        "don_ho:notepad\\+\\+"
+      ]
+    },
+    {
+      "id": "node",
+      "platform": "Windows",
+      "name": "Node\\.?js",
+      "publisher": "Node\\.js(?: Foundation)?|OpenJS Foundation",
+      "products": [
+        "nodejs:node.js"
+      ]
+    },
+    {
+      "id": "illustrator",
+      "platform": "Windows",
+      "name": "Adobe Illustrator(?: 20\\d\\d)?",
+      "publisher": "Adobe(?: Inc\\.?| Systems Incorporated)?",
+      "products": [
+        "adobe:illustrator"
+      ]
+    },
+    {
+      "id": "git",
+      "platform": "Windows",
+      "name": "Git",
+      "publisher": "The Git Development Community",
+      "products": [
+        "git_for_windows_project:git_for_windows"
+      ]
+    },
+    {
+      "id": "winscp",
+      "platform": "Windows",
+      "name": "WinSCP(?: \\d+\\.\\d+(?:\\.\\d+)?)?",
+      "publisher": "Martin Prikryl",
+      "products": [
+        "winscp:winscp"
+      ]
+    },
+    {
+      "id": "putty",
+      "platform": "Windows",
+      "name": "PuTTY(?: release)?(?: \\d+\\.\\d+)?(?: \\((?:32|64)-bit\\))?",
+      "publisher": "Simon Tatham",
+      "products": [
+        "putty:putty",
+        "simon_tatham:putty"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+)(?:\\.0){0,2}"
+      }
+    },
+    {
+      "id": "python",
+      "platform": "Windows",
+      "name": "Python 3\\.\\d+\\.\\d+(?: \\((?:32|64)-bit\\))?",
+      "publisher": "Python Software Foundation",
+      "products": [
+        "python:python"
+      ],
+      "version": {
+        "source": "name",
+        "pattern": "Python (?<version>3\\.\\d+\\.\\d+)(?: \\((?:32|64)-bit\\))?"
+      }
+    },
+    {
+      "id": "dotnet-runtime",
+      "platform": "Windows",
+      "name": "Microsoft \\.NET Runtime - \\d+\\.\\d+\\.\\d+ \\((?:x64|x86|arm64)\\)",
+      "publisher": "Microsoft(?: Corporation)?",
+      "products": [
+        "microsoft:.net"
+      ],
+      "version": {
+        "source": "name",
+        "pattern": "Microsoft \\.NET Runtime - (?<version>\\d+\\.\\d+\\.\\d+) \\((?:x64|x86|arm64)\\)"
+      }
+    },
+    {
+      "id": "aspnet-shared",
+      "platform": "Windows",
+      "name": "Microsoft ASP\\.NET Core \\d+\\.\\d+\\.\\d+ (?:- )?Shared Framework \\((?:x64|x86|arm64)\\)",
+      "publisher": "Microsoft(?: Corporation)?",
+      "products": [
+        "microsoft:asp.net_core"
+      ],
+      "version": {
+        "source": "name",
+        "pattern": "Microsoft ASP\\.NET Core (?<version>\\d+\\.\\d+\\.\\d+) (?:- )?Shared Framework \\((?:x64|x86|arm64)\\)"
+      }
+    },
+    {
+      "id": "firefox-esr",
+      "platform": "Windows",
+      "name": "Mozilla Firefox(?: \\d+(?:\\.\\d+)+)? ESR(?: \\((?:x64|x86|arm64) [a-z-]+\\))?",
+      "publisher": "Mozilla(?: Corporation)?",
+      "products": [
+        "mozilla:firefox_esr"
+      ]
+    },
+    {
+      "id": "thunderbird",
+      "platform": "Windows",
+      "name": "Mozilla Thunderbird(?: \\d+(?:\\.\\d+)+)?(?: \\((?:x64|x86|arm64) [a-z-]+\\))?",
+      "publisher": "Mozilla(?: Corporation)?|MZLA Technologies Corporation",
+      "products": [
+        "mozilla:thunderbird"
+      ]
+    },
+    {
+      "id": "winrar",
+      "platform": "Windows",
+      "name": "WinRAR(?: \\d+\\.\\d+)?(?: \\((?:32|64)-bit\\))?",
+      "publisher": "win\\.rar GmbH|Alexander Roshal|RARLAB",
+      "products": [
+        "rarlab:winrar"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+)(?:\\.0+){0,2}"
+      }
+    },
+    {
+      "id": "vscode",
+      "platform": "Windows",
+      "name": "(?:Microsoft )?Visual Studio Code(?: \\((?:User|System)\\))?",
+      "publisher": "Microsoft(?: Corporation)?",
+      "products": [
+        "microsoft:visual_studio_code"
+      ]
+    },
+    {
+      "id": "teams",
+      "platform": "Windows",
+      "name": "Microsoft Teams(?: classic)?",
+      "publisher": "Microsoft(?: Corporation)?",
+      "products": [
+        "microsoft:teams"
+      ]
+    },
+    {
+      "id": "acrobat-continuous",
+      "platform": "Windows",
+      "name": "Adobe Acrobat(?: DC)?(?: MUI| - [a-z ]+| \\((?:32|64)-bit\\))?",
+      "publisher": "Adobe(?: Inc\\.?| Systems Incorporated| Systems, Inc\\.)?",
+      "products": [
+        "adobe:acrobat_dc"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.2\\d{4})"
+      }
+    },
+    {
+      "id": "acrobat-classic",
+      "platform": "Windows",
+      "name": "Adobe Acrobat(?: DC| 20(?:17|20|24))?(?: MUI| - [a-z ]+| \\((?:32|64)-bit\\))?",
+      "publisher": "Adobe(?: Inc\\.?| Systems Incorporated| Systems, Inc\\.)?",
+      "products": [
+        "adobe:acrobat"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.3\\d{4})"
+      }
+    },
+    {
+      "id": "acrobat-reader-continuous",
+      "platform": "Windows",
+      "name": "Adobe Acrobat Reader(?: DC)?(?: MUI| - [a-z ]+| \\((?:32|64)-bit\\))?",
+      "publisher": "Adobe(?: Inc\\.?| Systems Incorporated| Systems, Inc\\.)?",
+      "products": [
+        "adobe:acrobat_reader_dc"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.2\\d{4})"
+      }
+    },
+    {
+      "id": "acrobat-reader-classic",
+      "platform": "Windows",
+      "name": "Adobe Acrobat Reader(?: DC| 20(?:17|20|24))?(?: MUI| - [a-z ]+| \\((?:32|64)-bit\\))?",
+      "publisher": "Adobe(?: Inc\\.?| Systems Incorporated| Systems, Inc\\.)?",
+      "products": [
+        "adobe:acrobat_reader"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.3\\d{4})"
+      }
+    },
+    {
+      "id": "virtualbox",
+      "platform": "Windows",
+      "name": "(?:Oracle (?:VM )?)?VirtualBox(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "Oracle(?: Corporation| and/or its affiliates)?",
+      "products": [
+        "oracle:vm_virtualbox",
+        "oracle:virtualbox"
+      ]
+    },
+    {
+      "id": "vlc",
+      "platform": "Windows",
+      "name": "VLC(?: media player)?(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "VideoLAN",
+      "products": [
+        "videolan:vlc_media_player"
+      ]
+    },
+    {
+      "id": "wireshark",
+      "platform": "Windows",
+      "name": "Wireshark(?: \\d+(?:\\.\\d+)+)?(?: x64| x86| arm64| \\((?:32|64)-bit\\))?",
+      "publisher": "(?:The )?Wireshark developer community(?:,? https://www\\.wireshark\\.org/?)?|Wireshark Foundation",
+      "products": [
+        "wireshark:wireshark"
+      ]
+    },
+    {
+      "id": "openssl",
+      "platform": "Windows",
+      "name": "OpenSSL(?: \\d+\\.\\d+\\.\\d+)?(?: Light)?(?: \\((?:32|64)-bit\\))?",
+      "publisher": "OpenSSL Win(?:32|64|ARM) Installer Team|Shining Light Productions|OpenSSL Project",
+      "products": [
+        "openssl:openssl"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.\\d+)(?:\\.0+)?"
+      }
+    },
+    {
+      "id": "openvpn",
+      "platform": "Windows",
+      "name": "OpenVPN(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "OpenVPN(?: Technologies)?(?:,? Inc\\.?)?|OpenVPN Project",
+      "products": [
+        "openvpn:openvpn"
+      ]
+    },
+    {
+      "id": "filezilla",
+      "platform": "Windows",
+      "name": "FileZilla(?: Client)?(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "Tim Kosse|FileZilla Project",
+      "products": [
+        "filezilla-project:filezilla_client"
+      ]
+    },
+    {
+      "id": "tomcat",
+      "platform": "Windows",
+      "name": "Apache Tomcat(?: \\d+(?:\\.\\d+)*)?(?: \\((?:remove only|Tomcat\\d+)\\))?",
+      "publisher": "(?:The )?Apache Software Foundation",
+      "products": [
+        "apache:tomcat"
+      ]
+    },
+    {
+      "id": "nginx",
+      "platform": "Windows",
+      "name": "nginx(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "NGINX(?:,? Inc\\.?)?|F5(?:,? Inc\\.?)?",
+      "products": [
+        "nginx:nginx",
+        "f5:nginx"
+      ]
+    },
+    {
+      "id": "zoom-workplace",
+      "platform": "Windows",
+      "name": "Zoom Workplace(?: \\((?:32|64)-bit\\))?",
+      "publisher": "Zoom(?: Video)? Communications(?:,? Inc\\.?)?|Zoom",
+      "products": [
+        "zoom:workplace_desktop",
+        "zoom:workplace"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.\\d+)(?: \\(\\d+\\))?"
+      }
+    },
+    {
+      "id": "zoom-meetings",
+      "platform": "Windows",
+      "name": "Zoom(?: Meetings)?(?: \\((?:32|64)-bit\\))?",
+      "publisher": "Zoom(?: Video)? Communications(?:,? Inc\\.?)?|Zoom",
+      "products": [
+        "zoom:meetings",
+        "zoom:zoom_client_for_meetings"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.\\d+)(?: \\(\\d+\\))?"
+      }
+    },
+    {
+      "id": "docker",
+      "platform": "Windows",
+      "name": "Docker Desktop",
+      "publisher": "Docker(?:,? Inc\\.?)?",
+      "products": [
+        "docker:desktop",
+        "docker:docker_desktop"
+      ]
+    },
+    {
+      "id": "curl",
+      "platform": "Windows",
+      "name": "curl(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "curl project|Daniel Stenberg",
+      "products": [
+        "curl:curl"
+      ]
+    },
+    {
+      "id": "gimp",
+      "platform": "Windows",
+      "name": "GIMP(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "(?:The )?GIMP (?:Team|Project)",
+      "products": [
+        "gimp:gimp"
+      ]
+    },
+    {
+      "id": "audacity",
+      "platform": "Windows",
+      "name": "Audacity(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "Audacity Team|Muse Group",
+      "products": [
+        "audacityteam:audacity"
+      ]
+    },
+    {
+      "id": "postgresql",
+      "platform": "Windows",
+      "name": "PostgreSQL(?: \\d+(?:\\.\\d+)*)?\\s*",
+      "publisher": "(?:The )?PostgreSQL Global Development Group|EnterpriseDB(?: Corporation)?",
+      "products": [
+        "postgresql:postgresql"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+(?:\\.\\d+)?)(?:-\\d+)?"
+      }
+    },
+    {
+      "id": "mysql",
+      "platform": "Windows",
+      "name": "MySQL(?: Server)?(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "Oracle(?: Corporation| and/or its affiliates)?",
+      "products": [
+        "oracle:mysql"
+      ]
+    },
+    {
+      "id": "mariadb",
+      "platform": "Windows",
+      "name": "MariaDB(?: \\d+(?:\\.\\d+)+)?(?: \\(x64\\))?",
+      "publisher": "MariaDB(?: Foundation| Corporation(?: Ab)?| plc)?",
+      "products": [
+        "mariadb:mariadb"
+      ]
+    },
+    {
+      "id": "php",
+      "platform": "Windows",
+      "name": "PHP(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "(?:The )?PHP (?:Group|Development Team)",
+      "products": [
+        "php:php"
+      ]
+    },
+    {
+      "id": "teamviewer",
+      "platform": "Windows",
+      "name": "TeamViewer(?: \\d+)?",
+      "publisher": "TeamViewer(?: Germany)?(?: GmbH)?",
+      "products": [
+        "teamviewer:teamviewer"
+      ]
+    },
+    {
+      "id": "foxit-reader",
+      "platform": "Windows",
+      "name": "Foxit Reader",
+      "publisher": "Foxit Software(?: Inc\\.?| Incorporated)?",
+      "products": [
+        "foxit:reader"
+      ]
+    },
+    {
+      "id": "foxit-pdf",
+      "platform": "Windows",
+      "name": "Foxit PDF Reader",
+      "publisher": "Foxit Software(?: Inc\\.?| Incorporated)?",
+      "products": [
+        "foxit:pdf_reader"
+      ]
+    },
+    {
+      "id": "greenshot",
+      "platform": "Windows",
+      "name": "Greenshot(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "Greenshot(?: Team)?|Thomas Braun, Jens Klingen, Robin Krom",
+      "products": [
+        "getgreenshot:greenshot"
+      ]
+    },
+    {
+      "id": "libreoffice",
+      "platform": "Windows",
+      "name": "LibreOffice(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "The Document Foundation",
+      "products": [
+        "libreoffice:libreoffice"
+      ],
+      "version": {
+        "source": "version",
+        "pattern": "(?<version>\\d+\\.\\d+\\.\\d+)(?:\\.\\d+)?"
+      }
+    },
+    {
+      "id": "anydesk",
+      "platform": "Windows",
+      "name": "AnyDesk",
+      "publisher": "(?:AnyDesk|philandro) Software GmbH",
+      "products": [
+        "anydesk:anydesk"
+      ]
+    },
+    {
+      "id": "keepass",
+      "platform": "Windows",
+      "name": "KeePass Password Safe(?: \\d+(?:\\.\\d+)+)?",
+      "publisher": "Dominik Reichl",
+      "products": [
+        "keepass:keepass",
+        "keepass:password_safe"
+      ]
+    },
+    {
+      "id": "vmware-tools",
+      "platform": "Windows",
+      "name": "VMware Tools",
+      "publisher": "VMware,? Inc\\.?|Broadcom(?: Inc\\.?)?",
+      "products": [
+        "vmware:tools"
+      ]
+    },
+    {
+      "id": "photos",
+      "platform": "Windows",
+      "name": "Photos",
+      "publisher": "Microsoft(?: Corporation)?",
+      "skip": "The registry entry can refer to the OneDrive component."
+    },
+    {
+      "id": "steam",
+      "platform": "Windows",
+      "name": "Steam",
+      "publisher": "Valve Corporation",
+      "skip": "The registry version does not identify a Steam client build."
+    },
+    {
+      "id": "mac-chrome",
+      "platform": "macOS",
+      "packageId": "com.google.Chrome",
+      "products": [
+        "google:chrome"
+      ]
+    },
+    {
+      "id": "mac-firefox",
+      "platform": "macOS",
+      "packageId": "org.mozilla.firefox",
+      "products": [
+        "mozilla:firefox"
+      ]
+    },
+    {
+      "id": "mac-vlc",
+      "platform": "macOS",
+      "packageId": "org.videolan.vlc",
+      "products": [
+        "videolan:vlc_media_player"
+      ]
+    }
+  ]
+}

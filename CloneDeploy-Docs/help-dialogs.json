@@ -1,5 +1,61 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Common/WindowsPatchChecks.razor",
+    "href": "ui/reports/vulnerabilities-findings.html",
+    "kind": "viewer",
+    "dialogs": 1,
+    "requiredText": ["Windows patch diagnostics", "Microsoft product", "KB", "Status", "Evidence", "CVEs", "Close"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Common/VulnerabilityDevicesDialog.razor",
+    "href": "ui/reports/vulnerabilities-findings.html",
+    "kind": "viewer",
+    "dialogs": 1,
+    "requiredText": ["Device", "Last inventory (UTC)", "Close"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Security/WatchlistDialog.razor",
+    "href": "ui/security/watchlist.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Vendor", "Product", "Follow", "Unfollow", "Close"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Security/NewsSettingsDialog.razor",
+    "href": "ui/security/threats.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Retention in days", "Save settings", "Cancel"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Security/NewsDetails.razor",
+    "href": "ui/security/threats.html",
+    "kind": "viewer",
+    "dialogs": 1,
+    "requiredText": ["Related coverage", "Matching devices", "Acknowledge for everyone", "Reopen", "Close"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Security/ThreatDetails.razor",
+    "href": "ui/security/threats.html",
+    "kind": "viewer",
+    "dialogs": 1,
+    "requiredText": ["Threat priority", "Daily EPSS", "Matching devices", "Acknowledge for everyone", "Reopen", "Close"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Common/VulnerabilityExceptionDialog.razor",
+    "href": "ui/devices/device-inventory-vulnerabilities.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Reason", "Notes", "Only this version", "Cancel", "Exclude vulnerability"]
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Common/ProductMappingDialog.razor",
+    "href": "ui/reports/vulnerabilities-coverage.html",
+    "kind": "configuration",
+    "dialogs": 1,
+    "requiredText": ["Search vendor or product", "Confirm mapping", "Exclude", "Restore automatic", "Cancel"]
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Monitoring/ServiceDialog.razor",
     "href": "ui/monitoring/monitors.html",
     "kind": "configuration",

@@ -23,7 +23,7 @@ public sealed partial class EmailDigestBuilder(ICloneDeployDbFactory factory, Ap
         return 1;
     }
 
-    public async Task<EmailDigestContent?> BuildAsync(UserEmailSubscription subscription, bool weekly, DateTime now, CancellationToken ct)
+    public async Task<EmailDigestContent?> BuildAsync(UserEmailSubscription subscription, bool weekly, DateTime now, CancellationToken ct, DateTime? alertUntil = null)
     {
         await using var db = await factory.CreateContextAsync();
         var user = await db.AppUsers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == subscription.AppUserId, ct);
@@ -39,6 +39,69 @@ public sealed partial class EmailDigestBuilder(ICloneDeployDbFactory factory, Ap
         var since = now.AddDays(weekly ? -7 : -1);
         var body = new StringBuilder($"CloneDeploy {(weekly ? "weekly summary" : "daily attention report")}\n");
         var attention = 0;
+        if (admin && (subscription.ThreatDigest || alertUntil != null) &&
+            await db.ScheduledTasks.AnyAsync(x => x.Id == ScheduledTaskType.ThreatIntelligence && x.IsEnabled, ct))
+        {
+            var feed = await Scheduler.ThreatSnapshot.ReadAsync(db, ct);
+            if (feed != null)
+            {
+                var board = await ThreatIntelligenceService.ProjectAsync(db, feed, now, ct);
+                var items = board.Threats.Where(t => alertUntil is { } until
+                    ? t.AlertDue(subscription.UrgentThreatsSinceUtc, until) : t.InDigest(since)).ToList();
+                if (items.Count > 0)
+                {
+                    var text = new StringBuilder($"Threat intelligence — {items.Count} items requiring review.\n");
+                    foreach (var item in items.Take(10))
+                        text.AppendLine($"{item.Priority} · {item.Id} · {item.Product} · {string.Join(", ", item.Reasons)}");
+                    text.AppendLine(Link("security/threats?scope=all"));
+                    if (alertUntil != null) return new("CloneDeploy urgent threats", text.ToString(), items.Count);
+                    body.AppendLine().Append(text);
+                    attention += items.Count;
+                }
+            }
+        }
+        if (alertUntil != null) return null;
+        if (admin && subscription.MajorNewsDigest &&
+            await db.ScheduledTasks.AnyAsync(x => x.Id == ScheduledTaskType.SecurityNews && x.IsEnabled, ct))
+        {
+            var options = await Scheduler.NewsSnapshot.OptionsAsync(db, ct);
+            var news = await Scheduler.NewsSnapshot.ReadAsync(db, ct);
+            news.Trim(options, now);
+            var acknowledged = await db.ThreatPreferences.Where(x => x.Id.StartsWith("news:")).Select(x => x.Id).ToListAsync(ct);
+            var major = news.Stories.Where(s => s.MajorSince > since && s.MajorSince <= now && !acknowledged.Contains("news:" + s.Id))
+                .OrderByDescending(s => s.MajorSince).ToList();
+            if (major.Count > 0)
+            {
+                body.AppendLine().AppendLine($"Emerging threats — {major.Count} new major announcements");
+                foreach (var story in major.Take(5))
+                    body.AppendLine($"{story.Articles[0].Source} · {story.Articles[0].Title}");
+                body.AppendLine(Link("security/threats?view=emerging"));
+                attention += major.Count;
+            }
+        }
+        if (subscription.Vulnerabilities && admin &&
+            await db.ScheduledTasks.AnyAsync(x => x.Id == ScheduledTaskType.VulnerabilityUpdate && x.IsEnabled, ct))
+        {
+            var runs = await db.VulnerabilityHistory.AsNoTracking().Where(x => x.ConfidenceEvaluated && x.EvaluatedUtc > since && x.EvaluatedUtc <= now)
+                .OrderByDescending(x => x.Id).ToListAsync(ct);
+            if (runs.FirstOrDefault() is { } latest)
+            {
+                // Exceptions can change after the most recent scheduled snapshot.
+                var report = await VulnerabilityReport.ReadAsync(db, null, false, now, digest: true);
+                var detected = report.DetectedRows.Where(r => r.DirectCount > 0).ToList();
+                var active = detected.SelectMany(r => r.Findings).Where(f => f.HighConfidence).Select(f => f.Id).ToHashSet();
+                var devices = detected.SelectMany(r => r.Devices).Select(x => x.DeviceId).Distinct().Count();
+                var added = runs.SelectMany(x => x.NewPriority).Intersect(latest.Priority).Where(active.Contains).Order().ToList();
+                if (added.Count > 0 || weekly && active.Count > 0)
+                {
+                    attention += weekly ? active.Count : added.Count;
+                    body.AppendLine().AppendLine($"Software vulnerabilities — {active.Count} CVEs across {devices} devices.")
+                        .AppendLine($"New high, critical or known exploited CVEs: {added.Count}");
+                    if (added.Count > 0) body.AppendLine(string.Join(", ", added.Take(10)) + (added.Count > 10 ? " …" : ""));
+                    body.AppendLine(Link("reports/vulnerabilities"));
+                }
+            }
+        }
         if (subscription.Security && admin)
             attention += await AppendSecurityAsync(db, body, since, now, ct);
         if (subscription.Security && admin && Certificates is not null)

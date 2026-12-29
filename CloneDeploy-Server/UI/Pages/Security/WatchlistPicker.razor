@@ -1,0 +1,58 @@
+@inject ThreatIntelligenceService Intelligence
+@inject ILogger<WatchlistPicker> Logger
+
+<MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+    <MudAutocomplete T="string" Label="Vendor" Value="_vendor" ValueChanged="SetVendor" SearchFunc="SearchVendors"
+                     Clearable Immediate CoerceValue ResetValueOnEmptyText MaxItems="20" MaxLength="100"
+                     Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Busy" />
+    <MudAutocomplete T="string" Label="Product (optional)" @bind-Value="_product" SearchFunc="SearchProducts"
+                     Clearable Immediate CoerceValue ResetValueOnEmptyText MaxItems="20" MaxLength="150"
+                     Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@(Busy || string.IsNullOrWhiteSpace(_vendor))" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || string.IsNullOrWhiteSpace(_vendor))"
+               OnClick="Submit">Follow</MudButton>
+</MudStack>
+@if (_catalog == null)
+{
+    <MudProgressLinear Indeterminate />
+}
+
+@code {
+    [Parameter, EditorRequired] public ThreatBoard Board { get; set; } = null!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter, EditorRequired] public EventCallback<WatchProduct> Follow { get; set; }
+
+    private WatchCatalog? _catalog;
+    private string _vendor = "";
+    private string? _product;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _catalog = await Intelligence.GetWatchCatalogAsync(Board); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load the watchlist catalog");
+            _catalog = new WatchCatalog(Board.Inventory);
+            Snackbar.Add("Could not load the full CVE catalog. You can still enter names manually.", Severity.Warning);
+        }
+    }
+
+    private void SetVendor(string? vendor)
+    {
+        vendor ??= "";
+        if (WatchProduct.Normalize(_vendor) != WatchProduct.Normalize(vendor)) _product = null;
+        _vendor = vendor;
+    }
+
+    private Task<IEnumerable<string>> SearchVendors(string? text, CancellationToken ct) =>
+        Task.FromResult(_catalog?.Vendors(text) ?? Enumerable.Empty<string>());
+
+    private Task<IEnumerable<string>> SearchProducts(string? text, CancellationToken ct) =>
+        Task.FromResult(_catalog?.Products(_vendor, text) ?? Enumerable.Empty<string>());
+
+    private async Task Submit()
+    {
+        var item = new WatchProduct(_vendor.Trim(), _product?.Trim() ?? "");
+        await Follow.InvokeAsync(item);
+        if (Board.Watches.Any(w => w.Id == "watch:" + item.Key)) SetVendor("");
+    }
+}

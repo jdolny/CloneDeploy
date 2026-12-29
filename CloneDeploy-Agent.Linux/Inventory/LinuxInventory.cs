@@ -5,7 +5,7 @@ using CloneDeploy_Agent.Contracts;
 
 namespace CloneDeploy_Agent.Linux;
 
-internal static class LinuxInventory
+internal static partial class LinuxInventory
 {
     private static string? Read(string path)
     {
@@ -106,30 +106,13 @@ internal static class LinuxInventory
         {
             var deb = File.Exists("/var/lib/dpkg/status") && File.Exists("/usr/bin/dpkg-query");
             var output = deb
-                ? await LinuxTools.RunAsync("/usr/bin/dpkg-query", ct, "-W", "-f=${db:Status-Status}\\t${binary:Package}\\t${Version}\\n")
-                : await LinuxTools.RunAsync("/usr/bin/rpm", ct, "-qa", "--qf", "installed\\t%{NAME}\\t%{EVR}\\n");
-            inventory.Software = ParsePackages(output);
+                ? await LinuxTools.RunAsync("/usr/bin/dpkg-query", ct, "-W", "-f=${db:Status-Status}\\t${binary:Package}\\t${Version}\\t${source:Package}\\t${source:Version}\\t${Architecture}\\n")
+                : await LinuxTools.RunAsync("/usr/bin/rpm", ct, "-qa", "--qf", "installed\\t%{NAME}\\t%{EVR}\\t%{SOURCERPM}\\t%{EVR}\\t%{ARCH}\\n");
+            var distro = inventory.Os.ReleaseId;
+            inventory.Software = ParsePackages(output, distro, inventory.Os.Version, Field(release, "VERSION_CODENAME", '='), deb);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested && ex is IOException or InvalidDataException or System.ComponentModel.Win32Exception or OperationCanceledException)
         { inventory.Warnings.Add("Software"); }
         return inventory;
-    }
-
-    internal static List<InventorySoftware> ParsePackages(string output)
-    {
-        var packages = new List<InventorySoftware>();
-        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var fields = line.TrimEnd('\r').Split('\t');
-            if (fields.Length != 3) throw new InvalidDataException("Malformed package listing.");
-            if (fields[0] != "installed") continue;
-            if (fields[1].Length == 0 || fields[2].Length == 0) throw new InvalidDataException("Incomplete package.");
-            var numbers = fields[2].Split(':').Last().Split('.', '-', '+', '~')
-                .Take(4).Select(x => int.TryParse(x, out var n) ? n : 0).ToArray();
-            packages.Add(new() { Name = fields[1], Version = fields[2], Major = numbers[0],
-                Minor = numbers.ElementAtOrDefault(1), Build = numbers.ElementAtOrDefault(2), Revision = numbers.ElementAtOrDefault(3) });
-        }
-        if (packages.Count is 0 or > 20000) throw new InvalidDataException("Unusable package listing.");
-        return packages.DistinctBy(p => (p.Name, p.Version)).ToList();
     }
 }

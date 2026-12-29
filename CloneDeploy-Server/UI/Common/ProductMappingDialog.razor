@@ -1,0 +1,236 @@
+@implements IDisposable
+@inject VulnerabilityReport Reports
+@inject ILogger<ProductMappingDialog> Logger
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.h6">@Row.App.Name</MudText>
+            <MudText Typo="Typo.body2">@(string.IsNullOrEmpty(Row.App.Publisher) ? "Publisher unknown" : Row.App.Publisher) · @Row.App.Platform · @Row.App.Version</MudText>
+            @if (Row.App.PackageId.Length > 0)
+            {
+                <MudText Typo="Typo.body2">Package ID · @Row.App.PackageId</MudText>
+            }
+            @if (_error != null)
+            {
+                <MudAlert Severity="Severity.Error">@_error</MudAlert>
+            }
+            @if (_choices is { } choices)
+            {
+                <MudAlert Severity="Severity.Info">
+                    Changes apply to all versions with this name, publisher, platform and package ID on
+                    <strong>@choices.Devices @(choices.Devices == 1 ? "active device" : "active devices")</strong>
+                    at the next evaluation.
+                </MudAlert>
+                <MudText Typo="Typo.body2">Saved setting · @(choices.Saved switch { "-" => "Excluded", null => "Automatic matching", _ => ProductChoice.Display(choices.Saved) })</MudText>
+                <MudTextField T="string" Value="_search" ValueChanged="Search" Immediate Clearable DebounceInterval="250"
+                              Label="Search vendor or product" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+                <MudText Typo="Typo.subtitle2">@(string.IsNullOrWhiteSpace(_search) ? "Suggested products" : "Search results")</MudText>
+                <MudSimpleTable Dense Hover Outlined Elevation="0" Style="overflow-x:auto">
+                    <thead>
+                        <tr><th>Vendor</th><th>Product</th><th>Latest publication</th><th>Latest affected range (example)</th><th>Installed version</th><th>CVEs</th><th>Selection</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _page)
+                        {
+                            <tr @key="item.Id">
+                                <td>@item.Vendor</td>
+                                <td>
+                                    <strong>@item.Product</strong>
+                                    <div class="mud-typography-caption">@item.Reason</div>
+                                    <a href="@item.DictionaryUrl" target="_blank" rel="noopener noreferrer" class="mud-primary-text">NVD product records ↗</a>
+                                </td>
+                                @if (_previews.TryGetValue(item.Id, out var preview))
+                                {
+                                    <td>@(preview.Latest?.ToString("yyyy-MM-dd") ?? "Unknown")</td>
+                                    <td>@preview.Example</td>
+                                    <td>
+                                        @(preview.Matches > 0 ? $"In range for {preview.Matches}" : "No direct match")
+                                        @if (preview.ComparisonVersion != Row.App.Version)
+                                        {
+                                            <div class="mud-typography-caption">Compared as @preview.ComparisonVersion</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <MudButton Color="Color.Primary" Size="Size.Small" OnClick="@(() => Toggle(item.Id))">
+                                            @(_expanded == item.Id ? "Hide" : "View") (@preview.Advisories.Length)
+                                        </MudButton>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td colspan="4">@(_loading ? "Loading…" : "Preview unavailable")</td>
+                                }
+                                <td>
+                                    <MudButton Size="Size.Small" Color="Color.Primary" Disabled="_saving"
+                                               Variant="@(_selected == item.Id ? Variant.Filled : Variant.Text)"
+                                               OnClick="@(() => _selected = item.Id)">
+                                        @(_selected == item.Id ? "Selected" : "Select")
+                                    </MudButton>
+                                </td>
+                            </tr>
+                            @if (_expanded == item.Id && _previews.TryGetValue(item.Id, out var details))
+                            {
+                                <tr>
+                                    <td colspan="7">
+                                        <ProductAdvisoryPreview Preview="details" App="Row.App" />
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                @if (_previewError != null)
+                {
+                    <MudAlert Severity="Severity.Warning">@_previewError</MudAlert>
+                }
+                @if (_page.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">@(string.IsNullOrWhiteSpace(_search)
+                        ? "No suggestions. Search the local advisory catalog by vendor or product."
+                        : "No results. Try fewer words or check that the vulnerability database has been updated.")</MudText>
+                }
+                @if (_offset > 0 || _more)
+                {
+                    <MudStack Row AlignItems="AlignItems.Center">
+                        <MudButton Disabled="@(_offset == 0)" OnClick="@(() => Page(_offset - PageSize))">Previous</MudButton>
+                        <MudText>Page @(_offset / PageSize + 1)</MudText>
+                        <MudButton Disabled="@(!_more)" OnClick="@(() => Page(_offset + PageSize))">Next</MudButton>
+                    </MudStack>
+                }
+                @if (_selected != null)
+                {
+                    <MudText>Selected product · <strong>@ProductChoice.Display(_selected)</strong></MudText>
+                }
+            }
+            else if (_error == null)
+            {
+                <MudProgressLinear Indeterminate />
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        @if (_choices is { } options)
+        {
+            <MudButton Disabled="@(_saving || options.Saved == null)" OnClick="Restore">Restore automatic</MudButton>
+            <MudButton Color="Color.Error" Disabled="@(_saving || options.Saved == "-" || options.Devices == 0)" OnClick="Exclude">Exclude</MudButton>
+        }
+        <MudSpacer />
+        <MudButton Disabled="_saving" OnClick="@(() => Instance.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Confirm"
+                   Disabled="@(_saving || _selected == null || _choices?.Devices is not > 0 || _selected == _choices?.Saved)">Confirm mapping</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter, EditorRequired] public CoverageRow Row { get; set; } = null!;
+    private readonly CancellationTokenSource _cancel = new();
+    private ProductChoices? _choices;
+    private const int PageSize = 6;
+    private List<ProductChoice> _page = [];
+    private string? _search, _selected, _error;
+    private int _offset;
+    private bool _more, _saving, _loading;
+    private string? _expanded, _previewError;
+    private Dictionary<string, ProductPreview> _previews = new();
+    private CancellationTokenSource? _request;
+
+    private void Toggle(string id) => _expanded = _expanded == id ? null : id;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _choices = await Reports.GetProductsAsync(Row.App, _cancel.Token);
+            await Page(0);
+        }
+        catch (OperationCanceledException) when (_cancel.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load application catalog");
+            _error = "Could not load the product catalog. Close this dialog and try again.";
+        }
+    }
+
+    private async Task Search(string? value)
+    {
+        _search = value;
+        await Page(0);
+    }
+
+    private async Task Page(int offset)
+    {
+        _request?.Cancel();
+        _expanded = _previewError = null;
+        _previews.Clear();
+        _loading = false;
+        _selected = null;
+        _offset = offset;
+        _page = _choices!.Search(_search).Skip(offset).Take(PageSize + 1).ToList();
+        _more = _page.Count > PageSize;
+        if (_more) _page.RemoveAt(PageSize);
+        if (_page.Count == 0) return;
+
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(_cancel.Token);
+        _request = request;
+        _loading = true;
+        try
+        {
+            var previews = await Reports.GetPreviewsAsync(Row.App, _page.Select(x => x.Id).ToArray(), request.Token);
+            if (request.IsCancellationRequested) return;
+            _previews = previews;
+            if (_previews.Count < _page.Count)
+                _previewError = "Run Update vulnerability database to populate missing previews.";
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load product previews");
+            if (!request.IsCancellationRequested) _previewError = "Could not load advisory previews. Try the search again.";
+        }
+        finally
+        {
+            if (_request == request)
+            {
+                _request = null;
+                _loading = false;
+            }
+        }
+    }
+
+    private Task Confirm() => _selected == null ? Task.CompletedTask : Save(_selected);
+    private Task Restore() => Save("");
+
+    private async Task Exclude()
+    {
+        if (await Dialog.ShowMessageBoxAsync("Exclude all versions?",
+            $"Stop evaluating {Row.App.Name} for this publisher, platform and package ID on {_choices!.Devices} active device(s)?",
+            yesText: "Exclude", cancelText: "Cancel") == true)
+            await Save("-");
+    }
+
+    private async Task Save(string product)
+    {
+        if (_saving) return;
+        _saving = true;
+        try
+        {
+            await Reports.MapAsync(Row.App, product);
+            Instance.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save product mapping");
+            _error = "Could not save the mapping. Reopen the dialog to refresh the available products.";
+        }
+        finally { _saving = false; }
+    }
+
+    public void Dispose()
+    {
+        _cancel.Cancel();
+        _cancel.Dispose();
+    }
+}

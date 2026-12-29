@@ -110,11 +110,19 @@ internal sealed class LinuxDeviceWork(UnixStateStore store, UnixIdentity identit
                 if (!refresh) store.Save(stampPath, new MetadataStamp(Updates.Manager, DateTimeOffset.MinValue));
             }
             snapshot.LinuxUpdateScan = report.Success ? report : report with { Pending = null };
+            // Query advisory applicability after the normal repository metadata refresh.
+            await Updates.CollectAdvisoriesAsync(snapshot, ct);
             // An oversized optional section must not prevent hardware and software submission.
             if (System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(snapshot, System.Text.Json.JsonSerializerOptions.Web).Length > 10 * 1024 * 1024)
             {
                 snapshot.LinuxUpdateScan = null;
                 snapshot.Warnings.Add("Linux update list too large");
+                if (snapshot.Software != null && System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(snapshot, System.Text.Json.JsonSerializerOptions.Web).Length > 10 * 1024 * 1024)
+                {
+                    foreach (var item in snapshot.Software)
+                        if (item.Linux is { Manager: "rpm" } rpm) item.Linux = rpm with { Updates = null };
+                    snapshot.Warnings.Add("Linux package evidence too large");
+                }
             }
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)

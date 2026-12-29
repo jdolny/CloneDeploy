@@ -115,6 +115,8 @@
           href: ui/devices/device-monitoring-performance.md
         - name: "Dependencies"
           href: ui/devices/device-monitoring-dependencies.md
+      - name: "Vulnerabilities"
+        href: ui/devices/device-inventory-vulnerabilities.md
       - name: "Connect"
         href: ui/devices/device-connect.md
         items:
@@ -155,6 +157,26 @@
         href: ui/shared-resources/organizational-units.md
     - name: "Enrollment Requests"
       href: ui/devices/approvals.md
+  - name: "Security"
+    items:
+    - name: "Threat intelligence"
+      href: ui/security/threat-intelligence.md
+      items:
+      - name: "Threat advisories"
+        href: ui/security/threats.md
+      - name: "Watchlist"
+        href: ui/security/watchlist.md
+    - name: "Vulnerabilities"
+      href: ui/reports/vulnerabilities.md
+      items:
+      - name: "Detected vulnerabilities"
+        href: ui/reports/vulnerabilities-findings.md
+      - name: "Potential vulnerabilities"
+        href: ui/reports/vulnerabilities-potential.md
+      - name: "Software coverage"
+        href: ui/reports/vulnerabilities-coverage.md
+      - name: "Manual exclusions"
+        href: ui/reports/manual-exclusions.md
   - name: "Monitoring"
     items:
     - name: "Monitoring health"

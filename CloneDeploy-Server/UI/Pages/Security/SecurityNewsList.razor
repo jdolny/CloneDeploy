@@ -1,0 +1,103 @@
+@inject ThreatIntelligenceService Intelligence
+@inject ILogger<SecurityNewsList> Logger
+
+<MudStack Spacing="2">
+    <MudPaper Outlined="true" Elevation="0" Class="pa-4">
+        <MudStack Spacing="2">
+            @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+            @if (!Board.NewsEnabled) { <MudAlert Severity="Severity.Warning">Update security news is disabled in Task Scheduler.</MudAlert> }
+            else if (Board.Options.Sources.Length == 0) { <MudAlert Severity="Severity.Info">No sources selected. Administrators can choose sources in News feed settings.</MudAlert> }
+            else if (Board.Failed.Intersect(Board.Options.Sources).Any())
+            {
+                <MudAlert Severity="Severity.Warning">Recent articles retained. Could not refresh @string.Join(", ", Board.Failed.Intersect(Board.Options.Sources)).</MudAlert>
+            }
+            else if (Board.LastSuccess.Count == 0) { <MudAlert Severity="Severity.Info">Waiting for Update security news in Task Scheduler.</MudAlert> }
+            <MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                <MudTextField T="string" @bind-Value="_search" Immediate Clearable Placeholder="Search names, sources or CVEs" Margin="Margin.Dense" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                <MudSelect T="string" Label="Status" @bind-Value="_status" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:180px">
+                    @foreach (var choice in new[] { "Open", "Acknowledged", "All" }) { <MudSelectItem Value="@choice">@choice</MudSelectItem> }
+                </MudSelect>
+                <MudSelect T="string" Label="Priority" @bind-Value="_priority" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:230px">
+                    @foreach (var choice in Priorities) { <MudSelectItem Value="@choice">@choice</MudSelectItem> }
+                </MudSelect>
+                <MudCheckBox T="bool" @bind-Value="_watched" Label="Watchlist" />
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+    <MudTable T="Headline" Items="Rows" Hover Outlined Elevation="0" RowsPerPage="10">
+        <HeaderContent><MudTh>Priority</MudTh><MudTh>Headline</MudTh><MudTh>Source</MudTh><MudTh>Published</MudTh></HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Priority">
+                <MudText Typo="Typo.subtitle2" Color="@(context.Item.Major ? Color.Error : context.Item.Emerging ? Color.Warning : Color.Default)">
+                    @Priority(context.Item)
+                </MudText>
+            </MudTd>
+            <MudTd DataLabel="Headline">
+                <MudLink OnClick="@(() => Show(context.Item))">@context.Article.Title</MudLink>
+                <MudText Typo="Typo.caption" Class="d-block">@string.Join(" · ", context.Item.Signals) @(context.Item.Acknowledgement == null ? "" : " · Acknowledged")</MudText>
+            </MudTd>
+            <MudTd DataLabel="Source">@context.Article.Source @(Emerging && context.Item.Sources > 1 ? $" +{context.Item.Sources - 1}" : "")</MudTd>
+            <MudTd DataLabel="Published"><cd-local-time datetime="@context.Article.Published.ToString("O")"></cd-local-time></MudTd>
+        </RowTemplate>
+        <NoRecordsContent><MudText Class="pa-4">No announcements match this view.</MudText></NoRecordsContent>
+        <PagerContent><MudTablePager /></PagerContent>
+    </MudTable>
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public ThreatBoard Board { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public bool Emerging { get; set; }
+    [Parameter] public string? StoryId { get; set; }
+    private record Headline(NewsItem Item, NewsArticle Article);
+    private string _status = "Open", _search = "";
+    private string? _opened, _error;
+    private bool _watched, _busy;
+    private const string HigherPriorities = "Major and Emerging";
+    private string _priority = HigherPriorities;
+    private string[] Priorities => Emerging ? ["All", "Major", "Emerging"] : ["All", HigherPriorities, "Major", "Emerging", "News"];
+    private static string Priority(NewsItem item) => item.Major ? "Major" : item.Emerging ? "Emerging" : "News";
+    protected override void OnInitialized() => _priority = Emerging ? "All" : HigherPriorities;
+
+    private IEnumerable<Headline> Rows
+    {
+        get
+        {
+            var items = Board.News.Where(x => (!Emerging || x.Emerging) &&
+                (_priority == "All" || (_priority == HigherPriorities ? x.Emerging : Priority(x) == _priority)) &&
+                (!_watched || x.Watches.Length > 0) && (_status == "All" || (_status == "Open") == (x.Acknowledgement == null)));
+            bool Matches(NewsArticle a) => string.IsNullOrWhiteSpace(_search) ||
+                $"{a.Title} {a.Source} {a.Summary} {string.Join(" ", a.Cves)}".Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase);
+            if (Emerging) return items.Where(x => x.Story.Articles.Any(Matches)).OrderByDescending(x => x.Score)
+                .ThenByDescending(x => x.Latest.Published).Select(x => new Headline(x, x.Latest));
+            return items.SelectMany(i => i.Story.Articles.Where(Matches).Select(a => new Headline(i, a))).OrderByDescending(x => x.Article.Published);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (StoryId != null && _opened != StoryId && Board.News.FirstOrDefault(x => x.Story.Id == StoryId) is { } item)
+        {
+            _opened = StoryId;
+            await Show(item);
+        }
+    }
+
+    private async Task Show(NewsItem item)
+    {
+        var parameters = new DialogParameters<NewsDetails> { { x => x.Item, item }, { x => x.Board, Board } };
+        var dialog = await Dialog.ShowAsync<NewsDetails>("Announcement details", parameters,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
+        if (await dialog.Result is { Canceled: false } && Board.Admin)
+            await Update(() => Intelligence.AcknowledgeNewsAsync(item.Story.Id, item.Acknowledgement == null));
+    }
+    private async Task Update(Func<Task> action)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try { await action(); await Changed.InvokeAsync(); }
+        catch (Exception ex) { Logger.LogError(ex, "News update failed"); _error = "Could not save changes. Check your permissions and reload."; }
+        finally { _busy = false; }
+    }
+}

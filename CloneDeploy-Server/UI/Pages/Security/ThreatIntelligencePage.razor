@@ -1,0 +1,347 @@
+@page "/security/threats"
+@attribute [Authorize(Policy = Constants.Permissions.ReportSoftware)]
+@inject ThreatIntelligenceService Intelligence
+@inject ILogger<ThreatIntelligencePage> Logger
+
+<AppPageTitle Text="Threat intelligence" />
+@if (_board != null)
+{
+    <ActionButtons Content="@(_board.Admin ? NewsFeedMenu : null)">
+        <MainButton>
+            <MudButton Disabled="_busy" OnClick="OpenWatchlist">Watchlist</MudButton>
+        </MainButton>
+    </ActionButtons>
+}
+<MudStack Spacing="3">
+    @if (_busy) { <MudProgressLinear Indeterminate /> }
+    @if (_error != null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+    @if (_board != null)
+    {
+        @if (_tab == 0 && (!_board.Enabled || _board.Updated == null || _board.Updated < DateTime.UtcNow.AddHours(-3)))
+        {
+            <MudAlert Severity="Severity.Warning">
+                @(!_board.Enabled ? "Automatic updates are disabled." : _board.Updated == null ? "Waiting for the first update." : "Threat data may be stale.")
+                Check Update threat intelligence in Task Scheduler.
+            </MudAlert>
+        }
+        <MudTabs Class="device-subtabs" TabPanelsClass="pt-4" @bind-ActivePanelIndex="_tab">
+            <MudTabPanel Text="Threat advisories">
+                <TabHelp Href="ui/security/threats.html" Title="Threat advisories" />
+                <MudStack Spacing="3">
+                    <MudPaper Outlined="true" Elevation="0" Class="pa-4">
+                        <MudStack Spacing="3">
+                            <MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Spacing="1">
+                                <MudText Typo="Typo.body2" aria-live="polite">
+                                    <strong>@_visible.Count.ToString("N0") @(_visible.Count == 1 ? "threat" : "threats")</strong>
+                                    @FilterSummary
+                                </MudText>
+                                @if (!DefaultView)
+                                {
+                                    <MudButton Size="Size.Small" Color="Color.Primary" OnClick="ResetFilters">Reset filters</MudButton>
+                                }
+                            </MudStack>
+                            <div class="threat-controls">
+                                <MudTextField T="string" @bind-Value="_search" @bind-Value:after="Filter" Immediate Clearable
+                                    Placeholder="Search CVE, vendor or product" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                <MudSelect T="int" Label="Activity" Disabled="_exactCve" @bind-Value="_days" @bind-Value:after="Filter" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                    <MudSelectItem Value="@RecentAndUrgent">7 days or urgent</MudSelectItem>
+                                    <MudSelectItem Value="1">Today</MudSelectItem>
+                                    <MudSelectItem Value="7">Last 7 days</MudSelectItem>
+                                    <MudSelectItem Value="30">Last 30 days</MudSelectItem>
+                                    <MudSelectItem Value="0">All tracked</MudSelectItem>
+                                </MudSelect>
+                                <MudSelect T="string" Label="Threat priority" Disabled="_exactCve" @bind-Value="_priority" @bind-Value:after="Filter" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                    @foreach (var value in new[] { "All", "Urgent", "High", "Elevated", "Informational" })
+                                    {
+                                        <MudSelectItem Value="@value">@value</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudSelect T="string" Label="Status" Disabled="_exactCve" @bind-Value="_status" @bind-Value:after="Filter" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                    @foreach (var value in new[] { "Open", "Acknowledged", "All" })
+                                    {
+                                        <MudSelectItem Value="@value">@value</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </div>
+                            <MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                                <MudCheckBox T="bool" Dense Disabled="_exactCve" Label="Include unrelated vulnerabilities" @bind-Value="_includeUnrelated" @bind-Value:after="Filter" />
+                                <MudCheckBox T="bool" Dense Disabled="_exactCve" Label="Identified products only" @bind-Value="_identifiedOnly" @bind-Value:after="Filter" />
+                                @if (_board.Updated is { } updated)
+                                {
+                                    <MudText Typo="Typo.body2">Feeds updated <cd-local-time datetime="@updated.ToString("O")"></cd-local-time></MudText>
+                                }
+                            </MudStack>
+                            @if (!_exactCve)
+                            {
+                            <div class="threat-signals">
+                                @foreach (var signal in Signals)
+                                {
+                                    var selected = _signal == signal;
+                                    <MudButton Class="threat-signal" Variant="@(selected ? Variant.Filled : Variant.Outlined)"
+                                               title="@SignalHelp(signal)" aria-description="@SignalHelp(signal)"
+                                               Color="@(selected ? Color.Primary : Color.Default)" aria-pressed="@(selected ? "true" : "false")"
+                                               OnClick="@(() => Toggle(signal))">
+                                        <span>@signal</span><strong>@_counts.GetValueOrDefault(signal).ToString("N0")</strong>
+                                    </MudButton>
+                                }
+                            </div>
+                            }
+                            @if (_board.Evaluated is null)
+                            {
+                                <MudAlert Severity="Severity.Info">Device matches are unavailable until Update vulnerability database completes.</MudAlert>
+                            }
+                        </MudStack>
+                    </MudPaper>
+                    <MudDataGrid Class="threat-grid" @key="_visible" T="ThreatItem" Items="_visible" Dense Hover Outlined HorizontalScrollbar RowsPerPage="20">
+                        <Columns>
+                            <TemplateColumn Title="Threat priority">
+                                <CellTemplate>
+                                    <MudTooltip Text="@context.Item.PriorityReason">
+                                        <MudChip T="string" Size="Size.Small" Color="@(context.Item.Rank switch { 0 => Color.Error, 1 => Color.Warning, 2 => Color.Info, _ => Color.Default })">@context.Item.Priority</MudChip>
+                                    </MudTooltip>
+                                </CellTemplate>
+                            </TemplateColumn>
+                            <TemplateColumn Title="CVE">
+                                <CellTemplate>
+                                    <MudLink OnClick="@(() => SelectThreat(context.Item))">@context.Item.Id</MudLink>
+                                    @if (context.Item.Acknowledged != null) { <MudText Typo="Typo.caption" Class="d-block">Acknowledged</MudText> }
+                                </CellTemplate>
+                            </TemplateColumn>
+                            <TemplateColumn Title="Product">
+                                <CellTemplate>
+                                    <div class="threat-product">@context.Item.Product</div>
+                                    @if (context.Item.Entry.Kev?.VulnerabilityName is { Length: > 0 } name)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="threat-preview">@name</MudText>
+                                    }
+                                    else if (context.Item.Entry.Description is { Length: > 0 } text)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="threat-preview">@text</MudText>
+                                    }
+                                </CellTemplate>
+                            </TemplateColumn>
+                            <TemplateColumn Title="Signals"><CellTemplate><div class="threat-reasons">@string.Join(" · ", context.Item.Reasons)</div></CellTemplate></TemplateColumn>
+                            <PropertyColumn Property="x => x.Entry.Score" Title="CVSS" />
+                            <PropertyColumn Property="x => x.Probability" Title="EPSS" Format="P2" />
+                            <PropertyColumn Property="x => x.Devices.Count" Title="Devices" />
+                            <PropertyColumn Property="x => x.Entry.Activity" Title="Activity" Format="yyyy-MM-dd" />
+                        </Columns>
+                        <NoRecordsContent>
+                            @if (_exactCve)
+                            {
+                                <span>This CVE is not in the tracked advisories.</span>
+                            }
+                            else if (_priority == "Urgent" && _days == 7)
+                            {
+                                <span>No urgent threats match the last 7 days. Reset filters to include recent threats of any priority and older urgent threats.</span>
+                            }
+                            else
+                            {
+                                <span>No matching threats.</span>
+                            }
+
+                        </NoRecordsContent>
+                        <PagerContent><MudDataGridPager T="ThreatItem" /></PagerContent>
+                    </MudDataGrid>
+                    <MudText Typo="Typo.caption">Sources · CISA KEV, FIRST EPSS and NIST NVD. Activity uses UTC calendar days. Rising means an EPSS increase of at least 10 percentage points between consecutive daily samples.</MudText>
+                </MudStack>
+            </MudTabPanel>
+            <MudTabPanel Text="Emerging threats">
+                <TabHelp Href="ui/security/threats.html" Title="Emerging threats" />
+                <SecurityNewsList Board="_board" Emerging="true" StoryId="@Story" Changed="ReloadNews" />
+            </MudTabPanel>
+            <MudTabPanel Text="Security news">
+                <TabHelp Href="ui/security/threats.html" Title="Security news" />
+                <SecurityNewsList Board="_board" Changed="ReloadNews" />
+            </MudTabPanel>
+        </MudTabs>
+    }
+</MudStack>
+
+@code {
+    [SupplyParameterFromQuery(Name = "view")] public string? View { get; set; }
+    [SupplyParameterFromQuery(Name = "story")] public string? Story { get; set; }
+    private Task ReloadNews() => Refresh();
+    [SupplyParameterFromQuery(Name = "cve")] public string? Cve { get; set; }
+    [SupplyParameterFromQuery(Name = "scope")] public string? Scope { get; set; }
+    private const int RecentAndUrgent = -1;
+    private bool _includeUnrelated, _identifiedOnly, _exactCve;
+    private ThreatBoard? _board;
+    private bool _busy;
+    private int _days = RecentAndUrgent, _tab;
+    private string? _error, _signal, _search;
+    private string _priority = "All", _status = "Open";
+    private ThreatItem? _pendingDialog;
+    private List<ThreatItem> _visible = [];
+    private Dictionary<string, int> _counts = [];
+    private const string KevSignal = "Newly listed as exploited";
+    private const string KevHelp = "Counts vulnerabilities CISA added to its Known Exploited Vulnerabilities (KEV) catalog during the selected period. Exploitation may have started earlier.";
+    private const string CriticalSignal = "Critical severity";
+    private static string? SignalHelp(string signal) => signal switch
+    {
+        KevSignal => KevHelp,
+        CriticalSignal => "Counts CVEs published in the selected period with a CVSS score of 9.0 or higher. Threat priority also considers exploitation and relevance to your environment.",
+        _ => null
+    };
+    private static readonly string[] Signals = [KevSignal, CriticalSignal, "Rising EPSS", "Ransomware use", "Watched", "Device matches"];
+
+    private bool DefaultView => !_includeUnrelated && !_identifiedOnly && _days == RecentAndUrgent && _priority == "All" &&
+        _status == "Open" && _signal == null && string.IsNullOrEmpty(_search);
+
+    private string FilterSummary
+    {
+        get
+        {
+            if (_exactCve) return " · Exact CVE lookup across all tracked advisories · Other filters paused";
+            var scope = _includeUnrelated ? "All tracked vulnerabilities" : "Relevant to you";
+            if (_identifiedOnly) scope += " · Identified products only";
+            var activity = _days switch
+            {
+                RecentAndUrgent when _priority == "Urgent" => "Urgent only, any date",
+                RecentAndUrgent when _priority == "All" => "Last 7 days or urgent at any time",
+                0 => "All tracked dates",
+                1 => "Today",
+                30 => "Last 30 days",
+                _ => "Last 7 days"
+            };
+            var priority = _priority == "All" || (_days == RecentAndUrgent && _priority == "Urgent")
+                ? "" : $" · {_priority} priority only";
+            return $" · {scope} · {activity}{priority}" + (_signal == null ? "" : $" · {_signal}");
+        }
+    }
+
+    private void SetFilters(string? cve = null, bool all = false)
+    {
+        _includeUnrelated = all;
+        _identifiedOnly = false;
+        _days = RecentAndUrgent;
+        _status = "Open";
+        _priority = "All";
+        _search = cve;
+        _signal = null;
+    }
+
+    private void ResetFilters()
+    {
+        SetFilters();
+        Filter();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        SetFilters(Cve, Scope == "all");
+        _tab = View switch { "emerging" => 1, "news" => 2, _ => 0 };
+        await Refresh();
+        _pendingDialog = Cve == null ? null : _visible.FirstOrDefault(t => t.Id.Equals(Cve.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingDialog is not { } item) return;
+        _pendingDialog = null;
+        await SelectThreat(item);
+    }
+
+    private async Task SelectThreat(ThreatItem item)
+    {
+        if (_board == null || _busy) return;
+        var parameters = new DialogParameters<ThreatDetails> { { x => x.Item, item }, { x => x.Board, _board } };
+        var dialog = await Dialog.ShowAsync<ThreatDetails>($"{item.Id} · {item.Product}", parameters,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
+        if (await dialog.Result is { Canceled: false } && _board.Admin)
+        {
+            await Acknowledge(item);
+            StateHasChanged();
+        }
+    }
+
+    private void Toggle(string signal) { _signal = _signal == signal ? null : signal; Filter(); }
+
+    private void Filter()
+    {
+        var days = _days == RecentAndUrgent ? 7 : _days;
+        var start = days == 0 ? DateOnly.MinValue : DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1 - days);
+        bool Matches(ThreatItem t, string signal) => signal switch
+        {
+            KevSignal => t.Entry.Kev?.DateAdded >= start,
+            CriticalSignal => t.Entry.Score >= 9 && t.Entry.Published >= start,
+            "Rising EPSS" => t.Entry.RisingOn >= start,
+            "Ransomware use" => t.Entry.RansomwareSince != null,
+            "Watched" => t.Watched,
+            "Device matches" => t.Devices.Count > 0,
+            _ => false
+        };
+        var query = _search?.Trim();
+        _exactCve = System.Text.RegularExpressions.Regex.IsMatch(query ?? "", @"^CVE-[0-9]{4}-[0-9]{4,}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (_exactCve)
+        {
+            _visible = _board!.Threats.Where(t => t.Id.Equals(query, StringComparison.OrdinalIgnoreCase)).ToList();
+            return;
+        }
+        var items = _board!.Threats.Where(t => t.InView(!_includeUnrelated, start, _days == RecentAndUrgent) &&
+            (!_identifiedOnly || t.HasProduct) &&
+            (_priority == "All" || t.Priority == _priority) &&
+            (_status == "All" || (_status == "Open") == (t.Acknowledged == null)) &&
+            (string.IsNullOrEmpty(query) || t.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             t.Product.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             t.Entry.Description?.Contains(query, StringComparison.OrdinalIgnoreCase) == true ||
+             t.Entry.Kev?.VulnerabilityName?.Contains(query, StringComparison.OrdinalIgnoreCase) == true ||
+             t.Entry.Products.Any(p => p.Contains(query, StringComparison.OrdinalIgnoreCase)))).ToList();
+        _counts = Signals.ToDictionary(s => s, s => items.Count(t => Matches(t, s)));
+        _visible = _signal == null ? items : items.Where(t => Matches(t, _signal)).ToList();
+    }
+
+    private Task Acknowledge(ThreatItem item) => Refresh(() => Intelligence.AcknowledgeAsync(item.Id, item.Acknowledged == null));
+
+    private async Task OpenWatchlist()
+    {
+        if (_board == null || _busy) return;
+        var parameters = new DialogParameters<WatchlistDialog>
+        {
+            { x => x.Board, _board },
+            { x => x.Changed, EventCallback.Factory.Create<ThreatBoard>(this, UpdateBoard) }
+        };
+        await Dialog.ShowAsync<WatchlistDialog>("Watchlist", parameters,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Large, CloseOnEscapeKey = true });
+    }
+
+    private void UpdateBoard(ThreatBoard board)
+    {
+        _board = board;
+        Filter();
+    }
+
+    private RenderFragment NewsFeedMenu =>
+        @<MudMenuItem Disabled="_busy" OnClick="OpenSettings">News feed settings</MudMenuItem>;
+
+    private async Task OpenSettings()
+    {
+        if (_board?.Admin != true || _busy) return;
+        var parameters = new DialogParameters<NewsSettingsDialog> { { x => x.Board, _board } };
+        var dialog = await Dialog.ShowAsync<NewsSettingsDialog>("News feed settings", parameters,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            Snackbar.Add("Settings saved.", Severity.Success);
+            await Refresh();
+        }
+    }
+
+    private async Task Refresh(Func<Task>? change = null)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            if (change != null) await change();
+            UpdateBoard(await Intelligence.LoadAsync(suggestions: true));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update threat intelligence page");
+            _error = "Could not update threat intelligence. Check your permissions and the task history.";
+        }
+        finally { _busy = false; }
+    }
+}

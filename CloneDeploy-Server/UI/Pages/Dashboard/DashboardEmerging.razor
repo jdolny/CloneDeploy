@@ -1,0 +1,41 @@
+@inject ThreatIntelligenceService Intelligence
+@inject ILogger<DashboardEmerging> Logger
+
+<MudPaper Class="pa-4" Outlined Elevation="0">
+    <MudStack Spacing="2">
+        <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+            <MudText Typo="Typo.h6">Emerging threats</MudText>
+            <MudLink Href="/security/threats?view=emerging">Review</MudLink>
+        </MudStack>
+        @if (_status != null) { <MudText Typo="Typo.body2">@_status</MudText> }
+        @foreach (var item in _items)
+        {
+            <div>
+                <MudLink Href="@($"/security/threats?view=emerging&story={item.Story.Id}")">@item.Latest.Title</MudLink>
+                <MudText Typo="Typo.caption">@(item.Major ? "Major" : "Emerging") · @item.Latest.Source · <cd-local-time datetime="@item.Latest.Published.ToString("O")"></cd-local-time></MudText>
+            </div>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter] public DateTime AsOf { get; set; }
+    private List<NewsItem> _items = [];
+    private DateTime? _loaded;
+    private string? _status = "Loading headlines…";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded > AsOf.AddMinutes(-5)) return;
+        _loaded = AsOf;
+        try
+        {
+            var board = await Intelligence.HeadlinesAsync();
+            _items = board.News.Where(x => x.Emerging && x.Acknowledgement == null && x.Latest.Published >= AsOf.AddDays(-7))
+                .OrderByDescending(x => x.Score).ThenByDescending(x => x.Latest.Published).Take(5).ToList();
+            _status = !board.NewsEnabled ? "Updates disabled" : board.LastSuccess.Count == 0 ? "Waiting for news feeds" :
+                board.Failed.Length > 0 ? "Some feeds are unavailable" : _items.Count == 0 ? "No open announcements in the last seven days." : null;
+        }
+        catch (Exception ex) { _status = "Could not load headlines."; Logger.LogError(ex, "Dashboard news failed"); }
+    }
+}

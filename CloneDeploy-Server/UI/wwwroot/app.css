@@ -120,6 +120,81 @@ h1:focus {
     overflow: visible;
 }
 
+.threat-grid .mud-table-row .mud-table-cell { padding-inline: 8px; }
+.threat-grid .mud-table-head .mud-table-cell { white-space: nowrap; }
+.threat-product, .threat-preview, .threat-reasons { white-space: normal; overflow-wrap: anywhere; width: clamp(13rem, 20vw, 24rem); }
+.threat-reasons { width: clamp(8rem, 12vw, 14rem); }
+.threat-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--mud-palette-text-secondary); }
+.threat-controls, .threat-signals { display: grid; gap: 12px; }
+.threat-controls { grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(10rem, 1fr)); align-items: center; }
+.threat-signals { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+.threat-signals .threat-signal { text-transform: none; letter-spacing: normal; padding: 10px; }
+.threat-signal .mud-button-label { flex-direction: column; align-self: stretch; gap: 3px; line-height: 1.3; }
+.threat-signal .mud-button-label > span { margin-block: auto; }
+.threat-signal strong { font-size: 1.35rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.threat-signals .threat-signal[aria-pressed="false"] { border-color: var(--mud-palette-lines-default); }
+.threat-details .mud-dialog-content { min-height: 0; overflow-wrap: anywhere; }
+.threat-details .mud-dialog-actions {
+    flex-wrap: wrap;
+    padding: 12px 24px;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+.threat-trend { height: 90px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--mud-palette-lines-default); }
+.threat-trend span { background: var(--mud-palette-primary); flex: 1; max-width: 32px; min-height: 2px; border-radius: 3px 3px 0 0; }
+@media (max-width: 1100px) {
+    .threat-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+    .threat-controls { grid-template-columns: minmax(0, 1fr); }
+    .threat-signals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Device vulnerabilities can share the workspace with a wide navigation rail. */
+.device-vuln-summary, .device-vuln-results { container-type: inline-size; }
+.device-vuln-summary .vuln-evaluated { color: var(--mud-palette-text-secondary); }
+.device-vuln-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.device-vuln-cards .device-vuln-card {
+    text-transform: none;
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-size: 1rem;
+    letter-spacing: normal;
+}
+.device-vuln-cards .device-vuln-card[aria-pressed="false"] { border-color: var(--mud-palette-lines-default); }
+.device-vuln-card .mud-button-label { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; }
+.device-vuln-card strong { margin-left: auto; font-size: 1.5rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.device-vuln-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13rem minmax(13.5rem, max-content);
+    align-items: center;
+    gap: 16px;
+    margin: 22px 0 16px;
+}
+.device-vuln-toolbar .mud-input-control { margin: 0; min-width: 0; }
+.device-vuln-toolbar .mud-toggle-group { min-height: 40px; }
+.device-vuln-toolbar .mud-toggle-item { text-transform: none; white-space: nowrap; padding-inline: 14px; font-size: .875rem; }
+.device-vuln-count { margin-bottom: 10px; }
+.device-vuln-count strong {
+    display: inline-block;
+    background: var(--mud-palette-action-default-hover);
+    border-radius: 1rem;
+    padding: 0 9px;
+    margin-left: 4px;
+    font-size: .875rem;
+}
+@container (max-width: 48rem) {
+    .device-vuln-toolbar { grid-template-columns: 1fr minmax(13.5rem, max-content); gap: 14px; }
+    .device-vuln-toolbar > :first-child { grid-column: 1 / -1; }
+    .device-vuln-cards { gap: 8px; }
+    .device-vuln-cards .device-vuln-card { padding: 10px; }
+    .device-vuln-card .mud-button-label { gap: 6px; line-height: 1.3; }
+}
+@container (max-width: 35rem) {
+    .device-vuln-cards, .device-vuln-toolbar { grid-template-columns: minmax(0, 1fr); }
+    .device-vuln-cards .device-vuln-card { padding: 6px 12px; }
+    .device-vuln-toolbar { gap: 16px; }
+}
+
 /* Keep form actions visible within the active device form as the page scrolls. */
 .device-form-footer {
     position: sticky;

@@ -59,6 +59,7 @@ public sealed class DashboardQueries(
         result.TaskUserId = taskAccess?.UserId;
         result.CanViewUpdates = (await authorization.AuthorizeAsync(user, Constants.Permissions.ReportWindowsUpdates)).Succeeded;
         await using var db = await factory.CreateContextAsync();
+        result.CanViewThreats = (await authorization.AuthorizeAsync(user, Constants.Permissions.ReportSoftware)).Succeeded;
         result.CanMonitor = (await authorization.AuthorizeAsync(user, Constants.Permissions.MonitoringView)).Succeeded;
         var layout = int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
             ? await db.AppUserOptions.Where(o => o.AppUserId == userId).Select(o => o.DashboardLayout).SingleOrDefaultAsync()
