@@ -26,7 +26,7 @@ public class PermissionHandler(AppUserPermissionService permissions) : Authoriza
             context.Succeed(requirement);
     }
 
-    private static bool Matches(string permission, IEnumerable<string> grants) => permission == Constants.Permissions.HelpDeskAccess
+    internal static bool Matches(string permission, IEnumerable<string> grants) => permission == Constants.Permissions.HelpDeskAccess
         ? grants.Any(Constants.Permissions.HelpDeskViews.Contains)
         : permission == Constants.Permissions.DeviceRemoteView
             ? grants.Any(x => x == Constants.Permissions.DeviceRemoteView || x == Constants.Permissions.DeviceRemoteControl)

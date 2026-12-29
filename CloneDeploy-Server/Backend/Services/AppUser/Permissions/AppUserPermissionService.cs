@@ -83,14 +83,17 @@ public class AppUserPermissionService(IDbContextFactory<CloneDeployDbContext> fa
         return ServiceResult.Ok();
     }
 
-    public async Task<ServiceResult<PermissionsDto>> GetEffectivePermissionsAsync(int userId)
+    public Task<ServiceResult<PermissionsDto>> GetEffectivePermissionsAsync(int userId) =>
+        GetEffectivePermissionsAsync(userId, null);
+
+    internal async Task<ServiceResult<PermissionsDto>> GetEffectivePermissionsAsync(int userId, DirectoryApplicationAccessResult? access)
     {
         var result = await GetAsync(userId);
         if (!result.HasData)
             return result;
 
         await using var db = await factory.CreateDbContextAsync();
-        var access = await DirectoryApplicationAccess.ForUserAsync(db, userId);
+        access ??= await DirectoryApplicationAccess.ForUserAsync(db, userId);
         if (access.Managed && !access.Allowed) return ServiceResult<PermissionsDto>.Ok(new PermissionsDto());
         var groups = db.AppUserGroupMemberships.Where(x => x.AppUserId == userId).Select(x => x.AppUserGroupId);
         var inherited = await db.AppUserGroupRights.Where(x => (groups.Contains(x.AppUserGroupId) || access.GroupIds.Contains(x.AppUserGroupId)))

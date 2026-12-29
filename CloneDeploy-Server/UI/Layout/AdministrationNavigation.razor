@@ -1,4 +1,8 @@
-@* Route updates belong inside the authorized content so they cannot hide the group. *@
-<AuthorizeView Policy="@Constants.Permissions.AdminOnly">
+@if (Access.Allows(Constants.Permissions.AdminOnly))
+{
     <AdministrationNavigationGroup />
-</AuthorizeView>
+}
+
+@code {
+    [CascadingParameter] private NavigationAccess Access { get; set; } = null!;
+}

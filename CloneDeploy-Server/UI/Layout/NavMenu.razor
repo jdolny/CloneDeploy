@@ -6,9 +6,14 @@
 @inject NavigationSearchService NavigationSearch
 @inject NavigationManager Navigation
 @inject ServerFeatureSettings Features
+@inject AppUserPermissionService Permissions
+@inject IAuthorizationService Authorization
 
 @inject IStringLocalizer<LocalizationResources> Loc
 
+@if (_access != null && _features != null)
+{
+<CascadingValue Value="_access">
 <MudNavMenu Color="Color.Primary" Class="@(_searchOpen ? "mt-2 navigation-search-open" : "mt-2")">
     <div class="mx-2 navigation-search-input" style="position: relative;" @onkeydown="SearchKeyDown" @onclick:stopPropagation="true">
         <MudTextField Class="nav-search" T="string" Value="_navSearchString" ValueChanged="SearchChanged" Placeholder="@Loc[LocKeys.Ui.NavMenu.SearchRecords]" aria-label="@Loc[LocKeys.Ui.NavMenu.SearchNavigation]" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Search" Immediate Clearable="true"
@@ -121,6 +126,8 @@
     </AuthorizedNavigationGroup>
     <AdministrationNavigation />
 </MudNavMenu>
+</CascadingValue>
+}
 
 @code {
     private static readonly string[] DevicesPermissions = [Constants.Permissions.DeviceView, Constants.Permissions.DeviceGroupView, Constants.Permissions.DeviceApprove];
@@ -148,13 +155,29 @@
     private bool _searchError;
     private bool _searchOpen;
 
-    private ServerFeatures _features = new();
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+    private Task<AuthenticationState>? _checkedAuthentication;
+    private NavigationAccess? _access;
+    private ServerFeatures? _features;
 
     protected override async Task OnInitializedAsync()
     {
         Navigation.LocationChanged += LocationChanged;
         Features.Changed += FeaturesChanged;
         _features = await Features.ReadAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var authentication = AuthenticationState;
+        if (ReferenceEquals(authentication, _checkedAuthentication)) return;
+        _checkedAuthentication = authentication;
+        _access = null;
+        await ClearSearch();
+        var state = await authentication;
+        if (!ReferenceEquals(authentication, _checkedAuthentication)) return;
+        var access = await NavigationAccess.LoadAsync(state.User, Authorization, Permissions);
+        if (ReferenceEquals(authentication, _checkedAuthentication)) _access = access;
     }
 
     private void FeaturesChanged() => _ = InvokeAsync(async () =>
