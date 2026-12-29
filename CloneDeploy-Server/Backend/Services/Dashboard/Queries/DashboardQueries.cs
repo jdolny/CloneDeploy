@@ -1,3 +1,4 @@
+using CloneDeploy_Server.Backend.Auth;
 using System.Security.Claims;
 using CloneDeploy_Server.Backend.Enum;
 using CloneDeploy_Server.Backend.Common;
@@ -49,18 +50,19 @@ public sealed class DashboardQueries(
         days = days == 30 ? 30 : 7;
         var user = (await authentication.GetAuthenticationStateAsync()).User;
         if (user.Identity?.IsAuthenticated != true) return ServiceResult<DashboardSnapshotDto>.Fail("Dashboard.Forbidden");
+        var evaluation = new PermissionEvaluation(user, authorization);
         var result = new DashboardSnapshotDto { AsOfUtc = clock.GetUtcNow().UtcDateTime, Days = days };
-        result.CanViewDevices = (await authorization.AuthorizeAsync(user, Constants.Permissions.DeviceView)).Succeeded;
-        result.CanApprove = (await authorization.AuthorizeAsync(user, Constants.Permissions.DeviceApprove)).Succeeded;
-        result.IsAdmin = (await authorization.AuthorizeAsync(user, Constants.Permissions.AdminOnly)).Succeeded;
-        var taskAccess = await TaskAccess.ReadAsync(authentication, authorization);
+        result.CanViewDevices = await evaluation.AllowsAsync(Constants.Permissions.DeviceView);
+        result.CanApprove = await evaluation.AllowsAsync(Constants.Permissions.DeviceApprove);
+        result.IsAdmin = await evaluation.AllowsAsync(Constants.Permissions.AdminOnly);
+        var taskAccess = await TaskAccess.ReadAsync(evaluation);
         result.CanViewTasks = taskAccess is not null;
         result.CanViewAllTasks = taskAccess?.ViewAll == true;
         result.TaskUserId = taskAccess?.UserId;
-        result.CanViewUpdates = (await authorization.AuthorizeAsync(user, Constants.Permissions.ReportWindowsUpdates)).Succeeded;
+        result.CanViewUpdates = await evaluation.AllowsAsync(Constants.Permissions.ReportWindowsUpdates);
         await using var db = await factory.CreateContextAsync();
-        result.CanViewThreats = (await authorization.AuthorizeAsync(user, Constants.Permissions.ReportSoftware)).Succeeded;
-        result.CanMonitor = (await authorization.AuthorizeAsync(user, Constants.Permissions.MonitoringView)).Succeeded;
+        result.CanViewThreats = await evaluation.AllowsAsync(Constants.Permissions.ReportSoftware);
+        result.CanMonitor = await evaluation.AllowsAsync(Constants.Permissions.MonitoringView);
         var layout = int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
             ? await db.AppUserOptions.Where(o => o.AppUserId == userId).Select(o => o.DashboardLayout).SingleOrDefaultAsync()
             : null;

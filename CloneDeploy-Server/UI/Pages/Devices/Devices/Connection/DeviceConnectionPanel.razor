@@ -302,16 +302,17 @@
     {
         _open = InitiallyOpen;
         var user = (await Authentication.GetAuthenticationStateAsync()).User;
-        _canView = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceView)).Succeeded;
-        _canMonitor = _canView && (await Authorization.AuthorizeAsync(user, Constants.Permissions.MonitoringView)).Succeeded;
-        _canTerminal = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceTerminal)).Succeeded;
-        _canServices = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceServices)).Succeeded;
-        _canProcesses = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceProcesses)).Succeeded;
-        _canRemote = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceRemoteView)).Succeeded;
-        _canActions = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceDeployActions)).Succeeded;
-        _canImage = !IsLinux && !IsMac && (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceDeployImageThroughAgent)).Succeeded;
-        _canPower = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceReboot)).Succeeded || (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceShutdown)).Succeeded;
-        _canCheckIn = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceCheckIn)).Succeeded;
-        _canInventory = (await Authorization.AuthorizeAsync(user, Constants.Permissions.DeviceInventory)).Succeeded;
+        var evaluation = new PermissionEvaluation(user, Authorization);
+        _canView = await evaluation.AllowsAsync(Constants.Permissions.DeviceView);
+        _canMonitor = _canView && await evaluation.AllowsAsync(Constants.Permissions.MonitoringView);
+        _canTerminal = await evaluation.AllowsAsync(Constants.Permissions.DeviceTerminal);
+        _canServices = await evaluation.AllowsAsync(Constants.Permissions.DeviceServices);
+        _canProcesses = await evaluation.AllowsAsync(Constants.Permissions.DeviceProcesses);
+        _canRemote = await evaluation.AllowsAsync(Constants.Permissions.DeviceRemoteView);
+        _canActions = await evaluation.AllowsAsync(Constants.Permissions.DeviceDeployActions);
+        _canImage = !IsLinux && !IsMac && await evaluation.AllowsAsync(Constants.Permissions.DeviceDeployImageThroughAgent);
+        _canPower = await evaluation.AllowsAsync(Constants.Permissions.DeviceReboot) || await evaluation.AllowsAsync(Constants.Permissions.DeviceShutdown);
+        _canCheckIn = await evaluation.AllowsAsync(Constants.Permissions.DeviceCheckIn);
+        _canInventory = await evaluation.AllowsAsync(Constants.Permissions.DeviceInventory);
     }
 }

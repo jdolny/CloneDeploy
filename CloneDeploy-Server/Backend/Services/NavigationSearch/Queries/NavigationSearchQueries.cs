@@ -1,3 +1,4 @@
+using CloneDeploy_Server.Backend.Auth;
 using CloneDeploy_Server.Backend.Common;
 using CloneDeploy_Server.Backend.Data;
 using CloneDeploy_Server.Backend.Enum;
@@ -26,13 +27,14 @@ public sealed class NavigationSearchQueries(
             return ServiceResult<List<NavigationSearchResultDto>>.Ok([]);
 
         var user = (await authentication.GetAuthenticationStateAsync()).User;
-        if (!(await authorization.AuthorizeAsync(user, null, await policyProvider.GetDefaultPolicyAsync())).Succeeded)
+        var evaluation = new PermissionEvaluation(user, authorization);
+        if (!await evaluation.AllowsAsync(await policyProvider.GetDefaultPolicyAsync()))
             return ServiceResult<List<NavigationSearchResultDto>>.Fail("NavigationSearch.Forbidden");
 
-        var canSearchDevices = (await authorization.AuthorizeAsync(user, Constants.Permissions.DeviceView)).Succeeded;
-        var canSearchUsers = (await authorization.AuthorizeAsync(user, Constants.Permissions.AdminOnly)).Succeeded;
-        var canSearchPolicies = (await authorization.AuthorizeAsync(user, Constants.Permissions.PolicyView)).Succeeded;
-        var canSearchImages = (await authorization.AuthorizeAsync(user, Constants.Permissions.ImageView)).Succeeded;
+        var canSearchDevices = await evaluation.AllowsAsync(Constants.Permissions.DeviceView);
+        var canSearchUsers = await evaluation.AllowsAsync(Constants.Permissions.AdminOnly);
+        var canSearchPolicies = await evaluation.AllowsAsync(Constants.Permissions.PolicyView);
+        var canSearchImages = await evaluation.AllowsAsync(Constants.Permissions.ImageView);
         ct.ThrowIfCancellationRequested();
         if (!canSearchDevices && !canSearchUsers && !canSearchPolicies && !canSearchImages)
             return ServiceResult<List<NavigationSearchResultDto>>.Ok([]);

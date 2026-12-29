@@ -8,7 +8,7 @@ namespace CloneDeploy_Server.Backend.Services;
 
 public sealed record DirectoryApplicationAccessResult(bool Managed, bool Allowed, bool Administrator, int[] GroupIds);
 
-public static class DirectoryApplicationAccess
+public static partial class DirectoryApplicationAccess
 {
     private static readonly DirectoryApplicationAccessResult Denied = new(true, false, false, []);
 

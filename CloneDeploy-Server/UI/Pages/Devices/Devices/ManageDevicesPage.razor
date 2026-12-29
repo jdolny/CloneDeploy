@@ -1,7 +1,5 @@
-@inject AuthenticationStateProvider SharedCatalogAuthentication
 @inject IAuthorizationService SharedCatalogAuthorization
 @using CloneDeploy_Server.UI.Pages.Monitoring
-@inject MonitoringAdministration Monitoring
 @page "/devices/manage"
 @attribute [Authorize(Policy = Constants.Permissions.DeviceView)]
 
@@ -97,8 +95,6 @@
     {
     @* Share authorization across rows: per-button checks create a database query burst
        when a large result set is mounted or replaced. Actions still authorize on the server. *@
-    <PermissionScope Policy="@Constants.Permissions.DeviceView" Context="canViewDevices">
-    <PermissionScope Policy="@Constants.Permissions.DeviceEdit" Context="canEditDevices">
     <MudDataGrid SelectOnRowClick="false" @key="_layoutVersion" RowsPerPage="@Constants.UI.DefaultPageSize" Dense="true" Hover="true" Hideable="false" HorizontalScrollbar="true" ColumnsPanelReordering="false" ShowMenuIcon="false"  T="DeviceSearchResultDto" Class="device-list-grid device-search-grid mb-10" Elevation="0" MultiSelection="true" Items="@Devices" ColumnResizeMode="ResizeMode.Column" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" @bind-SelectedItems="_selectedDevices">
         <ToolBarContent>
                 <MudIcon Icon="@Icons.Material.Outlined.Computer" Color="Color.Primary"/>
@@ -111,7 +107,7 @@
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.MonitorHeart"
                            OnClick="ConfigureMonitoring">@Loc["Monitoring.Configure"]</MudButton>
             }
-            @if (canEditDevices && _selectedDevices.Count > 0)
+            @if (_canEditDevices && _selectedDevices.Count > 0)
                 {
                     <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Archive"
                                OnClick="@(() => OnArchiveOrDeleteSelectedClicked("Archive"))">@Loc[LocKeys.Ui.ManageDevicesPage.ArchiveSelected]</MudButton>
@@ -137,7 +133,7 @@
                         var action = DeviceRowActionCatalog.All.First(x => x.Key == preference.ColumnKey);
                         if (action.Action == DeviceRowAction.Archive && (context.Item.ArchivedAtUtc is not null || context.Item.ProvisionStatus == DeviceProvisionStatus.Archived))
                             action = action with { Title = UiText.Get(LocKeys.Policy.Restore), Icon = Icons.Material.Filled.Restore, Action = DeviceRowAction.Restore };
-                        @if (action.Action == DeviceRowAction.Connect ? canViewDevices : canEditDevices)
+                        @if (action.Action == DeviceRowAction.Connect ? _canViewDevices : _canEditDevices)
                         {
                         <MudTooltip @key="action.Key" Text="@action.Title" Placement="Placement.Left" Arrow="true" Delay="200">
                             <MudIconButton Icon="@action.Icon" Size="Size.Medium" Color="Color.Primary"
@@ -153,8 +149,6 @@
           
         </Columns>
     </MudDataGrid>
-    </PermissionScope>
-    </PermissionScope>
     }
 
 @if (_connectionDevice is not null)
@@ -219,7 +213,9 @@
 
     private IReadOnlyCollection<Tag> _selectedCategories = new HashSet<Tag> { };
     private HashSet<DeviceSearchResultDto> _selectedDevices = [];
-    private bool _canConfigureMonitoring;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+    private Task<AuthenticationState>? _checkedAuthentication;
+    private bool _canViewDevices, _canEditDevices, _canConfigureMonitoring;
 
     private async Task ConfigureMonitoring()
     {
@@ -261,17 +257,30 @@
         _catalog = DeviceColumnCatalog.Create(attributes.Data!);
         _columns = DeviceColumnCatalog.Merge(_catalog, preferences.Data!);
         _columnsLoaded = true;
-        _canConfigureMonitoring = await Monitoring.CanEditAsync();
-
-
-
-        var tags = ((await SharedCatalogAuthorization.AuthorizeAsync((await SharedCatalogAuthentication.GetAuthenticationStateAsync()).User, Constants.Permissions.TagView)).Succeeded ? await TagService.GetAsync() : ServiceResult<List<Tag>>.Ok([]));
-        if (tags.Success) Tags = tags.Data ?? [];
-        else Snackbar.Add(Loc[tags.Error.Code, tags.Error.Args], Severity.Error);
     }
 
     protected override async Task OnParametersSetAsync()
     {
+        var authentication = AuthenticationState;
+        if (_columnsLoaded && !ReferenceEquals(_checkedAuthentication, authentication))
+        {
+            _checkedAuthentication = authentication;
+            _canViewDevices = _canEditDevices = _canConfigureMonitoring = false;
+            Tags = [];
+            var evaluation = new PermissionEvaluation((await authentication).User, SharedCatalogAuthorization);
+            var view = await evaluation.AllowsAsync(Constants.Permissions.DeviceView);
+            var edit = await evaluation.AllowsAsync(Constants.Permissions.DeviceEdit);
+            var monitor = await evaluation.AllowsAsync(Constants.Permissions.MonitoringView) &&
+                          await evaluation.AllowsAsync(Constants.Permissions.MonitoringEdit);
+            var tags = await evaluation.AllowsAsync(Constants.Permissions.TagView)
+                ? await TagService.GetAsync() : ServiceResult<List<Tag>>.Ok([]);
+            if (!ReferenceEquals(authentication, _checkedAuthentication)) return;
+            _canViewDevices = view;
+            _canEditDevices = edit;
+            _canConfigureMonitoring = monitor;
+            if (tags.Success) Tags = tags.Data ?? [];
+            else Snackbar.Add(Loc[tags.Error.Code, tags.Error.Args], Severity.Error);
+        }
         _searchString = null;
         _selectedCategories = new HashSet<Tag>();
         await LoadComputers();

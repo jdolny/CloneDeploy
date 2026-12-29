@@ -29,7 +29,8 @@ public sealed class HelpDeskService(ICloneDeployDbFactory factory, IAuthorizatio
     public async Task<Access> AccessAsync(ClaimsPrincipal user)
     {
         if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) throw new UnauthorizedAccessException();
-        async Task<bool> Has(string permission) => (await authorization.AuthorizeAsync(user, permission)).Succeeded;
+        var evaluation = new PermissionEvaluation(user, authorization);
+        Task<bool> Has(string permission) => evaluation.AllowsAsync(permission);
         var access = new Access(id, await Has(Constants.Permissions.HelpDeskViewAll),
             await Has(Constants.Permissions.HelpDeskViewAssigned), await Has(Constants.Permissions.HelpDeskViewUnassigned),
             true);
@@ -38,11 +39,12 @@ public sealed class HelpDeskService(ICloneDeployDbFactory factory, IAuthorizatio
     }
     internal async Task<Access> ReportAccessAsync(ClaimsPrincipal user)
     {
+        var evaluation = new PermissionEvaluation(user, authorization);
         if (user.Identity?.IsAuthenticated != true || !int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ||
-            !(await authorization.AuthorizeAsync(user, Constants.Permissions.ReportHelpDesk)).Succeeded)
+            !await evaluation.AllowsAsync(Constants.Permissions.ReportHelpDesk))
             throw new UnauthorizedAccessException();
         // Report access does not expand the technician's ticket visibility.
-        async Task<bool> Has(string permission) => (await authorization.AuthorizeAsync(user, permission)).Succeeded;
+        Task<bool> Has(string permission) => evaluation.AllowsAsync(permission);
         return new Access(id, await Has(Constants.Permissions.HelpDeskViewAll),
             await Has(Constants.Permissions.HelpDeskViewAssigned), await Has(Constants.Permissions.HelpDeskViewUnassigned), false);
     }
@@ -286,22 +288,9 @@ public sealed class HelpDeskService(ICloneDeployDbFactory factory, IAuthorizatio
     }
     public async Task<HelpStaff[]> StaffAsync(ClaimsPrincipal user)
     {
-        var access = await AccessAsync(user);
+        await AccessAsync(user);
         await using var db = await factory.CreateContextAsync();
-        var result = new List<HelpStaff>();
-        foreach (var candidate in await db.Users.AsNoTracking().OrderBy(x => x.UserName).ToListAsync())
-            if (candidate.LockoutEnd is null || candidate.LockoutEnd <= clock.GetUtcNow())
-            {
-                var candidateAccess = await RecipientAccessAsync(await principals.CreateAsync(candidate));
-                if (!candidateAccess.ViewAll && !candidateAccess.ViewAssigned && !candidateAccess.ViewUnassigned)
-                    continue;
-                result.Add(new(candidate.Id, candidate.UserName ?? candidate.Id.ToString())
-                {
-                    ManageAssigned = candidateAccess.ViewAssigned, ManageAll = candidateAccess.ViewAll,
-                    ManageUnassigned = candidateAccess.ViewUnassigned
-                });
-            }
-        return result.ToArray();
+        return await HelpStaffQueries.ReadAsync(db, clock.GetUtcNow());
     }
     private async Task<int?> SoleQueueMemberAsync(CloneDeployDbContext db, int? queueId, CancellationToken ct = default)
     {

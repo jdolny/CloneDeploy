@@ -19,11 +19,20 @@ public class PermissionHandler(AppUserPermissionService permissions) : Authoriza
         if (context.User.Identity?.IsAuthenticated != true ||
             !int.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return;
         // Group membership may have changed since the cookie was issued.
-        var access = await permissions.GetDirectoryAccessAsync(userId);
+        var evaluation = PermissionEvaluation.From(context);
+        var access = evaluation?.Access ?? await permissions.GetDirectoryAccessAsync(userId);
+        if (evaluation != null) evaluation.Access = access;
         if (!access.Allowed) return;
-        if (requirement.Permission == "Directory.ApplicationAccess" || access.Administrator || requirement.Permission != Constants.Permissions.AdminOnly &&
-            Matches(requirement.Permission, (await permissions.GetEffectivePermissionsAsync(userId)).Data?.Selected ?? []))
+        if (requirement.Permission == "Directory.ApplicationAccess" || access.Administrator)
+        {
             context.Succeed(requirement);
+            return;
+        }
+        if (requirement.Permission == Constants.Permissions.AdminOnly) return;
+        var grants = evaluation?.Grants ??
+            (await permissions.GetEffectivePermissionsAsync(userId, evaluation?.Access)).Data?.Selected ?? new HashSet<string>();
+        if (evaluation != null) evaluation.Grants = grants;
+        if (Matches(requirement.Permission, grants)) context.Succeed(requirement);
     }
 
     internal static bool Matches(string permission, IEnumerable<string> grants) => permission == Constants.Permissions.HelpDeskAccess
