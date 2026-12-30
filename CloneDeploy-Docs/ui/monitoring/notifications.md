@@ -10,6 +10,24 @@ Open **Monitoring > Configuration > Notification Rules**. Configure [server emai
 6. For **Selected resources**, search **Managed Devices**, **Device Groups**, **Network Devices**, **Services** or **Monitoring Profiles**. Select at least one entry. A match in any selector is enough.
 7. Choose **Create**. Select the rule name to edit it and choose **Save**. **Cancel** discards changes. New and edited rules apply to subsequent events. Disable a rule to stop future mail.
 
+## Notification protection
+
+Open the actions dropdown next to **New Notification Rule** and select **Notification Protection**. These settings apply across all monitoring rules. Select **Save** to apply changes or **Cancel** to discard them. Users without Monitoring Edit can open the dropdown, review the settings and select **Close**.
+
+### Flapping detection
+
+With **Enable flapping detection** on, **Alert openings** sets the threshold within the **Detection window (minutes)**. By default, three openings within 15 minutes for the same resource and check trigger a **Flapping** notice. Consecutive failed readings during one incident count as one opening. Different checks, resources and check revisions have separate counts. The detection window and stable period accept 1 to 1,440 minutes. The opening threshold accepts 2 to 100.
+
+During flapping, the server records every transition and pauses ordinary emails for that check, including escalations, recoveries and reminders. Pending emails from the burst are skipped. Monitoring and automatic remediation continue. The most recent incident shows a **Flapping** badge, including in history if it has recovered.
+
+When **Stable period (minutes)** elapses without an alert state change (30 minutes by default), the server sends a **Stabilized** notice and resumes normal notifications. The notice identifies whether the check is healthy or still failing. Flapping and stabilized notices use the **New alert** rule selection, severity and recipient scope. Neither notice repeats. Maintenance, suppression and delivery limits still apply.
+
+### Email flood protection
+
+Turn on **Enable email flood protection** to apply a limit. It is off by default. **Maximum emails per recipient** defaults to 20 and **Rolling window (minutes)** defaults to 10. Choose 1 to 10,000 emails and 1 to 1,440 minutes. The cap includes all monitoring rules, critical notifications, flapping notices and reminders. It does not affect unrelated email or digests.
+
+The last permitted email warns that the limit has been reached. Additional messages are skipped and recorded as **Email limit reached** in the incident timeline. They are not sent later. New messages can be sent as previous deliveries leave the window. Uncertain deliveries count toward the limit to avoid duplicates.
+
 ## How scope works
 
 A device or service selection includes all its current and future checks. Network device selections include interface alerts. A group follows its current membership, including dynamic groups. The server checks membership again before sending. Probe availability alerts belong to the managed device running the probe.

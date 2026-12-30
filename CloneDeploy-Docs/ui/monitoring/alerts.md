@@ -6,6 +6,8 @@ The event value is the measurement at the last alert change. A dash indicates a 
 
 Select a check name to open the alert and its timeline.
 
+**Flapping** indicates that this check has repeatedly opened and recovered. The server continues recording changes but pauses normal notifications until the check stabilizes. Review the timeline for flapping, stabilization and skipped emails. Configure the thresholds under [Notification Rules](notifications.md).
+
 **Outage impact** appears on active alerts when a failed parent check makes downstream devices or services unreachable. **Downstream affected** counts each visible, enabled device or service once across the blocked branches. A working redundant path keeps the child out of the count. When both redundant paths fail, both parent alerts can reference the same affected child.
 
 **Alerts with notifications paused** counts existing open alerts on those affected devices and services. An outage can affect many devices while this number stays at zero. Select the impact count to see affected names and **Open alerts** for each. Select a name to open its [dependencies](target-dependencies.md). The counts reflect current conditions and clear when connectivity returns.

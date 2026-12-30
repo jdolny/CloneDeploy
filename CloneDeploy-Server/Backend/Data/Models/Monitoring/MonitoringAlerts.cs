@@ -7,7 +7,8 @@ namespace CloneDeploy_Server.Backend.Data.Models;
 public enum AlertEventKind
 {
     Opened, Escalated, Recovered, Retired, Acknowledged, Note, Muted, Unmuted,
-    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder, BaselineAccepted, FileChanged, BaselineChanged, RemediationQueued, RemediationSkipped
+    MaintenanceEnded, Sent, Rejected, Uncertain, Reminder, BaselineAccepted, FileChanged, BaselineChanged, RemediationQueued, RemediationSkipped,
+    Flapping, Stabilized, FloodSuppressed
 }
 public enum MaintenanceRepeat { Once, Daily, Weekly }
 
@@ -35,6 +36,8 @@ public sealed class MonitorIncident
     public DateTime? ClosedUtc { get; set; }
     public string? FileHash { get; set; }
     public DateTime? BaselineAcceptedUtc { get; set; }
+    public bool Flapping { get; set; }
+    public DateTime? StabilizedUtc { get; set; }
     public bool Retired { get; set; }
     public string? AcknowledgedBy { get; set; }
     public bool Muted { get; set; }
@@ -43,9 +46,10 @@ public sealed class MonitorIncident
     public OutageImpact? Impact { get; set; }
     public List<MonitorEvent> Events { get; set; } = [];
 
-    public void Record(AlertEventKind kind, DateTime at, string? detail = null, string? actor = null, bool notify = false) =>
+    public void Record(AlertEventKind kind, DateTime at, string? detail = null, string? actor = null, bool notify = false,
+        string? deliveryAddress = null) =>
         Events.Add(new MonitorEvent { IncidentId = Id, AtUtc = at, Kind = kind, Detail = detail, Actor = actor,
-            Severity = Severity, Value = Value, Pending = notify && !Muted && !InMaintenance });
+            Severity = Severity, Value = Value, DeliveryAddress = deliveryAddress, Pending = notify && !Muted && !InMaintenance });
 }
 
 public sealed class MonitorEvent
@@ -59,6 +63,7 @@ public sealed class MonitorEvent
     public string? Actor { get; set; }
     public MonitorSeverity Severity { get; set; }
     public double? Value { get; set; }
+    public string? DeliveryAddress { get; set; }
     public bool Pending { get; set; }
 }
 
@@ -146,12 +151,14 @@ public sealed class MonitoringAlertsModel : IEntityTypeConfiguration<MonitorInci
         b.HasIndex(i => new { i.DeviceId, i.MonitorId }).IsUnique().HasFilter("\"ClosedUtc\" IS NULL");
         b.HasIndex(i => new { i.DeviceId, i.MonitorId, i.ChangedUtc });
         b.HasIndex(i => i.StartedUtc);
+        b.HasIndex(i => i.ChangedUtc).HasFilter("\"Flapping\"");
     }
     public void Configure(EntityTypeBuilder<MonitorEvent> b)
     {
         b.ToTable("MonitorEvents");
         b.HasIndex(e => e.Id).HasFilter("\"Pending\"");
         b.HasIndex(e => new { e.IncidentId, e.AtUtc });
+        b.HasIndex(e => e.AtUtc).HasFilter("\"DeliveryAddress\" IS NOT NULL");
     }
     public void Configure(EntityTypeBuilder<MonitorDelivery> b)
     {

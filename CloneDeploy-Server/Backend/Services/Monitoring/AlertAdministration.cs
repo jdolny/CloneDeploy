@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CloneDeploy_Server.Backend.Services;
 
 public sealed record AlertPage(int Total, List<MonitorIncident> Items);
-public sealed record AlertConfiguration(List<MonitorNotificationRule> Rules, List<MonitorMaintenance> Windows);
+public sealed record AlertConfiguration(List<MonitorNotificationRule> Rules, List<MonitorMaintenance> Windows, MonitoringProtection Protection);
 public sealed record AlertTargets(List<MonitoringOption> Profiles, List<MonitoringOption> Devices,
     List<MonitoringOption> Groups, List<MonitoringOption> Recipients)
 {
@@ -106,7 +106,8 @@ public sealed partial class MonitoringAdministration
         await using var db = await factory.CreateContextAsync();
         return ServiceResult<AlertConfiguration>.Ok(new(
             await db.Set<MonitorNotificationRule>().AsNoTracking().OrderBy(x => x.Name).ToListAsync(),
-            await db.Set<MonitorMaintenance>().AsNoTracking().OrderBy(x => x.Name).ToListAsync()));
+            await db.Set<MonitorMaintenance>().AsNoTracking().OrderBy(x => x.Name).ToListAsync(),
+            await db.Set<MonitoringProtection>().AsNoTracking().SingleAsync(x => x.Id == 1)));
     }, logger);
 
     public Task<ServiceResult<AlertTargets>> TargetsAsync(int[] profiles, int[] devices, int[] groups, int[] recipients,
@@ -127,6 +128,21 @@ public sealed partial class MonitoringAdministration
                 .Select(t => new MonitoringOption(t.Id, t.Name)).ToListAsync()
         });
     }, logger);
+
+    public Task<ServiceResult> SaveAsync(MonitoringProtection input) => ServiceOperations.RunAsync(async () =>
+    {
+        if (!await CanEditAsync()) return ServiceResult.Fail(Forbidden);
+        if (input.Id != 1 || input.Occurrences is < 2 or > 100 ||
+            input.WindowMinutes is < 1 or > 1440 || input.StableMinutes is < 1 or > 1440 ||
+            input.EmailLimit is < 1 or > 10000 || input.EmailWindowMinutes is < 1 or > 1440)
+            return ServiceResult.Fail("Monitoring.InvalidProtection");
+        await using var db = await factory.CreateContextAsync();
+        var row = await db.Set<MonitoringProtection>().SingleAsync(x => x.Id == 1);
+        if (row.Revision != input.Revision) return ServiceResult.Fail(Conflict);
+        db.Entry(row).CurrentValues.SetValues(input);
+        row.Revision = Guid.NewGuid();
+        return await CommitAsync(db, row, "Monitoring notification protection", AuditType.Update, row);
+    }, logger, mapError: MapError);
 
     public Task<ServiceResult> SaveAsync(MonitorNotificationRule rule) => ServiceOperations.RunAsync(async () =>
     {

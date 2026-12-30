@@ -18,11 +18,11 @@ else
                 <MudText Typo="Typo.body2">Inherited restrictions from @string.Join(", ", _editor.Inherited)</MudText>
             }
             <MudSwitch T="bool" Color="Color.Primary" Label="Enable device access restrictions" @bind-Value="_enabled" @bind-Value:after="Changed" />
-            @if (!_enabled)
+            @if (!_enabled && GroupId.HasValue)
             {
-                <MudText Typo="Typo.body2">@(UserId.HasValue ? "Only restrictions inherited from user groups apply. Without any restrictions, all devices are available." : "This group adds no device restrictions.")</MudText>
+                <MudText Typo="Typo.body2">This group adds no device restrictions.</MudText>
             }
-            else
+            @if (_enabled)
             {
                 @Groups(true)
                 @Groups(false)

@@ -1,8 +1,11 @@
-@if (CanEdit)
+@if (CanEdit || Extra != null)
 {
     <ActionButtons Content="@Extra">
         <MainButton>
-            <MudButton StartIcon="@Icons.Material.Filled.Add" Disabled="Busy" OnClick="@(() => Create.InvokeAsync())">@Label</MudButton>
+            @if (CanEdit)
+            {
+                <MudButton StartIcon="@Icons.Material.Filled.Add" Disabled="Busy" OnClick="@(() => Create.InvokeAsync())">@Label</MudButton>
+            }
         </MainButton>
     </ActionButtons>
 }

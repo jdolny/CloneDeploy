@@ -59,6 +59,7 @@ internal static class AlertLifecycle
 
     internal static async Task RetireAsync(CloneDeployDbContext db, MonitorIncident alert, DateTime now, CancellationToken ct)
     {
+        alert.Flapping = false;
         alert.Retired = true;
         alert.ClosedUtc = alert.ChangedUtc = now;
         alert.Record(AlertEventKind.Retired, now);
@@ -83,15 +84,20 @@ internal static class AlertLifecycle
             alert = null;
         }
         AlertEventKind kind;
+        var startedFlapping = false;
         if (alert == null)
         {
-            if (level == null || await db.Set<MonitorIncident>().AnyAsync(a => a.DeviceId == deviceId &&
-                a.MonitorId == monitorId && a.Revision == revision && a.ClosedUtc >= at && !a.Retired, ct)) return;
+            if (level == null) return;
+            var previous = await db.Set<MonitorIncident>().Where(a => a.DeviceId == deviceId &&
+                a.MonitorId == monitorId && a.Revision == revision && !a.Retired)
+                .OrderByDescending(a => a.ChangedUtc).FirstOrDefaultAsync(ct);
+            if (previous?.ClosedUtc >= at) return;
             alert = new MonitorIncident { DeviceId = deviceId, MonitorId = monitorId, DeviceName = deviceName,
                 MonitorName = name, ValueUnit = unit, Revision = revision, StartedUtc = at };
             if (monitorId > 0)
                 alert.CheckType = await db.Set<MonitorDefinition>().Where(m => m.Id == monitorId)
                     .Select(m => (MonitorType?)m.Type).SingleOrDefaultAsync(ct);
+            startedFlapping = await FlappingDetection.OpenAsync(db, alert, previous, ct);
             db.Add(alert);
             kind = AlertEventKind.Opened;
         }
@@ -122,7 +128,9 @@ internal static class AlertLifecycle
             alert.PendingRemediation = await db.Set<DeviceRemediation>().Where(p => p.DeviceId == deviceId &&
                 p.MonitorId == monitorId && p.Automatic && p.MonitorRevision == revision)
                 .Select(p => (Guid?)p.Revision).SingleOrDefaultAsync(ct);
-        alert.Record(kind, at, detail, notify: true);
+        alert.Record(kind, at, detail, notify: !alert.Flapping);
+        if (startedFlapping)
+            alert.Record(AlertEventKind.Flapping, at, "Repeated openings detected. Notifications paused until stable.", notify: true);
         if (deviceId < 0 || monitorId == 0)
         {
             await db.SaveChangesAsync(ct);

@@ -33,7 +33,7 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         (ev.Severity == MonitorSeverity.Warning ? rule.Warning : rule.Critical) &&
         ev.Kind switch
         {
-            AlertEventKind.Opened or AlertEventKind.MaintenanceEnded => rule.Opened,
+            AlertEventKind.Opened or AlertEventKind.MaintenanceEnded or AlertEventKind.Flapping or AlertEventKind.Stabilized => rule.Opened,
             AlertEventKind.Escalated => rule.Escalated,
             AlertEventKind.Recovered => rule.Recovered,
             _ => false
@@ -66,13 +66,15 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 else
                 {
                     alert.InMaintenance = row.Maintained;
-                    if (!row.Maintained) alert.Record(AlertEventKind.MaintenanceEnded, now, notify: true);
+                    if (!row.Maintained && !alert.Flapping) alert.Record(AlertEventKind.MaintenanceEnded, now, notify: true);
                     await db.SaveChangesAsync(ct);
                 }
             }
             await tx.CommitAsync(ct);
             db.ChangeTracker.Clear();
         }
+
+        await FlappingDetection.SettleAsync(db, now, ct);
 
         var events = await db.Set<MonitorEvent>().Where(e => e.Pending).Include(e => e.Incident)
             .OrderBy(e => e.Id).Take(200).ToListAsync(ct);
@@ -119,9 +121,20 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
         var ids = await db.Set<MonitorDelivery>().Where(d => d.DueUtc <= now).OrderBy(d => d.DueUtc)
             .ThenBy(d => d.Id).Select(d => d.Id).Take(100).ToArrayAsync(ct);
         if (ids.Length == 0) return;
+        var limit = await MonitorMailLimit.LoadAsync(db, ids, now, ct);
         var blocked = (await NetworkDependencies.ReadAsync(db, now, ct)).Blocked;
-        var subjects = await db.Set<MonitorDelivery>().Where(d => ids.Contains(d.Id))
-            .Select(d => d.Event.Incident.DeviceId).Distinct().ToArrayAsync(ct);
+        // An entire burst can arrive before the first SMTP pass. Drop queued
+        // transitions superseded by the flap, including retries for earlier incidents.
+        var batch = await db.Set<MonitorDelivery>().Where(d => ids.Contains(d.Id))
+            .Select(d => new
+            {
+                d.Id, d.Event.Incident.DeviceId,
+                Superseded = db.Set<MonitorIncident>().Any(a => a.DeviceId == d.Event.Incident.DeviceId &&
+                    a.MonitorId == d.Event.Incident.MonitorId && a.Revision == d.Event.Incident.Revision &&
+                    (a.Flapping && d.Event.Kind != AlertEventKind.Flapping || a.StabilizedUtc > d.Event.AtUtc))
+            }).ToListAsync(ct);
+        var subjects = batch.Select(d => d.DeviceId).Distinct().ToArray();
+        var superseded = batch.Where(d => d.Superseded).Select(d => d.Id).ToHashSet();
         var suppressed = await DeviceAvailability.SuppressedAsync(db, now, subjects, ct);
         var resources = await MonitoringScopes.SubjectsAsync(db, subjects, ct);
         foreach (var id in ids)
@@ -138,10 +151,11 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
             if (mail.Sending)
             {
                 // An interrupted SMTP transaction may already have been accepted.
-                alert.Record(AlertEventKind.Uncertain, at, mail.Address);
+                alert.Record(AlertEventKind.Uncertain, at, mail.Address, deliveryAddress: mail.Address);
+                limit.Count(mail.Address, at);
                 db.Remove(mail);
             }
-            else if (rule == null || blocked.Contains(alert.DeviceId) || alert.Muted || alert.Retired || alert.InMaintenance ||
+            else if (rule == null || superseded.Contains(id) || blocked.Contains(alert.DeviceId) || alert.Muted || alert.Retired || alert.InMaintenance ||
                 alert.DeviceId < 0 && await NetworkAssignments.Unavailable(db, at).ContainsAsync(alert.DeviceId, ct) ||
                 mail.Reminder > 0 && (alert.AcknowledgedBy != null || alert.ClosedUtc != null || alert.ChangedUtc > ev.AtUtc) ||
                 await db.Set<MonitorEvent>().AnyAsync(e => e.IncidentId == alert.Id && e.Id > ev.Id &&
@@ -158,6 +172,11 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 if (mail.Reminder > 0) mail.DueUtc = at.AddMinutes(1);
                 else db.Remove(mail);
             }
+            else if (limit.Remaining(mail.Address, at) <= 0)
+            {
+                alert.Record(AlertEventKind.FloodSuppressed, at, $"{rule.Name} / {mail.Address}");
+                db.Remove(mail);
+            }
             else
             {
                 mail.Sending = true;
@@ -170,6 +189,8 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 var body = $"{alert.DeviceName} / {alert.MonitorName}{value}\n{status} / {ev.Severity}\n" +
                     $"Started {MonitoringTime.Timestamp(alert.StartedUtc)}\nEvent {MonitoringTime.Timestamp(ev.AtUtc)}\nRule {rule.Name}\nAlert {alert.Id}";
                 if (!string.IsNullOrEmpty(ev.Detail)) body += "\n" + MonitoringTime.Detail(ev);
+                if (limit.Remaining(mail.Address, at) == 1)
+                    body += "\nMonitoring email limit reached. Check Monitoring > Alerts for further changes.";
                 EmailSendOutcome outcome;
                 try
                 {
@@ -184,10 +205,14 @@ public sealed class MonitorNotifications(IEmailTransport transport, TimeProvider
                 mail.Sending = false;
                 var result = outcome switch { EmailSendOutcome.Accepted => AlertEventKind.Sent,
                     EmailSendOutcome.Rejected => AlertEventKind.Rejected, _ => AlertEventKind.Uncertain };
-                alert.Record(result, clock.GetUtcNow().UtcDateTime, $"{rule.Name} / {mail.Address} / {status}");
+                var finished = clock.GetUtcNow().UtcDateTime;
+                var counted = outcome != EmailSendOutcome.Rejected;
+                alert.Record(result, finished, $"{rule.Name} / {mail.Address} / {status}", deliveryAddress: counted ? mail.Address : null);
+                if (counted) limit.Count(mail.Address, finished);
                 if (outcome == EmailSendOutcome.Rejected && ++mail.Attempts < 3)
                     mail.DueUtc = at.AddMinutes(mail.Attempts * 5);
                 else if (outcome == EmailSendOutcome.Accepted && rule.RepeatMinutes > 0 && alert.ClosedUtc == null &&
+                    ev.Kind is not (AlertEventKind.Flapping or AlertEventKind.Stabilized) &&
                     alert.AcknowledgedBy == null && alert.ChangedUtc <= ev.AtUtc)
                 {
                     mail.Reminder++;

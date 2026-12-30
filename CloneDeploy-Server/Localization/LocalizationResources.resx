@@ -6125,6 +6125,7 @@ Please describe your issue:
   <data name="Monitoring.AlertHistory" xml:space="preserve"><value>Alert History</value></data>
   <data name="Monitoring.Rules" xml:space="preserve"><value>Notification Rules</value></data>
   <data name="Monitoring.Windows" xml:space="preserve"><value>Maintenance Windows</value></data>
+  <data name="Monitoring.NotificationProtection" xml:space="preserve"><value>Notification Protection</value></data>
   <data name="Monitoring.NewRule" xml:space="preserve"><value>New Notification Rule</value></data>
   <data name="Monitoring.NewWindow" xml:space="preserve"><value>New Maintenance Window</value></data>
   <data name="Monitoring.EditRule" xml:space="preserve"><value>Notification Rule</value></data>
@@ -6154,6 +6155,10 @@ Please describe your issue:
   <data name="Monitoring.Note" xml:space="preserve"><value>Note</value></data>
   <data name="Monitoring.AddNote" xml:space="preserve"><value>Add note</value></data>
   <data name="Monitoring.Maintenance" xml:space="preserve"><value>Maintenance</value></data>
+  <data name="Monitoring.Flapping" xml:space="preserve"><value>Flapping</value></data>
+  <data name="Monitoring.Stabilized" xml:space="preserve"><value>Stabilized</value></data>
+  <data name="Monitoring.FloodSuppressed" xml:space="preserve"><value>Email limit reached</value></data>
+  <data name="Monitoring.InvalidProtection" xml:space="preserve"><value>Choose 2–100 openings, 1–1440 minutes and 1–10000 emails per recipient.</value></data>
   <data name="Monitoring.MaintenanceEnded" xml:space="preserve"><value>Still active after maintenance</value></data>
   <data name="Monitoring.Sent" xml:space="preserve"><value>Email accepted</value></data>
   <data name="Monitoring.Rejected" xml:space="preserve"><value>Email rejected</value></data>

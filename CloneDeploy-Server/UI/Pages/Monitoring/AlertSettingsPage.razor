@@ -1,5 +1,5 @@
 <ConfigurationActions CanEdit="_canEdit" Busy="_busy" Label="@Loc[_windows ? "Monitoring.NewWindow" : "Monitoring.NewRule"]"
-                      Create="@(() => OpenAsync(null))" />
+                      Create="@(() => OpenAsync(null))" Extra="@(Notifications ? ProtectionAction : null)" />
 <MudPaper Class="device-list-filters device-search-panel" Elevation="0">
     <MudTextField T="string" Class="shared-resource-search" @bind-Value="_search" DebounceInterval="250" Clearable="true"
         Placeholder="@Loc["Monitoring.Search"]" aria-label="@Loc["Monitoring.Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -63,6 +63,7 @@
         var name = Loc["Monitoring.Scope" + scope.Scope].Value;
         return scope.Scope == MonitoringScope.Selected ? $"{name} ({MonitoringScopes.Count(scope)})" : name;
     }
+    private MonitoringProtection? _protection;
     private List<Entry> _rows = [];
     [Parameter] public bool Notifications { get; set; }
     private bool _windows => !Notifications;
@@ -85,11 +86,27 @@
     {
         _busy = true;
         var result = await Monitoring.AlertConfigurationAsync();
+        if (result.HasData) _protection = result.Data.Protection;
         if (result.HasData) _rows = _windows
             ? result.Data.Windows.Select(w => new Entry(w.Id, w.Revision, w.Name, w.Enabled, w, null)).ToList()
             : result.Data.Rules.Select(r => new Entry(r.Id, r.Revision, r.Name, r.Enabled, null, r)).ToList();
         else Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
         _busy = false;
+    }
+
+    private RenderFragment ProtectionAction => @<MudMenuItem Label="@Loc["Monitoring.NotificationProtection"]"
+        Disabled="@(_busy || _protection == null)" OnClick="OpenProtectionAsync" />;
+
+    private async Task OpenProtectionAsync()
+    {
+        if (_busy || !Notifications || _protection == null) return;
+        var args = new DialogParameters<NotificationProtectionDialog>
+        {
+            { x => x.Settings, _protection.Copy() }, { x => x.CanEdit, _canEdit }
+        };
+        var dialog = await Dialog.ShowAsync<NotificationProtectionDialog>(args,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false }) await LoadAsync();
     }
 
     private async Task OpenAsync(Entry? row)

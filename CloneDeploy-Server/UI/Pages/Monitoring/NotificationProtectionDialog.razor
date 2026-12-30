@@ -1,0 +1,76 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Loc["Monitoring.NotificationProtection"]</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form" Disabled="@(!CanEdit || _saving)">
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.body2">These settings apply to all monitoring notification rules.</MudText>
+                <MudSwitch T="bool" @bind-Value="Settings.DetectFlapping" Color="Color.Primary" Label="Enable flapping detection" />
+                @if (Settings.DetectFlapping)
+                {
+                    <MudGrid>
+                        <MudItem xs="12" md="4">
+                            <MudNumericField T="int" Variant="Variant.Outlined" Label="Alert openings" Min="2" Max="100" @bind-Value="Settings.Occurrences" />
+                        </MudItem>
+                        <MudItem xs="12" md="4">
+                            <MudNumericField T="int" Variant="Variant.Outlined" Label="Detection window (minutes)" Min="1" Max="1440" @bind-Value="Settings.WindowMinutes" />
+                        </MudItem>
+                        <MudItem xs="12" md="4">
+                            <MudNumericField T="int" Variant="Variant.Outlined" Label="Stable period (minutes)" Min="1" Max="1440" @bind-Value="Settings.StableMinutes" />
+                        </MudItem>
+                    </MudGrid>
+                    <MudText Typo="Typo.body2">Repeated openings of the same check on one resource trigger a flapping notice. Emails pause until the alert stays open or recovered for the stable period.</MudText>
+                }
+                <MudDivider />
+                <MudSwitch T="bool" @bind-Value="Settings.LimitEmail" Color="Color.Primary" Label="Enable email flood protection" />
+                @if (Settings.LimitEmail)
+                {
+                    <MudGrid>
+                        <MudItem xs="12" md="6">
+                            <MudNumericField T="int" Variant="Variant.Outlined" Label="Maximum emails per recipient" Min="1" Max="10000" @bind-Value="Settings.EmailLimit" />
+                        </MudItem>
+                        <MudItem xs="12" md="6">
+                            <MudNumericField T="int" Variant="Variant.Outlined" Label="Rolling window (minutes)" Min="1" Max="1440" @bind-Value="Settings.EmailWindowMinutes" />
+                        </MudItem>
+                    </MudGrid>
+                    <MudText Typo="Typo.body2">The limit includes critical alerts and reminders. Excess emails are skipped and recorded in alert history.</MudText>
+                }
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Instance.Cancel())" Disabled="_saving">@Loc[CanEdit ? LocKeys.Common.Cancel : "Monitoring.Close"]</MudButton>
+        @if (CanEdit)
+        {
+            <MudButton Disabled="_saving" OnClick="SaveAsync" Variant="Variant.Filled" Color="Color.Primary">@Loc[LocKeys.Common.Save]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Instance { get; set; } = null!;
+    [Parameter, EditorRequired] public MonitoringProtection Settings { get; set; } = null!;
+    [Parameter] public bool CanEdit { get; set; }
+    private MudForm _form = null!;
+    private bool _saving;
+
+    private async Task SaveAsync()
+    {
+        if (_saving || !CanEdit) return;
+        _saving = true;
+        try
+        {
+            await _form.ValidateAsync();
+            if (!_form.IsValid) return;
+            var result = await Monitoring.SaveAsync(Settings);
+            if (!result.Success) Snackbar.Add(Loc[result.Error!.Code, result.Error.Args], Severity.Error);
+            else
+            {
+                Snackbar.Add("Notification protection saved.", Severity.Success);
+                Instance.Close(DialogResult.Ok(true));
+            }
+        }
+        finally { _saving = false; }
+    }
+}

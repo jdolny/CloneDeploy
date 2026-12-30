@@ -93,6 +93,7 @@
                 <TemplateColumn Title="@Loc["Monitoring.Status"]">
                     <CellTemplate>
                         @Loc["Monitoring." + Status(context.Item)]
+                        @if (context.Item.Flapping) { <MudChip T="string" Color="Color.Warning" Size="Size.Small">@Loc["Monitoring.Flapping"]</MudChip> }
                         @if (context.Item.Muted) { <MudIcon Icon="@Icons.Material.Filled.NotificationsOff" Size="Size.Small" Title="@Loc["Monitoring.Muted"]" /> }
                         @if (context.Item.InMaintenance) { <MudIcon Icon="@Icons.Material.Filled.Build" Size="Size.Small" Title="@Loc["Monitoring.Maintenance"]" /> }
                     </CellTemplate>
