@@ -12,7 +12,7 @@ The cards count distinct CVEs on the current tab. **Detected vulnerabilities** c
 
 Windows and Microsoft .NET Framework appear alongside other software. **Detected vulnerabilities** includes confirmed missing updates. **Potential vulnerabilities** includes CVEs with an unknown patch status or a pending restart. Patched updates and checks without a CVE stay out of both lists.
 
-Search for a KB number or select the confidence label to see the update evidence. Select a Microsoft patch CVE to open its Microsoft advisory. For all patch statuses, open [Security > Vulnerabilities > Detected vulnerabilities](../reports/vulnerabilities-findings.md) and expand **Windows and .NET Framework patch checks**.
+Search for a KB number or select the confidence label to see the update evidence. Select a Microsoft patch CVE to open its Microsoft advisory. For all patch statuses, open **Security > Vulnerabilities > Detected vulnerabilities** and expand **Windows and .NET Framework patch checks**.
 
 For Ubuntu, Debian, RHEL and Rocky Linux packages, compare **Version** with **Fixed version**. Select the confidence label to see the release and package evidence. Ubuntu and Debian fixes refer to the source package version, which can differ from the installed binary version. RHEL and Rocky Linux use DNF security updates from the latest inventory.
 

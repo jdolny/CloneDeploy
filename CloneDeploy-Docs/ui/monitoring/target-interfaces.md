@@ -1,6 +1,6 @@
 # Network target interfaces
 
-Open **Monitoring > Network Devices**, select an SNMP target and choose **Interfaces**. Assigning an SNMP credential enables [scheduled collection](targets.md) of interface information. An explicit SNMP system check takes over that schedule. Refresh the target to display the latest saved result.
+Open **Monitoring > Network Devices**, select an SNMP target and choose **Interfaces**. Assigning an SNMP credential enables scheduled collection of interface information. An explicit SNMP system check takes over that schedule. Refresh the target to display the latest saved result.
 
 ## Port diagram
 
@@ -26,11 +26,11 @@ Each selected interface is polled separately from the discovery list, using the 
 
 ### Bandwidth
 
-Enable **Monitor bandwidth** for current inbound and outbound rates. Enable **Record bandwidth history** to save readings for 30 days. Select **View bandwidth** on a monitored interface or open [Performance > Bandwidth](target-bandwidth.md) to view both directions on one graph. Choose a range from one hour to 30 days. Longer ranges show bucket averages. Peak values use the largest recorded rate in each direction.
+Enable **Monitor bandwidth** for current inbound and outbound rates. Enable **Record bandwidth history** to save readings for 30 days. Select **View bandwidth** on a monitored interface or open **Performance > Bandwidth** to view both directions on one graph. Choose a range from one hour to 30 days. Longer ranges show bucket averages. Peak values use the largest recorded rate in each direction.
 
 For an internet uplink, enter the circuit speeds in **Inbound capacity (Mbps)** and **Outbound capacity (Mbps)**. Leave either blank to use the reported link speed in that direction. For example, use 2,000 Mbps for a 2 Gbps circuit connected to a 10 Gbps switch port. Inbound traffic enters the monitored interface and outbound traffic leaves it.
 
-The higher of the two utilization percentages determines the displayed value and alerts. The port diagram's **Utilization** view uses fixed color bands. Hover over a port for its actual percentage. The [monitoring overview](overview.md) lists bandwidth-enabled ports with links to their charts.
+The higher of the two utilization percentages determines the displayed value and alerts. The port diagram's **Utilization** view uses fixed color bands. Hover over a port for its actual percentage. The monitoring overview lists bandwidth-enabled ports with links to their charts.
 
 Rates require two consecutive valid counter readings. A dash or gap can occur after a restart, a counter discontinuity, a link change or missing readings. The check prefers 64-bit counters. It skips ambiguous 32-bit intervals where multiple wraps are possible. Only interfaces with **Monitor bandwidth** enabled request traffic counters.
 
@@ -43,7 +43,7 @@ Rates require two consecutive valid counter readings. A dash or gap can occur af
 - **Alert on speed change** compares an active link with **Expected speed (Mbps)**. Leave the field blank to use each port's discovered speed when saving.
 - **Alert on errors or discards** uses the combined increase in inbound and outbound errors and discards. Set **Errors and discards per sample** to the minimum increase for each qualifying interval.
 
-Speed changes and errors open warning alerts. Each condition recovers independently. Choose the network device in [notification rules](notifications.md) and [maintenance windows](maintenance.md) to include its interface alerts. A profile that supplies the SNMP system check also covers its interface alerts. An unavailable reading does not close an existing incident.
+Speed changes and errors open warning alerts. Each condition recovers independently. Choose the network device in notification rules and maintenance windows to include its interface alerts. A profile that supplies the SNMP system check also covers its interface alerts. An unavailable reading does not close an existing incident.
 
 When an interface is renumbered or renamed, verify its monitoring settings before continuing. The poller matches the destination, interface index, name and type to prevent attributing traffic to a different interface.
 
@@ -59,10 +59,10 @@ The Cisco template reads the current member number and base MAC from the [StackW
 
 ## VLANs and port power
 
-Enable **Port VLANs** in the [SNMP template](targets.md) to display the [PVID](https://www.rfc-editor.org/rfc/rfc4363.html) for untagged traffic. The probe maps [bridge ports to interface indexes](https://www.rfc-editor.org/rfc/rfc4188.html) and omits ambiguous mappings. With **Cisco switch discovery**, the probe checks the [access VLAN](https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-VLAN-MEMBERSHIP-MIB.my) and the [native VLAN of an active trunk](https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-VTP-MIB.my) by interface index. The standard PVID fills gaps where available.
+Enable **Port VLANs** in the SNMP template to display the [PVID](https://www.rfc-editor.org/rfc/rfc4363.html) for untagged traffic. The probe maps [bridge ports to interface indexes](https://www.rfc-editor.org/rfc/rfc4188.html) and omits ambiguous mappings. With **Cisco switch discovery**, the probe checks the [access VLAN](https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-VLAN-MEMBERSHIP-MIB.my) and the [native VLAN of an active trunk](https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-VTP-MIB.my) by interface index. The standard PVID fills gaps where available.
 
 For a device-specific PVID, enter **VLAN column OID** without the row index. The default index is the interface index. Select **Indexed by bridge port** if the device uses bridge port numbers.
 
 Turn on **Port VLANs** above the port map to show VLAN IDs. A T prefix identifies a trunk, so T20 means native VLAN 20. Hover over a port or select it for details. The VLAN details distinguish access, trunk native and standard PVID readings. Tagged trunk membership is outside this view.
 
-**PoE (W)** appears when the template supplies an interface-indexed power column and the device reports a valid value. Device-wide PoE totals appear on the [overview](target-overview.md). The table hides columns with no readings.
+**PoE (W)** appears when the template supplies an interface-indexed power column and the device reports a valid value. Device-wide PoE totals appear on the overview. The table hides columns with no readings.

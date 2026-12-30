@@ -6,23 +6,23 @@ The event value is the measurement at the last alert change. A dash indicates a 
 
 Select a check name to open the alert and its timeline.
 
-**Flapping** indicates that this check has repeatedly opened and recovered. The server continues recording changes but pauses normal notifications until the check stabilizes. Review the timeline for flapping, stabilization and skipped emails. Configure the thresholds under [Notification Rules](notifications.md).
+**Flapping** indicates that this check has repeatedly opened and recovered. The server continues recording changes but pauses normal notifications until the check stabilizes. Review the timeline for flapping, stabilization and skipped emails. Configure the thresholds under **Notification Rules**.
 
 **Outage impact** appears on active alerts when a failed parent check makes downstream devices or services unreachable. **Downstream affected** counts each visible, enabled device or service once across the blocked branches. A working redundant path keeps the child out of the count. When both redundant paths fail, both parent alerts can reference the same affected child.
 
-**Alerts with notifications paused** counts existing open alerts on those affected devices and services. An outage can affect many devices while this number stays at zero. Select the impact count to see affected names and **Open alerts** for each. Select a name to open its [dependencies](target-dependencies.md). The counts reflect current conditions and clear when connectivity returns.
+**Alerts with notifications paused** counts existing open alerts on those affected devices and services. An outage can affect many devices while this number stays at zero. Select the impact count to see affected names and **Open alerts** for each. Select a name to open its dependencies. The counts reflect current conditions and clear when connectivity returns.
 
-- **Acknowledge** records the signed-in administrator and stops repeat reminders. It leaves the alert open. Escalation and recovery emails still follow the [notification rules](notifications.md).
+- **Acknowledge** records the signed-in administrator and stops repeat reminders. It leaves the alert open. Escalation and recovery emails still follow the notification rules.
 - **Suppress notifications** mutes email for this alert, including recovery. **Resume notifications** allows subsequent changes to send email again.
 - Enter a **Note** and choose **Add note** to record troubleshooting steps. Notes retain the author and time.
 - **Accept changes** approves the exact snapshot for this device and check. **Awaiting approval** remains visible after acknowledgement. **Accepted** means the server recorded the approval and the agent still needs to confirm recovery. Verify the change on the device before accepting. The agent receives it at check-in and reports recovery after the configured healthy duration.
 - **Refresh** reloads the timeline. **Close** dismisses the dialog.
 
-A warning that becomes critical remains one alert. The agent reports recovery after the recovery condition holds for its configured duration. The server handles recovery for Device offline checks. A recovered alert moves out of this list. Removing the last applicable assignment or changing the check definition retires the old alert. See [Alert History](history.md) for earlier activity.
+A warning that becomes critical remains one alert. The agent reports recovery after the recovery condition holds for its configured duration. The server handles recovery for Device offline checks. A recovered alert moves out of this list. Removing the last applicable assignment or changing the check definition retires the old alert. See **Alert History** for earlier activity.
 
 Monitoring View allows inspection. Changes also require Monitoring Edit.
 
-[Network Devices](targets.md) can open alerts for individual checks. An unavailable probe raises one alert after 90 seconds and its dependent checks show Unknown.
+**Network Devices** can open alerts for individual checks. An unavailable probe raises one alert after 90 seconds and its dependent checks show Unknown.
 
 ## Script remediation
 

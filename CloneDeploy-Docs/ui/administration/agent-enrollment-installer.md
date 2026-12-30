@@ -6,7 +6,7 @@ Prepare and download installers for the endpoint platform. Enrollment bundles co
 
 **Prepare agent release**
 
-Prepares the available Windows x64, Windows ARM64 and macOS Apple silicon releases. Agents with update support receive compatible prepared releases through their normal update process.
+Prepares the available Windows x64, Windows ARM64, macOS Apple silicon, Linux x64 and Linux ARM64 releases. Agents with update support receive compatible prepared releases through their normal update process.
 
 **Download Windows x64 / Windows ARM64 deployment ZIP**
 
@@ -14,7 +14,13 @@ Downloads the signed MSI with enrollment.json. Extract both into the same local 
 
 **Download macOS Apple silicon installer**
 
-Downloads the prepared macOS installation package. Use it for Apple silicon endpoints rather than a Windows MSI.
+Downloads a ZIP containing the PKG and `enrollment.json` for Apple silicon Macs.
+
+**Download Linux x64 / Linux ARM64**
+
+Downloads a `.tar.gz` archive containing a self-extracting installer and `enrollment.json`. Extract both files together on a device running systemd.
+
+See **Install the Agent** for installation commands and enrollment checks.
 
 **Current prepared version / Readiness**
 

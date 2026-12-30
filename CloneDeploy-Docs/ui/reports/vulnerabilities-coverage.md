@@ -32,7 +32,7 @@ Compare the latest NVD publication date, an example affected range from that adv
 
 Select **View** in the CVEs column to compare all recorded ranges with the installed version and platform. When a direct match exists, use **Only show CVEs with a direct version match** to narrow the list. Use **Show more CVEs** to expand it. Select a CVE to read its NVD advisory. **In range** counts direct version matches only. A match assumes you chose the correct product. **No direct match** can mean the product is patched, the version cannot be compared or the advisory requires additional conditions. Neither result proves product identity.
 
-Previews use the local catalog. Run **Update vulnerability database** after upgrading to build the preview index. The first run refreshes older NVD feeds to obtain publication dates. Viewing a preview leaves mappings and scheduled evaluation results unchanged.
+Previews use the local catalog. **Update vulnerability database** builds the preview index and imports NVD publication dates. Viewing a preview leaves mappings and scheduled evaluation results unchanged.
 
 Choose **Select** beside the correct product, then **Confirm mapping**. This links the product to the installed software. Version and platform checks still apply. Use **Cancel** to leave without changes.
 

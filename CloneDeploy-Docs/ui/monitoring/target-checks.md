@@ -20,4 +20,4 @@ For NTP, a positive clock offset means the remote clock is ahead of the monitori
 
 ## DNS results
 
-For [DNS resolution](services.md#dns-resolution), review the record type, resolver and **Resolved values**. When the answer set changes, compare it with **Baseline**. If you have Monitoring Edit permission and the change is intentional, select **Accept baseline**. Refresh the page if the check has run again since you opened it.
+For **DNS resolution**, review the record type, resolver and **Resolved values**. When the answer set changes, compare it with **Baseline**. If you have Monitoring Edit permission and the change is intentional, select **Accept baseline**. Refresh the page if the check has run again since you opened it.

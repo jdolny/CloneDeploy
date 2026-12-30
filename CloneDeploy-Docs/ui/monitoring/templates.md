@@ -2,9 +2,11 @@
 
 Open **Monitoring > Configuration > SNMP Templates** with administrator access and Monitoring Edit. A template describes which readings automatic SNMP collection and explicit **SNMP system** checks gather. One template can serve many devices. Monitoring profiles assign the template and checks together.
 
+<div class="ui-controls-spacer"></div>
+
 ## Choose and test a template
 
-1. Save a [network device](targets.md) with its SNMP credential, address and monitoring source.
+1. Save a network device with its SNMP credential, address and monitoring source.
 2. Open **SNMP Templates**. Search by name, category, reading or metric OID. Select the template name to review its readings and test it. Choose **Copy template** to customize it. To start from scratch, select **New template**. To import a file, open the dropdown beside **New template** and select **Import JSON**.
 3. Select a **Test device** and choose **Test template**. The test uses the saved device’s credential, port and monitoring source. It leaves its assignment, saved readings, history and alerts unchanged. A dash indicates an unavailable reading. Check the SNMP view, device model, indexes and permissions.
 4. To reuse the original template, choose **Cancel** and select it on the device or profile. To save changes, give the copy a unique **Template name**, choose **Save template** and assign the new copy.
@@ -12,14 +14,29 @@ Open **Monitoring > Configuration > SNMP Templates** with administrator access a
 
 ## Library
 
-| Device | Starting template and readings |
-|---|---|
-| General hardware | Generic SNMP for CPU, memory and temperature. Hardware sensors adds individual LM-SENSORS-MIB temperatures. |
-| Switches and access points | Generic Switch, Cisco IOS (index 1) or Ubiquiti UniFi. Check stack, VLAN, power and wireless client support on the device. |
-| Firewalls | pfSense for packet filtering and state usage, Cisco ASA or SonicWall for connections, FortiGate for sessions. |
-| Power | APC Smart-UPS or CyberPower for battery charge and standard UPS runtime and power source. |
-| Printers | Generic Printer for indexed supply levels and lifetime counters. Check whether a supply reports remaining material or waste container fill. |
-| Storage | Synology or QNAP for hardware and indexed Host Resources storage readings. |
+**General hardware**
+
+Generic SNMP for CPU, memory and temperature. Hardware sensors adds individual LM-SENSORS-MIB temperatures.
+
+**Switches and access points**
+
+Generic Switch, Cisco IOS (index 1) or Ubiquiti UniFi. Check stack, VLAN, power and wireless client support on the device.
+
+**Firewalls**
+
+pfSense for packet filtering and state usage, Cisco ASA or SonicWall for connections, FortiGate for sessions.
+
+**Power**
+
+APC Smart-UPS or CyberPower for battery charge and standard UPS runtime and power source.
+
+**Printers**
+
+Generic Printer for indexed supply levels and lifetime counters. Check whether a supply reports remaining material or waste container fill.
+
+**Storage**
+
+Synology or QNAP for hardware and indexed Host Resources storage readings.
 
 Models and firmware can implement different parts of a MIB. Use **Test template** to confirm which readings your device supplies.
 
@@ -27,11 +44,17 @@ Models and firmware can implement different parts of a MIB. Use **Test template*
 
 Use **Add metric** and expand the new row. Enter a display name, group and unique key. Keys can contain up to 48 ASCII letters, digits, underscores or hyphens. Use **Show on overview** for current values. Turn on **Record history** only for readings that need graphs. Each discovered row can create its own series. History uses the same 30-day retention as other network samples.
 
-| Data source | Configuration |
-|---|---|
-| Single OID | Include the complete instance, including the final zero for a scalar. |
-| Table column | Use the column OID without the index. Optional capacity and label columns join by matching index, including indexes such as `1.2`. The overview shows the row index for alerts. |
-| CPU, memory, temperature or power | Enable the corresponding hardware collection option above the metric list. These sources reuse hardware readings. |
+**Single OID**
+
+Include the complete instance, including the final zero for a scalar.
+
+**Table column**
+
+Use the column OID without the index. Optional capacity and label columns join by matching index, including indexes such as `1.2`. The overview shows the row index for alerts.
+
+**CPU, memory, temperature or power**
+
+Enable the corresponding hardware collection option above the metric list. These sources reuse hardware readings.
 
 **Value** uses the reported number. Percentage calculations divide the value by its total, subtract the resulting percentage from 100, or divide used by used plus free. **Counter per second** needs two scheduled observations. A reset or excessive gap starts a new baseline. **Average**, **Minimum** and **Maximum** combine numeric rows into a single reading. The multiplier applies after calculation. Decimal places and value labels affect display only. For a status, use **Add label** to associate each numeric code with its meaning.
 

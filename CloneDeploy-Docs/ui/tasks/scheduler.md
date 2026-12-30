@@ -28,6 +28,8 @@ Creates a reusable schedule; interval schedules have a five-minute minimum.
 
 Saves the task’s enabled state and schedule. A saved schedule does not itself run the task immediately.
 
+**Update security news** collects articles hourly from the publishers selected in **News feed settings**. It supplies both Security news and Emerging threats. The threat advisory and vulnerability tasks run independently.
+
 **Update threat intelligence** checks public threat feeds hourly and records daily EPSS trends. Disable the task to pause automatic refreshes and threat emails. The separate **Threat intelligence** page shows the latest saved data.
 
 **Update vulnerability database** refreshes public CVE, Microsoft security update, KEV and EPSS data, uses the bundled product mapping catalog and evaluates installed software every six hours by default. Disable automatic scheduling to pause updates and evaluation. See **Vulnerabilities**.

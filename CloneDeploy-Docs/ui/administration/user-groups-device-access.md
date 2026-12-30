@@ -2,6 +2,8 @@
 
 Choose which device groups members of this user group can access. Administrators retain unrestricted access. The Permissions tab controls which actions a user can perform.
 
+<div class="ui-controls-spacer"></div>
+
 **Enable device access restrictions**
 
 Restrictions are off by default for new and existing accounts and groups. Turning this off removes this group’s rule for its members. Without any enabled rules, device access is unrestricted.
@@ -16,7 +18,7 @@ Select **All Devices** to include every enrolled, non-archived device. For examp
 
 An exclusion from any applicable rule takes priority over every inclusion. Selecting exclusions alone grants no devices.
 
-Dynamic groups follow their usual sync schedule. New devices awaiting evaluation by an excluded dynamic group remain hidden. After an upgrade, wait for a successful sync before using dynamic exclusions.
+Dynamic groups follow their usual sync schedule. A new device stays hidden until each excluded dynamic group has evaluated it. If an excluded group has never synced successfully, access stays blocked until it does.
 
 **Preview access**
 

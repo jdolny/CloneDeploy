@@ -1,6 +1,6 @@
 # Notification Rules
 
-Open **Monitoring > Configuration > Notification Rules**. Configure [server email](../administration/email-notifications.md) and verify it using Send Test Email before enabling monitoring notifications.
+Open **Monitoring > Configuration > Notification Rules**. Configure server email and verify it using Send Test Email before enabling monitoring notifications.
 
 1. Select **New Notification Rule**, enter a unique **Name** and turn on **Enabled** when ready.
 2. Select **Warning**, **Critical** or both. Under **Notify on**, select **New alert**, **Warning becomes critical** or **Recovery**. Select **Critical** to receive notifications when an open warning becomes critical. Recovery uses the severity of the alert being cleared.
@@ -34,9 +34,9 @@ A device or service selection includes all its current and future checks. Networ
 
 A monitoring profile covers the checks supplied through that profile. To cover direct checks as well, select the device or service in the appropriate resource picker. Selecting a broader category replaces individual selections when you save.
 
-[Maintenance Windows](maintenance.md) suppress messages while monitoring continues. A persistent problem can trigger a new alert notification when maintenance ends. Acknowledging an alert stops reminders. Suppressing it also stops other email about that alert.
+**Maintenance Windows** suppress messages while monitoring continues. A persistent problem can trigger a new alert notification when maintenance ends. Acknowledging an alert stops reminders. Suppressing it also stops other email about that alert.
 
-If the server email relay rejects a message, CloneDeploy retries after five minutes and again ten minutes after the second rejection. Uncertain delivery is recorded without another attempt. Check [Alert History](history.md) for results.
+If the server email relay rejects a message, CloneDeploy retries after five minutes and again ten minutes after the second rejection. Uncertain delivery is recorded without another attempt. Check **Alert History** for results.
 
 ## Related maintenance settings
 

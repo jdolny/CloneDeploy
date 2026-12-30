@@ -6,4 +6,4 @@ Select a check name for the event timeline, including the opening value, escalat
 
 **Email accepted** means the SMTP relay accepted the message. **Email rejected** records a rejected attempt. **Email delivery uncertain** records an interrupted or ambiguous send. CloneDeploy avoids resending that attempt to prevent duplicates.
 
-History is independent of the 30-day performance summary retention period. The [Active Alerts](alerts.md) page contains the unresolved subset.
+History is independent of the 30-day performance summary retention period. The **Active Alerts** page contains the unresolved subset.

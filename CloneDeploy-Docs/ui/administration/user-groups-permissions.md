@@ -2,6 +2,8 @@
 
 Group permissions are added to members’ direct permissions and grants from other groups. A No value means this group does not grant the permission; it does not override another grant.
 
+Use **Device Access** to limit which devices group members can see and manage. Including a device group does not grant permission to perform an operation.
+
 <div class="ui-controls-spacer"></div>
 
 **Permission switches**

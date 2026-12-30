@@ -10,7 +10,7 @@ The sections below explain each certificate's role, where its private key is kep
 flowchart TB
     Admin([Administrator browser]) -->|HTTPS| Management
     PortalUser([Portal browser]) -->|HTTPS| Portal
-    Agent([Windows / macOS agent]) -->|Agent device identity| Service
+    Agent([Windows / macOS / Linux agent]) -->|Agent device identity| Service
     Imager([Imager / WinPE]) -->|Validates: Main server HTTPS| Service
     Worker([Windows Worker]) -->|Site Service / Windows Worker identity| Service
     Remote([Agent / Imager at a site]) -->|Validates: Site Service HTTPS| Site
@@ -137,7 +137,7 @@ Device certificate inventory is also separate. Certificates reported from a devi
 
 ## Trust distribution and recovery
 
-Windows and macOS agent setup must securely supply installation trust. Agents can use the configured CA material for their own server validation; this does not automatically make the CA trusted by every application or browser on the endpoint. Browser computers need their own appropriate trust configuration. WinPE builds can embed the public installation CA and import it into the boot environment's trust store before downloading Imager; boot media must not blindly download an unknown trust anchor.
+Windows, macOS and Linux agent setup must securely supply installation trust. Agents can use the configured CA material for their own server validation; this does not automatically make the CA trusted by every application or browser on the endpoint. Browser computers need their own appropriate trust configuration. WinPE builds can embed the public installation CA and import it into the boot environment's trust store before downloading Imager; boot media must not blindly download an unknown trust anchor.
 
 Renewal under the same CA generally preserves the trust anchor. CA replacement requires new trust distribution. A hostname change can require reissuing the HTTPS certificate even though the CA remains unchanged. Changing only a port does not change certificate SANs, but clients still need the correct connection URL.
 

@@ -10,6 +10,12 @@ Choose **New Policy**, enter a name and description, and select the target platf
 
 Filters the policy catalog without changing targeting.
 
+**Clone policy**
+
+In the **Actions** column, select **Clone policy** for an active or inactive policy. Enter a unique name and select **Create**. Cloning requires Policy Edit permission. Archived policies must be restored before cloning.
+
+The copy starts inactive and retains the saved settings, platforms, action sequence, tags, device and group assignments, directory targets and user access. It references the same actions. Review the targets and schedule before activating the copy. Run history and published versions stay with the original policy.
+
 **Activate**
 
 Validates and publishes saved settings/actions. Use **Preview actions by platform** to review the execution order for Windows, macOS or Linux before confirming. The server filters the published policy for each device and checks the selection again when a run starts.

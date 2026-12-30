@@ -38,6 +38,17 @@ Select **Helpdesk tickets needing attention** to include two sections in either 
 
 Helpdesk sections show the current backlog regardless of age, ordered oldest waiting first, with up to ten tickets per section and a total count. Each entry includes its number, subject, requester, queue, waiting time, and direct link. Unclaimed waiting time starts at ticket creation; reply waiting time starts at the latest requester message. These tickets count toward **Skip emails when nothing needs attention**. The helpdesk option is off until you select and save it.
 
+**Threats, security news and vulnerabilities**
+
+Administrators can choose these categories independently. Select **Save Options** after changing subscriptions.
+
+- **Threat intelligence in daily and weekly digests** includes high and urgent items from **Threat advisories**.
+- **Major security news in daily and weekly digests** includes open stories that reached major priority during the digest period.
+- **Email new urgent threats after intelligence updates (independent of digests)** sends a grouped alert for new urgent threats even if both scheduled digests are off. The initial import establishes the baseline.
+- **Vulnerability summary** highlights newly detected high, critical or known exploited CVEs in daily reports and outstanding findings in weekly summaries.
+
+Monitoring alert emails have separate notification rules.
+
 **Security activity**
 
 Administrators can select **Security activity** in their email options. It is off by default and uses the existing daily (24-hour) or weekly (seven-day) delivery schedule. Administrator access is checked again when each digest is built; non-administrators cannot enable this category.

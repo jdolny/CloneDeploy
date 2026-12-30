@@ -13,7 +13,7 @@ Run `dotnet --list-runtimes` and confirm that both `Microsoft.NETCore.App` and `
 
 ## 2. Download the server
 
-Download the **CloneDeploy-Server Linux x64.tar.gz archive** from the [latest CloneDeploy release on GitHub](https://github.com/jdolny/CloneDeploy/releases/latest). Extract its contents into `/opt/clonedeploy/server`.
+Download the **CloneDeploy-Server Linux x64.tar.gz archive** from the [CloneDeploy release on GitHub](https://github.com/jdolny/CloneDeploy/releases/latest). Extract its contents into `/opt/clonedeploy/server`.
 
 Create a dedicated Linux service account named `clonedeploy` and give it read and execute access to the extracted application files.
 
@@ -83,8 +83,8 @@ Use a Windows 11 x64 VM or physical computer, or a Windows Server x64 host compa
 
 Install these machine-wide prerequisites:
 
-- [Latest .NET 10 Hosting Bundle](https://aka.ms/dotnetcore-10-0-windowshosting), providing the .NET and ASP.NET Core runtimes **10.0.13 or a newer 10.0 patch**.
-- [Latest Microsoft Visual C++ x64 Redistributable](https://aka.ms/vc14/vc_redist.x64.exe), version **14.44.35211.0 or later**.
+- [.NET 10 Hosting Bundle](https://aka.ms/dotnetcore-10-0-windowshosting), providing the .NET and ASP.NET Core runtimes **10.0.13 or a newer 10.0 patch**.
+- [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vc14/vc_redist.x64.exe), version **14.44.35211.0 or later**.
 
 Allow outbound access from the worker to the Main App's service HTTPS port, **TCP 8443** by default, and to Microsoft's download servers for ADK and WinPE prerequisite installation. Windows Worker initiates its connections to the Main App and does not need an inbound management listener.
 

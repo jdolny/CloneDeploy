@@ -1,14 +1,16 @@
 # Checks
 
-Choose **Add check** on [Devices > Configure Monitoring](devices.md), [Network Devices](targets.md) or a [monitoring profile](profiles.md). Choose the check type and adjust the defaults. Leave the name blank to use the check type as its name. You can use the same name on different devices. The table shows each interval and any percentage thresholds. Use the edit or delete button on a row, then save the device or profile to apply your changes. To reuse a configuration, add checks to a profile and assign it to multiple devices.
+Choose **Add check** on **Devices > Configure Monitoring**, **Network Devices** or a monitoring profile. Choose the check type and adjust the defaults. Leave the name blank to use the check type as its name. You can use the same name on different devices. The table shows each interval and any percentage thresholds. Use the edit or delete button on a row, then save the device or profile to apply your changes. To reuse a configuration, add checks to a profile and assign it to multiple devices.
+
+<div class="ui-controls-spacer"></div>
 
 When creating a **Network device profile**, choose the **Device type** and optional **SNMP credential**, **SNMP port** and **SNMP template**. For agent checks, select **Devices** or **Device Groups** when assigning the profile.
 
 ## Service checks
 
-For **Internet connectivity**, enter two to four **Test destinations**. Choose **Add destination** to add another host. Set **Minimum successful destinations** and choose whether to **Record latency and packet loss history**. See [Internet connectivity](services.md#internet-connectivity) for timing and results.
+For **Internet connectivity**, enter two to four **Test destinations**. Choose **Add destination** to add another host. Set **Minimum successful destinations** and choose whether to **Record latency and packet loss history**. See **Internet connectivity** for timing and results.
 
-Choose [Services](services.md) and select **New Service**. Enter a **Name**, **IP address or hostname** (or **Host or URL** for HTTP) and **Monitoring source**. Choose a **Check type** and configure its settings below. Select **Enabled** and **Create**. Use **Save** on an existing service or **Cancel** to discard changes.
+Choose **Services** and select **New Service**. Enter a **Name**, **IP address or hostname** (or **Host or URL** for HTTP) and **Monitoring source**. Choose a **Check type** and configure its settings below. Select **Enabled** and **Create**. Use **Save** on an existing service or **Cancel** to discard changes.
 
 Set **Alert after failing for (seconds)** to require consecutive failed checks for that long before opening an alert. Set **Resolve after healthy for (seconds)** to require consecutive successful checks for that long before clearing it. A value of zero acts on the first qualifying result.
 
@@ -17,36 +19,48 @@ Set **Alert after failing for (seconds)** to require consecutive failed checks f
 For switch thresholds, assign an **SNMP credential** and a hardware template to the device. Then select **Add check**, choose **SNMP value** and select an SNMP system **Reading preset** for CPU, memory, temperature or PoE budget used. Set the comparison, threshold and severity. The server uses the latest successful inventory reading without another SNMP request. A missing or stale reading has no threshold result. Match the check interval to the SNMP system interval for a fresh reading on each evaluation.
 
 
-An assigned credential starts [automatic collection](targets.md) every five minutes by default. Add **SNMP system** for failure alerts or custom timeout and retry settings. This check takes over collection. Select a check interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the [network target](targets.md). The check also collects [interface status and speed](target-interfaces.md) within its timeout.
+An assigned credential starts automatic collection every five minutes by default. Add **SNMP system** for failure alerts or custom timeout and retry settings. This check takes over collection. Select a check interval (default 300 seconds) and **Retries** (zero to two, default one). The timeout is the total budget for the poll, shared across attempts, including SNMPv3 engine discovery. Assign a credential and UDP port on the network target. The check also collects interface status and speed within its timeout.
 
 Set **Timeout (seconds)** between 1 and 30 within the check interval. For HTTP / HTTPS and DNS services, enable **Record response time history**. For ping and internet checks, use **Record latency and packet loss history**. For NTP, enable **Record clock offset history**. The **Performance** tab appears only when the service records history. TCP, HTTP and certificate checks use the specified **Port**.
 
-For [Services](services.md), the check type determines which fields appear.
+For **Services**, the check type determines which fields appear.
 
 - Set **Maximum response time (ms)** and **Maximum packet loss (%)** for latency and loss alerts. For NTP, set **Maximum clock offset (ms)**.
 - Set **TCP banner contains** for a text match. For an API, use **JSON field path** with **Expected JSON value**. Use **Public request headers** for nonsecret metadata and **Follow same-origin redirects** for redirects within the endpoint.
 - Choose **HTTPS authentication** and select a **Managed credential** to test a protected API. SMB requires a credential and **Share name**. RADIUS uses the credential password as its shared secret. LDAPS accepts an optional credential.
 - Enable **Alert on host key changes** for SSH or **Alert on certificate replacement** for TLS. Review changed fingerprints on the overview.
 
-For web checks, choose **HTTPS** for TLS, set **Request path** starting with a slash, and specify **Expected HTTP status**. In **Response contains (case-sensitive)**, enter text to find anywhere in the first 64 KB of the response body. Leave it blank to skip the text check. For certificate checks, set **Alert when days remaining are at or below** to the renewal threshold. For [DNS resolution](services.md#dns-resolution), choose **Record type** and optionally specify the **DNS server** IP address. Under **Match**, choose **Exact** or **Contains**. Leave **Expected value** empty to accept any answer of the selected type. Enable **Alert on record changes** to compare the complete set of answers with the first successful result.
+For web checks, choose **HTTPS** for TLS, set **Request path** starting with a slash, and specify **Expected HTTP status**. In **Response contains (case-sensitive)**, enter text to find anywhere in the first 64 KB of the response body. Leave it blank to skip the text check. For certificate checks, set **Alert when days remaining are at or below** to the renewal threshold. For **DNS resolution**, choose **Record type** and optionally specify the **DNS server** IP address. Under **Match**, choose **Exact** or **Contains**. Leave **Expected value** empty to accept any answer of the selected type. Enable **Alert on record changes** to compare the complete set of answers with the first successful result.
 
 ## SNMP values
 
-Choose **Network** and **SNMP value**. Creating or changing an OID check requires administrator access and Monitoring Edit. Pick a **Reading preset** or **Custom**, then assign the check directly or through a network profile. Assign a read-only SNMP credential to the target. Direct OID checks make one GET per attempt using the target's source and port. The default interval is five minutes. Hardware presets and **SNMP template metric** checks reuse the latest fresh **SNMP system** inventory. Choose a [template metric](templates.md) from the assigned template and enter the exact **Row index** for an indexed metric. Use the underlying numeric value for thresholds even when the overview shows a status label.
+Choose **Network** and **SNMP value**. Creating or changing an OID check requires administrator access and Monitoring Edit. Pick a **Reading preset** or **Custom**, then assign the check directly or through a network profile. Assign a read-only SNMP credential to the target. Direct OID checks make one GET per attempt using the target's source and port. The default interval is five minutes. Hardware presets and **SNMP template metric** checks reuse the latest fresh **SNMP system** inventory. Choose a template metric from the assigned template and enter the exact **Row index** for an indexed metric. Use the underlying numeric value for thresholds even when the overview shows a status label.
 
-| Preset | Starting configuration |
-|---|---|
-| [UPS battery charge, runtime or output source](https://www.rfc-editor.org/rfc/rfc1628.html) | Alert below 30% charge, below 10 minutes of runtime, or when the output source equals 5 (battery). Select one reading per check. |
-| [Printer supply level](https://www.rfc-editor.org/rfc/rfc3805.html) | Alert below 15%. The default indexes are device 1 and supply 1. Match the last two numbers of both OIDs to the intended cartridge. A waste container reports its fill level, so choose an upper threshold for it. |
-| Printer lifetime count | Device 1, marker 1. Check the printer's counter unit before labeling this as pages or impressions. |
-| [UniFi AP connected clients](https://mibs.librenms.org/object/ubnt/UBNT-UniFi-MIB/unifiVapNumStations/) | Stations on one virtual AP. Replace the last index with the desired virtual AP index. |
-| [FortiGate active sessions](https://docs.fortinet.com/document/fortigate/latest/fortigate-mib-information-overview/293724/fortigate-system-mibs) | Current session count. |
+**[UPS battery charge, runtime or output source](https://www.rfc-editor.org/rfc/rfc1628.html)**
+
+Alert below 30% charge, below 10 minutes of runtime, or when the output source equals 5 (battery). Select one reading per check.
+
+**[Printer supply level](https://www.rfc-editor.org/rfc/rfc3805.html)**
+
+Alert below 15%. The default indexes are device 1 and supply 1. Match the last two numbers of both OIDs to the intended cartridge. A waste container reports its fill level, so choose an upper threshold for it.
+
+**Printer lifetime count**
+
+Device 1, marker 1. Check the printer's counter unit before labeling this as pages or impressions.
+
+**[UniFi AP connected clients](https://mibs.librenms.org/object/ubnt/UBNT-UniFi-MIB/unifiVapNumStations/)**
+
+Stations on one virtual AP. Replace the last index with the desired virtual AP index.
+
+**[FortiGate active sessions](https://docs.fortinet.com/document/fortigate/latest/fortigate-mib-information-overview/293724/fortigate-system-mibs)**
+
+Current session count.
 
 Changing presets replaces the reading fields and threshold. For **Value OID**, enter a numeric instance under 1.3.6.1.2.1 or 1.3.6.1.4.1 without a leading dot. Include .0 for scalars. Integer, gauge and counter readings are supported. Counters show their current total.
 
 An optional **Capacity OID** converts the value to a percentage of capacity. The **Multiplier** applies after conversion. Set **Unit** for display. For example, a temperature in tenths of degrees uses a multiplier of 0.1 and °C.
 
-Choose **Alert when** and set the **Threshold**, severity, failure duration and healthy duration. **Above** and **Below** are strict comparisons. **Equal to** and **Not equal to** work well for numeric states. Choose **No threshold** for observation alone. Enable **Record value history** for a [performance chart](target-performance.md).
+Choose **Alert when** and set the **Threshold**, severity, failure duration and healthy duration. **Above** and **Below** are strict comparisons. **Equal to** and **Not equal to** work well for numeric states. Choose **No threshold** for observation alone. Enable **Record value history** for a performance chart.
 
 Missing or nonnumeric readings and invalid capacity ratios interrupt the threshold timer and leave an existing alert open. Pair the check with a ping or SNMP system check for availability alerts.
 
@@ -54,19 +68,60 @@ Missing or nonnumeric readings and invalid capacity ratios interrupt the thresho
 
 Choose **Add check**. Optionally enter a **Name** and **Description**. Choose a **Category** and **Check type**. The editor shows the settings for that check. Profile platform selections and check compatibility determine which agents receive it. Changing the type resets its specific settings. Review them before saving.
 
-| Category | Checks | Settings |
-|---|---|---|
-| Network | SNMP system, SNMP value, ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity | Timeout, severity, optional response time history and [check settings](targets.md) |
-| Performance | CPU utilization, memory utilization, disk space used, network utilization, Linux load average | Warning, critical and recovery thresholds, optional history |
-| Availability | Device offline | Offline duration (seconds), healthy duration, severity and check interval |
-| Availability | Service stopped, process missing | Service name or process name |
-| Custom | Script | Monitoring script per platform, timeout, consecutive failures and successes, **Unknown and execution error severity** |
-| Security | Local group membership changed | Local group name, members added, members removed |
-| Security | Failed login attempts | Occurrence count and time window (minutes) |
-| Security | Firewall disabled, firewall rules changed | Severity and timing |
-| Files and configuration | File missing, file changed | File path |
-| Log monitoring | Log file pattern, system journal pattern | Pattern, match mode, occurrence count and time window. A log file also requires a file path. |
-| Log monitoring | Windows Event Log | Event log channel, event ID, occurrence count and time window |
+**Network**
+
+- **Checks** SNMP system, SNMP value, ping, TCP port, HTTP / HTTPS, TLS certificate expiry, DNS resolution, internet connectivity
+- **Settings** Timeout, severity, optional response time history and check settings
+
+**Performance**
+
+- **Checks** CPU utilization, memory utilization, disk space used, network utilization, Linux load average
+- **Settings** Warning, critical and recovery thresholds, optional history
+
+**Availability**
+
+- **Checks** Device offline
+- **Settings** Offline duration (seconds), healthy duration, severity and check interval
+
+**Availability**
+
+- **Checks** Service stopped, process missing
+- **Settings** Service name or process name
+
+**Custom**
+
+- **Checks** Script
+- **Settings** Monitoring script per platform, timeout, consecutive failures and successes, **Unknown and execution error severity**
+
+**Security**
+
+- **Checks** Local group membership changed
+- **Settings** Local group name, members added, members removed
+
+**Security**
+
+- **Checks** Failed login attempts
+- **Settings** Occurrence count and time window (minutes)
+
+**Security**
+
+- **Checks** Firewall disabled, firewall rules changed
+- **Settings** Severity and timing
+
+**Files and configuration**
+
+- **Checks** File missing, file changed
+- **Settings** File path
+
+**Log monitoring**
+
+- **Checks** Log file pattern, system journal pattern
+- **Settings** Pattern, match mode, occurrence count and time window. A log file also requires a file path.
+
+**Log monitoring**
+
+- **Checks** Windows Event Log
+- **Settings** Event log channel, event ID, occurrence count and time window
 
 For example, choose **Security** and **Local group membership changed**. Enter the local group name, such as **Administrators** on an English Windows installation. Select **Members added**, **Members removed**, or both. Choose **Critical** for severity. Assign this check through a profile targeting machines that use that group name.
 
@@ -76,12 +131,21 @@ Log patterns use literal text by default. Select **Regular expression** for a no
 
 Windows, macOS and Linux support the four utilization checks below. Linux also supports load average. The server evaluates Device offline.
 
-| Check | Measurement |
-|---|---|
-| CPU utilization | Percentage of CPU time spent busy across processors between samples. Linux treats I/O wait as idle. |
-| Memory utilization | Physical memory in use. Windows uses available physical memory, Linux uses MemAvailable, and macOS estimates available memory from free and inactive pages. |
-| Disk space used | Percentage of the system volume unavailable to the agent. This is the Windows system drive, the macOS data volume or the Linux root filesystem. |
-| Network utilization | Highest percentage of link speed used in either direction across active interfaces with a known speed. Loopback and tunnel interfaces are excluded. |
+**CPU utilization**
+
+Percentage of CPU time spent busy across processors between samples. Linux treats I/O wait as idle.
+
+**Memory utilization**
+
+Physical memory in use. Windows uses available physical memory, Linux uses MemAvailable, and macOS estimates available memory from free and inactive pages.
+
+**Disk space used**
+
+Percentage of the system volume unavailable to the agent. This is the Windows system drive, the macOS data volume or the Linux root filesystem.
+
+**Network utilization**
+
+Highest percentage of link speed used in either direction across active interfaces with a known speed. Loopback and tunnel interfaces are excluded.
 
 CPU and network checks need two readings to establish a rate. A disconnected interface or unknown link speed does not count as zero usage.
 
@@ -93,17 +157,26 @@ Choose **Performance** and **Linux load average**. Linux counts tasks running, w
 
 **Normalize by CPU count** is on by default. The agent divides load by the number of online logical CPUs and multiplies by 100. On a four-CPU host, a load of 6 is 150%. Use this mode for a profile shared by servers of different sizes.
 
-| Setting | Normalized default | Raw default |
-|---|---|---|
-| Warning threshold | 100% | 1 |
-| Critical threshold | 150% | 1.5 |
-| Recovery threshold | 80% | 0.8 |
+**Warning threshold**
+
+- **Normalized default** 100%
+- **Raw default** 1
+
+**Critical threshold**
+
+- **Normalized default** 150%
+- **Raw default** 1.5
+
+**Recovery threshold**
+
+- **Normalized default** 80%
+- **Raw default** 0.8
 
 Turning normalization off divides the thresholds by 100. Adjust them for the host. For equivalent thresholds on a four-CPU host, use 4, 6 and 3.2. Choose **Alerts and history** to graph the selected average in the same units as the thresholds.
 
 ## Log monitoring
 
-Under **Devices > Configure Monitoring > Add check**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the check from [Devices > Configure Monitoring](devices.md) or through an enabled [profile](profiles.md). The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
+Under **Devices > Configure Monitoring > Add check**, select **Log monitoring**. Choose the source, occurrence count, time window and severity. Assign the check from **Devices > Configure Monitoring** or through an enabled profile. The agent evaluates the check locally. Alerts include a source label, threshold and time window. Raw log entries stay on the device.
 
 A count of 10 and a window of 5 minutes triggers when the agent observes at least 10 matching entries in the last five minutes. Several matches within one entry count once. Set the check interval shorter than the window. Use a failure duration of zero for the first qualifying sample, or a longer duration to require sustained activity. Recovery starts when the count falls below the threshold. An unreadable source interrupts timing and leaves an existing alert open. Check the agent log for collection errors.
 
@@ -120,11 +193,20 @@ Use an absolute local path to a UTF-8 or ASCII text file. Choose a profile that 
 
 Select **Regular expression** for these examples. Check your actual log format and adjust the count to normal traffic levels. Each example counts across the device's selected log, without grouping by client IP.
 
-| What to watch | Pattern | Example threshold |
-|---|---|---|
-| HTTP 401 or 403 in a combined access log with a quoted request | `"\s+40[13]\s` | 20 in 5 minutes |
-| IIS failures when the final fields are status, substatus, Windows status and elapsed time | `\s40[13]\s\d+\s\d+\s\d+\s*$` | 20 in 5 minutes |
-| Repeated WordPress login requests | `(?i)\s/wp-login\.php[?\s]` | 10 in 5 minutes |
+**HTTP 401 or 403 in a combined access log with a quoted request**
+
+- **Pattern** `"\s+40[13]\s`
+- **Example threshold** 20 in 5 minutes
+
+**IIS failures when the final fields are status, substatus, Windows status and elapsed time**
+
+- **Pattern** `\s40[13]\s\d+\s\d+\s\d+\s*$`
+- **Example threshold** 20 in 5 minutes
+
+**Repeated WordPress login requests**
+
+- **Pattern** `(?i)\s/wp-login\.php[?\s]`
+- **Example threshold** 10 in 5 minutes
 
 These patterns flag activity for review. Requests may be legitimate. Check the original web server logs before responding.
 
@@ -138,20 +220,49 @@ On Linux the agent checks the systemd journal MESSAGE field. For example, enter 
 
 ## Security checks
 
-Select **Security** in **Devices > Configure Monitoring > Add check** and assign the check from [Devices > Configure Monitoring](devices.md) or through an enabled [profile](profiles.md). Set a severity, check interval, failure duration and healthy duration. New security checks default to 60 seconds between samples, or 300 seconds for configuration snapshots. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
+Select **Security** in **Devices > Configure Monitoring > Add check** and assign the check from **Devices > Configure Monitoring** or through an enabled profile. Set a severity, check interval, failure duration and healthy duration. New security checks default to 60 seconds between samples, or 300 seconds for configuration snapshots. A duration of zero acts on the first qualifying sample. If a data source cannot be read, the agent logs the failure and interrupts the timer. An open alert stays open until the agent can verify recovery.
 
 ### Change detection
 
-| Check | Windows | Linux |
-|---|---|---|
-| Service changes | Service name, image, service DLL, account, type and startup configuration | systemd service units, enabled state, unit files and drop-ins |
-| Startup program changes | Run and RunOnce entries for the machine and loaded user hives, common and local profile Startup folders | Enabled system services, rc.local, global XDG autostart files and profile scripts |
-| Scheduled task changes | Task Scheduler definition files, including program and trigger where available | systemd timers, system crontab, cron directories and user cron spool |
-| Local account changes | Local user name, SID and enabled state | Local passwd entries including UID, GID, home and shell |
-| SSH authorized key changes | — | authorized_keys in local account home directories |
-| Sudoers changes | — | /etc/sudoers and files under /etc/sudoers.d |
-| Hosts file changes | Windows hosts file | /etc/hosts |
-| Microsoft Defender protection disabled | Antivirus or real-time protection disabled | — |
+**Service changes**
+
+- **Windows** Service name, image, service DLL, account, type and startup configuration
+- **Linux** systemd service units, enabled state, unit files and drop-ins
+
+**Startup program changes**
+
+- **Windows** Run and RunOnce entries for the machine and loaded user hives, common and local profile Startup folders
+- **Linux** Enabled system services, rc.local, global XDG autostart files and profile scripts
+
+**Scheduled task changes**
+
+- **Windows** Task Scheduler definition files, including program and trigger where available
+- **Linux** systemd timers, system crontab, cron directories and user cron spool
+
+**Local account changes**
+
+- **Windows** Local user name, SID and enabled state
+- **Linux** Local passwd entries including UID, GID, home and shell
+
+**SSH authorized key changes**
+
+- **Windows** —
+- **Linux** authorized_keys in local account home directories
+
+**Sudoers changes**
+
+- **Windows** —
+- **Linux** /etc/sudoers and files under /etc/sudoers.d
+
+**Hosts file changes**
+
+- **Windows** Windows hosts file
+- **Linux** /etc/hosts
+
+**Microsoft Defender protection disabled**
+
+- **Windows** Antivirus or real-time protection disabled
+- **Linux** —
 
 Choose **Detect additions**, **Detect modifications** or **Detect removals**. Use **Exclude names (regular expression)** to omit matching names or paths. Checks that read configuration files compare fingerprints. An edited cron file, for example, counts as a modification. A change that occurs and reverts between samples may not be observed. The initial sample establishes the local baseline. Changing the exclusion expression changes the baseline scope.
 
@@ -175,11 +286,20 @@ Open **Detection library** and enter a unique **Name**. **Save as new preset** m
 
 Choose the local group name on the target system. Use separate checks and platform filters for groups with different names. Select **Members added**, **Members removed**, or both.
 
-| Platform | Example | Membership checked |
-|---|---|---|
-| Windows | Administrators | Direct local group entries with account names and SIDs |
-| macOS | admin | Directory Service member names, member identifiers and nested group identifiers |
-| Linux | sudo or wheel | Local supplemental members and users with the matching primary group ID |
+**Windows**
+
+- **Example** Administrators
+- **Membership checked** Direct local group entries with account names and SIDs
+
+**macOS**
+
+- **Example** admin
+- **Membership checked** Directory Service member names, member identifiers and nested group identifiers
+
+**Linux**
+
+- **Example** sudo or wheel
+- **Membership checked** Local supplemental members and users with the matching primary group ID
 
 The check compares direct entries with the approved membership. It does not expand nested groups. The alert can contain member names and identifiers, including in notification emails. Review the full membership on the device if a change involves many accounts.
 
@@ -197,17 +317,26 @@ Counts depend on the messages recorded by the operating system. A single attempt
 
 **Firewall disabled** reports when a supported firewall is inactive. **Firewall rules changed** compares snapshots of the configuration. Choose both to check availability and rule changes independently.
 
-| Platform | Availability | Changes |
-|---|---|---|
-| Windows | Any active Domain, Private or Public firewall profile is disabled | Profile defaults and Windows Firewall rule settings, including action, direction, applications, addresses and ports |
-| macOS | Application Firewall global state | Application list, block-all, signed application and stealth settings |
-| Linux | firewalld service state, UFW status or presence of an nftables input hook | Runtime firewalld zones and available policies, verbose UFW status or the stateless nftables ruleset |
+**Windows**
+
+- **Availability** Any active Domain, Private or Public firewall profile is disabled
+- **Changes** Profile defaults and Windows Firewall rule settings, including action, direction, applications, addresses and ports
+
+**macOS**
+
+- **Availability** Application Firewall global state
+- **Changes** Application list, block-all, signed application and stealth settings
+
+**Linux**
+
+- **Availability** firewalld service state, UFW status or presence of an nftables input hook
+- **Changes** Runtime firewalld zones and available policies, verbose UFW status or the stateless nftables ruleset
 
 Linux uses the first installed backend in the order firewalld, UFW, nftables. Verify that the detected backend manages the device. An active service or input hook alone cannot confirm that traffic is filtered as intended. Firewall alerts contain a fingerprint of the change. Inspect the rules locally to identify the differences.
 
 ### Review a change
 
-The first successful snapshot, group or firewall reading establishes a local baseline. Restarts preserve it. A change can recover when the original state returns. To approve an intentional change, verify it on the device and open the matching [active alert](alerts.md). Choose **Accept changes**. This requires Monitoring Edit and records the administrator in the timeline. The agent receives the approved fingerprint on its next check-in. A subsequent change needs a separate review.
+The first successful snapshot, group or firewall reading establishes a local baseline. Restarts preserve it. A change can recover when the original state returns. To approve an intentional change, verify it on the device and open the matching active alert. Choose **Accept changes**. This requires Monitoring Edit and records the administrator in the timeline. The agent receives the approved fingerprint on its next check-in. A subsequent change needs a separate review.
 
 ## Services and processes
 
@@ -223,18 +352,30 @@ Open the alert to review the reported SHA-256 hash. After verifying an intention
 
 ## Custom scripts
 
-1. Create a [script action](../policies-actions/script-actions-configuration.md) with **Purpose** set to **Monitoring**.
+1. Create a script action with **Purpose** set to **Monitoring**.
 2. Under **Custom**, choose **Script** and select an action for each applicable platform. Windows accepts Windows PowerShell, PowerShell 7 and Batch. Linux and macOS accept Bash or Zsh. The interpreter must be installed on the endpoint.
 3. Choose the check interval, timeout, consecutive failures and consecutive successes. The default interval is 900 seconds and the minimum is 60. The timeout defaults to 60 seconds and cannot exceed 300 seconds or the check interval.
 4. Assign the check through a profile. Configuring a script check or targeting it requires Monitoring View, Monitoring Edit and Deploy actions permissions. Platforms with no selected script skip this check.
 
-| Exit code | Result |
-|---|---|
-| 0 | Success |
-| 1 | Warning |
-| 2 | Critical |
-| 3 | Unknown |
-| Other | Execution error |
+**Exit code 0**
+
+Success
+
+**Exit code 1**
+
+Warning
+
+**Exit code 2**
+
+Critical
+
+**Exit code 3**
+
+Unknown
+
+**Exit code Other**
+
+Execution error
 
 Unknown results, timeouts and execution errors count as failures at the configured error severity. The default is Warning. Two consecutive failures open an alert by default. Two consecutive successes clear it. An open critical alert keeps its severity until recovery.
 
@@ -242,24 +383,53 @@ The agent downloads its assigned script over the authenticated connection and re
 
 ## Device offline
 
-Under **Availability**, select **Device offline**. Assign it to an enabled [monitoring profile](profiles.md) for devices expected to stay online. Only devices assigned this check can trigger a Device offline alert on the [overview](overview.md). The server uses the existing agent connection heartbeat and recent check-ins. It does not ping devices or require an extra agent request.
+Under **Availability**, select **Device offline**. Assign it to an enabled monitoring profile for devices expected to stay online. Only devices assigned this check can trigger a Device offline alert on the overview. The server uses the existing agent connection heartbeat and recent check-ins. It does not ping devices or require an extra agent request.
 
-The default severity is Critical. The **Offline duration (seconds)** defaults to 300. The absence timer starts when the server first observes no current connection or recent check-in, allowing 90 seconds for presence to expire. A server restart restarts the absence timer for devices without an open alert. Set a healthy duration if a device must stay online before the alert clears. An open alert remains visible under [Active Alerts](alerts.md).
+The default severity is Critical. The **Offline duration (seconds)** defaults to 300. The absence timer starts when the server first observes no current connection or recent check-in, allowing 90 seconds for presence to expire. A server restart restarts the absence timer for devices without an open alert. Set a healthy duration if a device must stay online before the alert clears. An open alert remains visible under **Active Alerts**.
 
 ## Timing and reporting
 
 Utilization checks use percentages. Linux load average has separate defaults above. For example, a disk warning at 90% used corresponds to 10% free space. Other checks use **Alerts only**. Scripts choose severity through exit codes. Log, security, service, process, file and offline checks use the configured severity.
 
-| Setting | Purpose | Default |
-|---|---|---|
-| Check interval (seconds) | Time between local measurements, from 10 to 3600 seconds | 30 |
-| Reporting | **Alerts only** omits scheduled history. **Alerts and history** includes periodic summaries. | Alerts only |
-| History reporting interval (minutes) | Time between summaries sent to the server, from 1 to 1440 minutes and at least as long as the check interval | 5 |
-| Warning threshold (%) | Lower alert threshold | 85 |
-| Critical threshold (%) | Higher alert threshold | 95 |
-| Time above threshold (seconds) | How long readings must stay at or above the warning or critical threshold | 300 |
-| Recovery threshold (%) | Utilization must fall to this level or lower to recover | 75 |
-| Time below recovery threshold (seconds) | How long readings must stay at or below the recovery threshold to clear the alert | 120 |
+**Check interval (seconds)**
+
+- **Purpose** Time between local measurements, from 10 to 3600 seconds
+- **Default** 30
+
+**Reporting**
+
+- **Purpose** **Alerts only** omits scheduled history. **Alerts and history** includes periodic summaries.
+- **Default** Alerts only
+
+**History reporting interval (minutes)**
+
+- **Purpose** Time between summaries sent to the server, from 1 to 1440 minutes and at least as long as the check interval
+- **Default** 5
+
+**Warning threshold (%)**
+
+- **Purpose** Lower alert threshold
+- **Default** 85
+
+**Critical threshold (%)**
+
+- **Purpose** Higher alert threshold
+- **Default** 95
+
+**Time above threshold (seconds)**
+
+- **Purpose** How long readings must stay at or above the warning or critical threshold
+- **Default** 300
+
+**Recovery threshold (%)**
+
+- **Purpose** Utilization must fall to this level or lower to recover
+- **Default** 75
+
+**Time below recovery threshold (seconds)**
+
+- **Purpose** How long readings must stay at or below the recovery threshold to clear the alert
+- **Default** 120
 
 Under **Collection**, set how often the agent measures usage and sends history. Under **Alert Conditions** and **Recovery Conditions**, set the thresholds and timers. The agent evaluates each reading and sends alert changes without waiting for a history report.
 

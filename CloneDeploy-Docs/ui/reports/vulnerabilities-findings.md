@@ -10,7 +10,7 @@ Select a device count to open a dialog for that CVE and software version. The **
 
 ## Manual exclusions
 
-The **Manual exclusions** tab lists unexpired device exclusions, including versions no longer installed. Filter by device, CVE or software to review the reason, notes and creator. With Device Edit permission, open the three-dot menu and select **Restore** to remove an exclusion. [Device vulnerabilities](../devices/device-inventory-vulnerabilities.md) explains how to exclude a CVE. Exclusions affect active counts and email digests. Software coverage and patch diagnostics retain the original evidence.
+The **Manual exclusions** tab lists unexpired device exclusions, including versions no longer installed. Filter by device, CVE or software to review the reason, notes and creator. With Device Edit permission, open the three-dot menu and select **Restore** to remove an exclusion. **Device vulnerabilities** explains how to exclude a CVE. Exclusions affect active counts and email digests. Software coverage and patch diagnostics retain the original evidence.
 
 ## Windows and .NET Framework patch checks
 

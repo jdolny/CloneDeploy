@@ -1,5 +1,19 @@
 [
   {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/AlertsPage.razor",
+    "tab": "@Loc[\"Monitoring.Alerts\"]",
+    "title": "Active Alerts",
+    "href": "ui/monitoring/alerts.html",
+    "label": "Active Alerts"
+  },
+  {
+    "source": "CloneDeploy-Server/UI/Pages/Monitoring/AlertsPage.razor",
+    "tab": "@Loc[\"Monitoring.AlertHistory\"]",
+    "title": "Alert History",
+    "href": "ui/monitoring/history.html",
+    "label": "Alert History"
+  },
+  {
     "source": "CloneDeploy-Server/UI/Pages/Security/ThreatIntelligencePage.razor",
     "tab": "Threat advisories",
     "title": "Threat advisories",
@@ -10,14 +24,14 @@
     "source": "CloneDeploy-Server/UI/Pages/Security/ThreatIntelligencePage.razor",
     "tab": "Emerging threats",
     "title": "Emerging threats",
-    "href": "ui/security/threats.html",
+    "href": "ui/security/emerging-threats.html",
     "label": "Emerging threats"
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/Security/ThreatIntelligencePage.razor",
     "tab": "Security news",
     "title": "Security news",
-    "href": "ui/security/threats.html",
+    "href": "ui/security/security-news.html",
     "label": "Security news"
   },
   {
@@ -192,28 +206,28 @@
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
     "tab": "@Loc[LocKeys.Action.General]",
     "title": "General",
-    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "href": "ui/policies-actions/linuxupdate-actions-general.html",
     "label": "General"
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
     "tab": "@Loc[LocKeys.Action.Configuration]",
     "title": "Configuration",
-    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "href": "ui/policies-actions/linuxupdate-actions-configuration.html",
     "label": "Configuration"
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
     "tab": "@Loc[LocKeys.Device.Relations]",
     "title": "Relations",
-    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "href": "ui/policies-actions/linuxupdate-actions-relations.html",
     "label": "Relations"
   },
   {
     "source": "CloneDeploy-Server/UI/Pages/PoliciesAndActions/Actions/LinuxUpdate/ManageLinuxUpdateActionPage.razor",
     "tab": "@Loc[LocKeys.Policy.Activity]",
     "title": "History",
-    "href": "ui/policies-actions/linuxupdate-actions.html",
+    "href": "ui/policies-actions/linuxupdate-actions-history.html",
     "label": "History"
   },
   {

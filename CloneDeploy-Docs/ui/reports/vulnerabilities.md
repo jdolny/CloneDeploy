@@ -1,28 +1,34 @@
 # Vulnerabilities
 
-Open **Security > Vulnerabilities** with the Software Reports permission to identify vulnerable software on managed devices and track remediation. To monitor new CVEs and active exploitation, see [Threat advisories](../security/threats.md).
+Open **Security > Vulnerabilities** with the Software Reports permission to identify vulnerable software on managed devices and track remediation. To monitor new CVEs and active exploitation, see **Threat advisories**.
 
-Only high-confidence matches contribute to vulnerability totals and digest emails. After upgrading, run **Update vulnerability database** or wait for the next evaluation to populate the report. The overview counts unique CVEs, affected devices and installations across active inventory. A single CVE can apply to several versions and devices.
+Only high-confidence matches contribute to vulnerability totals and digest emails. The overview counts unique CVEs, affected devices and installations across active inventory. A single CVE can apply to several versions and devices.
 
 **Tasks > Task Scheduler > Update vulnerability database** runs every six hours by default. Use **Run Now** to import immediately. Disable automatic scheduling to stop periodic downloads, evaluation and vulnerability digest entries. Previous results remain available. Manual runs still work.
 
 The server downloads public [NVD application criteria](https://nvd.nist.gov/vuln/data-feeds), [official CVE List](https://github.com/CVEProject/cvelistV5/releases), [CISA KEV](https://github.com/cisagov/kev-data) and [FIRST EPSS](https://www.first.org/epss/data.html) over HTTPS. No inventory is submitted. The first run downloads historical feeds by year. A failure leaves the previous published evaluation in place. Check task history and the last evaluation time before relying on results.
 
+## Investigate a finding
+
+Start with **Detected vulnerabilities**. Select a device count to see the affected devices, then select a device name to open its **Vulnerabilities tab**. Check **Potential vulnerabilities** for uncertain matches and **Software coverage** for applications that need identification.
+
+After remediation, collect inventory and run the evaluation again. A CVE can also disappear because of revised advisory criteria, an exclusion, an archived device or stale patch evidence. Check the device’s installed version or patch status to confirm the fix.
+
 ## Device exclusions
 
-Review unexpired exclusions under **Manual exclusions**. Users with Device Edit permission can exclude a CVE from [Device vulnerabilities](../devices/device-inventory-vulnerabilities.md) and restore it from either page. Each exclusion covers one device and software product. Active totals and digests omit that match while software coverage and past evaluations retain the evidence.
+Review unexpired exclusions under **Manual exclusions**. Users with Device Edit permission can exclude a CVE from **Device vulnerabilities** and restore it from either page. Each exclusion covers one device and software product. Active totals and digests omit that match while software coverage and past evaluations retain the evidence.
 
 ## Windows and .NET Framework
 
 On the first evaluation with Windows patch evidence, the server downloads the latest 12 published monthly releases from the [Microsoft Security Response Center](https://api.msrc.microsoft.com/cvrf/v3.0/updates). The task checks the release index on each run and refreshes revised months. It caches compact product and KB records. The rolling window limits coverage of older CVEs. An import failure leaves the previous evaluation visible.
 
-Update the server and Windows agent, request inventory, then run **Update vulnerability database**. Open **Windows patch diagnostics** in the upper right of **Security > Vulnerabilities**. The checks use the Windows release, architecture, build revision, Framework releases and local Windows Update evidence. Coverage is limited to recognized Windows 10, Windows 11 and Windows Server 2016 through 2025 product names and matching .NET Framework records. Other Microsoft products require separate evaluation.
+Request fresh inventory from the Windows device, then run **Update vulnerability database**. Open **Windows patch diagnostics** in the upper right of **Security > Vulnerabilities**. The checks use the Windows release, architecture, build revision, Framework releases and local Windows Update evidence. Coverage is limited to recognized Windows 10, Windows 11 and Windows Server 2016 through 2025 product names and matching .NET Framework records. Other Microsoft products require separate evaluation.
 
 Only missing updates backed by a recent Windows Update offer contribute to detections, history and digests. Each device with missing Microsoft fixes counts as one additional affected installation. A missing security update can address many CVEs. The report does not establish that each vulnerable feature is enabled or exposed.
 
 ## Linux packages
 
-Update the Linux agent, collect fresh inventory and run **Update vulnerability database**. Distribution checks apply to Ubuntu, Debian, RHEL and Rocky Linux. Explicit manual product mappings take precedence. Older inventories continue to use application matching until refreshed.
+Collect fresh inventory from the Linux device and run **Update vulnerability database**. Distribution checks apply to Ubuntu, Debian, RHEL and Rocky Linux. Explicit manual product mappings take precedence. Inventory without distribution evidence uses application matching.
 
 For **Ubuntu and Debian**, the server downloads [OSV distribution data](https://google.github.io/osv.dev/data/) for each distribution present. Allow about 1 GB of temporary disk space for Ubuntu and 100 MB for Debian in addition to the other feeds. The server caches source package ranges and checks for changes daily. Large updates can trigger another bulk download. On a refresh failure the server logs a warning and uses the last successful cache when available.
 

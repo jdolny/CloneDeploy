@@ -12,7 +12,7 @@ Administrators create device groups, configure actions and policies, manage imag
 
 ### Endpoint agent
 
-The Windows agent runs as a LocalSystem service, with separate x64 and ARM64 packages. The macOS agent runs as a root-owned launch daemon on Apple silicon. Each platform has a separate Endpoint Portal running in the logged-in user's session.
+The Windows agent runs as a LocalSystem service, with separate x64 and ARM64 packages. The macOS agent runs as a root-owned launch daemon on Apple silicon. Windows and macOS each have an Endpoint Portal running in the logged-in user's session. The Linux agent runs as a systemd service on x64 and ARM64 devices.
 
 During enrollment, the agent generates a local identity and requests a device certificate using the installation's provisioning key. Depending on enrollment settings, an administrator may need to approve the device before it can check in normally. The agent's private identity key remains on the endpoint.
 
@@ -26,7 +26,7 @@ A policy combines an ordered action sequence with targets, triggers, conditions 
 
 Use policies for repeatable tasks such as installing standard software, applying configuration, or offering approved applications through self service. Use a direct action deployment for an individual operation against selected devices. Review targeting and execution behavior before activating work across a broad group.
 
-Actions must match the endpoint platform. Windows supports Windows-specific operations such as domain join and Windows Update management. The macOS agent supports its own script, command, file and PKG deployment workflows. Windows imaging does not apply to macOS endpoints.
+Actions must match the endpoint platform. Windows supports Windows-specific operations such as domain join and Windows Update management. The macOS agent supports its own script, command, file and PKG deployment workflows. Linux supports scripts, commands, file distribution and package updates. Windows imaging applies only to Windows endpoints.
 
 ### Imager and WinPE builder
 

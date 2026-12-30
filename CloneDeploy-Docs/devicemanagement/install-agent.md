@@ -56,6 +56,21 @@ After a successful installation using the staged file, the installer deletes tha
 
 Automatic updates download only the PKG and retain the agent's saved configuration and identity.
 
+## Linux
+
+On a Linux device running systemd, extract the deployment bundle into a private directory. Keep `enrollment.json` beside the installer. It contains the enrollment key.
+
+Run these commands from the download directory for x64. For ARM64, substitute `arm64` for `x64` in both filenames.
+
+```bash
+workdir=$(mktemp -d)
+tar -xzf CloneDeploy-Agent-Linux-x64.tar.gz -C "$workdir"
+sudo bash "$workdir/CloneDeploy-Agent-Linux-x64.run" --install
+systemctl status clonedeploy-agent.service
+```
+
+The installer places the agent in `/opt/clonedeploy` and stores its configuration and identity in `/var/lib/clonedeploy`. Remove the extracted files and the downloaded archive from the endpoint when you're done. If the service fails to start, run `sudo journalctl -u clonedeploy-agent.service -n 50 --no-pager` to review recent entries.
+
 ## Review enrollment
 
 1. In CloneDeploy, open **Devices → Enrollment Requests**.
@@ -72,7 +87,7 @@ If the device does not appear or remains offline, check pending enrollment reque
 
 ## Verify the user experience
 
-Open the agent portal on the test computer and confirm the saved branding. Check the features enabled during preparation. Help desk and self-service availability also depend on the user's directory identity, audience and permissions; enabling a global switch alone does not populate them.
+On Windows and macOS, open the agent portal on the test computer and confirm the saved branding. Check the features enabled during preparation. Help desk and self-service availability also depend on the user's directory identity, audience and permissions; enabling a global switch alone does not populate them.
 
 If you will use administrator tools, test sign-in from an allowed network with an authorized account.
 

@@ -1,8 +1,8 @@
 # Monitoring Profiles
 
-Open **Monitoring > Configuration > Monitoring Profiles**. Profiles assign [checks](monitors.md) independently of deployment policies. You can also assign individual checks from [Devices > Configure Monitoring](devices.md) or [Network Devices](targets.md). Agent checks start or stop at the next successful check-in. Use Check In Now to apply a change sooner. Keep the combined assignment at or below 256 distinct agent checks per device.
+Open **Monitoring > Configuration > Monitoring Profiles**. Profiles assign checks independently of deployment policies. You can also assign individual checks from **Devices > Configure Monitoring** or **Network Devices**. Agent checks start or stop at the next successful check-in. Use Check In Now to apply a change sooner. Keep the combined assignment at or below 256 distinct agent checks per device.
 
-For [Network Devices](targets.md), choose **Network device profile** when creating a profile. Select network checks and enable the profile. Assign it on each target. Device and group assignments apply only to managed device profiles.
+For **Network Devices**, choose **Network device profile** when creating a profile. Select network checks and enable the profile. Assign it on each target. Device and group assignments apply only to managed device profiles.
 
 Use **Duplicate Monitoring Profile** in the row’s Actions column to open a copy. Enter a new name, review the settings and select **Create**. The copy has independent checks and starts without assignments. Network profiles copy SNMP defaults only if you have permission to configure them.
 

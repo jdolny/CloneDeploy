@@ -62,15 +62,15 @@ The server checks bundled releases after startup by default. To control when a n
 
 Disabling startup preparation leaves previously prepared releases available for download and automatic updates. Use **Prepare agent release** to publish a new version manually.
 
-After a successful check-in, agents running the prepared version or a newer build can run scheduled policies. Older agents pause scheduled policies and continue checking in. With no prepared release, the version check allows policies.
+When a release is prepared, its version sets the minimum for scheduled policy execution. Check-ins continue even if scheduled policies pause.
 
 Open **Administration → Agent Settings → Installer & Updates**.
 
 1. If a release has not been prepared, select **Prepare agent release** and wait for it to complete.
 2. Verify that the prepared version is shown.
-3. Select **Download deployment ZIP** for the test computer's architecture: x64 or ARM64.
-4. Save the ZIP in a restricted location and copy it to the test computer.
+3. Choose the download for the test computer. Windows x64 and ARM64 and macOS Apple silicon use ZIP files. Linux x64 and ARM64 use `.tar.gz` archives.
+4. Save the bundle in a restricted location and copy it to the test computer.
 
-The ZIP contains the signed MSI and `enrollment.json`. Keep them together: the enrollment file supplies this server's connection and enrollment settings. Protect the bundle because it contains the enrollment key. Download a current bundle after changing enrollment settings that affect new installations.
+Keep the installer and `enrollment.json` together. The enrollment file contains the server address and enrollment key. If you change enrollment settings, download a new bundle for subsequent installations.
 
-Preparation is complete. Continue with Install the Agent in the navigation.
+Continue with **Install the Agent**.

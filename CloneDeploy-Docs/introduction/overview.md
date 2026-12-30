@@ -5,7 +5,7 @@ CloneDeploy is a self-hosted platform for Windows imaging, software deployment, 
 
 Whether computers are on your local network or at remote locations, CloneDeploy allows administrators to manage devices without being physically present. Tasks can be performed on individual computers or hundreds at once, using reusable policies, schedules, and on-demand actions. From preparing new computers to maintaining existing ones, CloneDeploy helps simplify everyday IT administration.
 
-CloneDeploy supports Windows and macOS devices, with capabilities tailored to each operating system. Built on .NET 10, the platform runs on infrastructure you control, without requiring a cloud-hosted management service.
+CloneDeploy supports Windows, macOS and Linux devices, with capabilities tailored to each operating system. Built on .NET 10, the platform runs on infrastructure you control, without requiring a cloud-hosted management service.
 
 ## Who is CloneDeploy for?
 
@@ -26,6 +26,8 @@ CloneDeploy combines operating system deployment with ongoing device management 
 - **Windows imaging and deployment:** Capture and deploy Windows installations using WIM and FFU images. Manage image versions, deployment profiles, drivers, and Windows PE boot environments to prepare new computers, reimage existing devices, or restore standardized installations.
 - **Device management:** Automatically collect hardware and software inventory, organize computers into groups, track device activity, and maintain information about managed endpoints.
 - **Software deployment and automation:** Install applications, distribute files, execute scripts and commands, and automate recurring tasks using policies and schedules.
+- **Monitoring** lets you check devices and services, investigate alerts and configure notifications.
+- **Security** connects threat intelligence with vulnerability findings so you can identify affected devices and prioritize remediation.
 - **User self-service:** Allow users to install approved software or run authorized tasks through the Endpoint Portal without requiring direct administrator assistance.
 - **Help Desk:** Let users submit support requests, communicate with technicians, and track the progress of their requests.
 - **Remote administration:** Execute device actions, access remote terminal, remote viewing and control, review activity history, and manage administrative permissions.
@@ -40,7 +42,7 @@ This makes it possible to manage computers in classrooms, offices, remote buildi
 
 Optional Site Services extend capabilities such as network boot, content distribution, and device connectivity to additional locations. Imaging and other network-dependent operations require the appropriate infrastructure and connectivity.
 
-## Windows and macOS support
+## Supported device platforms
 
 CloneDeploy uses lightweight agents to communicate with managed computers and execute administrative tasks.
 
@@ -48,9 +50,11 @@ CloneDeploy uses lightweight agents to communicate with managed computers and ex
 
 **macOS** supports Apple silicon devices with inventory collection, software installation through PKG packages, scripting, file distribution, and policy execution.
 
-Both platforms provide access to the Endpoint Portal for user self-service, notifications, and Help Desk requests.
+**Linux** supports x64 and ARM64 devices running systemd. Collect package inventory, run scripts and commands, distribute files and manage **Linux updates**.
 
-Some features are operating system-specific. For example, Windows imaging uses Windows PE and is not available for macOS devices.
+Windows and macOS provide access to the Endpoint Portal for user self-service, notifications, and Help Desk requests.
+
+Windows imaging uses Windows PE and applies only to Windows devices.
 
 ## Self-hosted by design
 

@@ -164,6 +164,10 @@
       items:
       - name: "Threat advisories"
         href: ui/security/threats.md
+      - name: "Emerging threats"
+        href: ui/security/emerging-threats.md
+      - name: "Security news"
+        href: ui/security/security-news.md
       - name: "Watchlist"
         href: ui/security/watchlist.md
     - name: "Vulnerabilities"
@@ -376,6 +380,15 @@
           href: ui/policies-actions/software-actions-used-by.md
       - name: "Linux Updates"
         href: ui/policies-actions/linuxupdate-actions.md
+        items:
+        - name: "General"
+          href: ui/policies-actions/linuxupdate-actions-general.md
+        - name: "Configuration"
+          href: ui/policies-actions/linuxupdate-actions-configuration.md
+        - name: "History"
+          href: ui/policies-actions/linuxupdate-actions-history.md
+        - name: "Relations"
+          href: ui/policies-actions/linuxupdate-actions-relations.md
       - name: "Windows Updates"
         href: ui/policies-actions/windowsupdate-actions.md
         items:

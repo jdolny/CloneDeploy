@@ -49,7 +49,7 @@ Choose the type when creating a credential. Its type stays fixed after creation.
 
 Enter an **Authentication password** and **Privacy password** for the selected protocols. Each enabled passphrase requires 8 to 255 characters. Leave secret fields blank when editing to keep the saved values. Disabling authentication or privacy removes the corresponding saved secret.
 
-Assign the credential in [Network Targets](../monitoring/targets.md). Changing a saved secret applies to subsequent polls for all targets using it. Remove target references before deleting a credential. A designated probe receives the secrets needed for its assigned polls, so only select trusted devices.
+Assign the credential in **Network Targets**. Changing a saved secret applies to subsequent polls for all targets using it. Remove target references before deleting a credential. A designated probe receives the secrets needed for its assigned polls, so only select trusted devices.
 
 ## Permissions
 

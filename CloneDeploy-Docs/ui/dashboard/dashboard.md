@@ -2,6 +2,8 @@
 
 The Dashboard gives you a quick overview of your managed devices, recent deployment activity, and service health. Use it to spot issues and decide what to investigate next. Select a count, chart, or notice to open the relevant records. Check the refreshed timestamp when interpreting the information.
 
+<div class="ui-controls-spacer"></div>
+
 > [!IMPORTANT]
 > **Needs Attention** highlights items that may require follow-up, such as pending enrollment requests, failed tasks, updates awaiting approval, or server health issues. Select a notice to investigate. This section always appears above the cards when there are notices for you. It stays visible even if you hide every card.
 
@@ -14,20 +16,44 @@ Select **Customize dashboard**. Check the cards to show, then drag the handle on
 
 Select **Save** to keep the layout for your account across browsers. **Cancel** discards edits. To restore the original layout, select **Reset to defaults** and **Save**. Needs Attention is outside the customizable layout.
 
+## Threat intelligence cards
+
+With Software Reports permission, add either card in the dashboard editor.
+
+- **Threat intelligence** shows up to four open high or urgent threats from the past seven days. Select a CVE to check the evidence and affected devices.
+- **Emerging threats** shows up to five unacknowledged stories with coverage in the past seven days, ranked by news signals. Select a headline to review the related articles.
+
+Select **Review** to open the corresponding tab under **Security**.
+
 ## Monitoring cards
 
 Users with Monitoring View can select these cards.
 
-| Card | What it shows |
-|---|---|
-| Monitoring health | Counts by alert status across managed devices, network devices and services. Select a count to see [matching resources](../monitoring/overview.md). Connectivity is separate from alert status. |
-| Active alerts and Recent recoveries | Up to five alerts or recoveries. Select a check to see its timeline. |
-| Bandwidth | Up to five monitored interfaces ordered by utilization. Select a port to open its bandwidth graph. |
-| Unreachable devices | Devices blocked by an upstream dependency. |
-| Services with alerts | Services with active warnings or critical alerts. |
-| Highest CPU utilization, Highest memory utilization and Highest disk usage | The five highest latest reported averages for each metric from the past hour. These require checks with history enabled. |
+**Monitoring health**
 
-The optional security cards are **Security alerts**, **Changes awaiting approval**, **Recent security incidents**, **Disabled protection** and **Excessive authentication failures**. Each lists up to five incidents. Select **View all** to open a filtered [alert report](../monitoring/alerts.md).
+Counts by alert status across managed devices, network devices and services. Select a count to see matching resources. Connectivity is separate from alert status.
+
+**Active alerts and Recent recoveries**
+
+Up to five alerts or recoveries. Select a check to see its timeline.
+
+**Bandwidth**
+
+Up to five monitored interfaces ordered by utilization. Select a port to open its bandwidth graph.
+
+**Unreachable devices**
+
+Devices blocked by an upstream dependency.
+
+**Services with alerts**
+
+Services with active warnings or critical alerts.
+
+**Highest CPU utilization, Highest memory utilization and Highest disk usage**
+
+The five highest latest reported averages for each metric from the past hour. These require checks with history enabled.
+
+The optional security cards are **Security alerts**, **Changes awaiting approval**, **Recent security incidents**, **Disabled protection** and **Excessive authentication failures**. Each lists up to five incidents. Select **View all** to open a filtered alert report.
 
 Monitoring cards refresh every 30 seconds. The rest of the dashboard refreshes every five minutes. Automatic refresh pauses while the browser tab is hidden or the layout is being edited. Select **Refresh** to update all visible cards and notices.
 

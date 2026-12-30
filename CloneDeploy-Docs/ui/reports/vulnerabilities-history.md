@@ -1,6 +1,6 @@
-# Vulnerability history
+# How vulnerability counts change
 
-History starts a new baseline when confidence scoring is first enabled. Earlier runs remain in storage until normal retention expires.
+Compare the **Vulnerabilities overview** with the individual device findings when verifying a fix. A device can be fully patched while the same CVE still affects other devices.
 
 Each successful evaluation records fleet counts and changes. The initial evaluation establishes a baseline.
 

@@ -1,18 +1,18 @@
 # Managed Devices
 
-Open **Monitoring > Managed Devices** to review agents with active checks. Select a device to see its [performance, alerts and effective checks](../devices/device-details-monitoring.md). Performance checks show their warning and critical thresholds. Each check shows its interval and sources, including any groups that supply the check directly. The CPU, memory and disk columns show the latest reported averages from the past hour. A dash means no recent summary is available.
+Open **Monitoring > Managed Devices** to review agents with active checks. Select a device to see its performance, alerts and effective checks. Performance checks show their warning and critical thresholds. Each check shows its interval and sources, including any groups that supply the check directly. The CPU, memory and disk columns show the latest reported averages from the past hour. A dash means no recent summary is available.
 
-The [health status](overview.md) reflects open alerts and availability. For performance checks that report history, the device's **Checks** tab compares the latest reported average with the warning threshold. **No data** means no recent summary is available. Agent alerts use individual samples and the configured durations, so the alert and the average can differ. Alerts-only checks show their alert state.
+The health status reflects open alerts and availability. For performance checks that report history, the device's **Checks** tab compares the latest reported average with the warning threshold. **No data** means no recent summary is available. Agent alerts use individual samples and the configured durations, so the alert and the average can differ. Alerts-only checks show their alert state.
 
 ## Assign checks
 
 The Managed Devices list is read-only. To configure monitoring, choose one of these locations with Monitoring Edit permission.
 
 - **Devices** — Select rows and choose **Configure Monitoring**. Selecting one device loads its current assignments. Selecting several adds checks and profiles to each device without replacing existing assignments.
-- **Devices > [device] > Monitoring** — Choose **Configure Monitoring** to manage [one device](../devices/device-details-monitoring.md).
-- **Device Groups > [group] > Monitoring** — Choose **Configure Monitoring** to manage [group assignments](../devices/device-groups-monitoring.md).
+- **Devices > [device] > Monitoring** — Choose **Configure Monitoring** to manage one device.
+- **Device Groups > [group] > Monitoring** — Choose **Configure Monitoring** to manage group assignments.
 
-Choose **Add check** under **Checks** or select **Monitoring Profiles** to reuse a set of checks. Enable the profile in [Configuration](profiles.md) for its checks to take effect. Choose **Save** to apply the selections or **Cancel** to discard them. Agents receive changes at the next successful check-in.
+Choose **Add check** under **Checks** or select **Monitoring Profiles** to reuse a set of checks. Enable the profile in **Configuration** for its checks to take effect. Choose **Save** to apply the selections or **Cancel** to discard them. Agents receive changes at the next successful check-in.
 
 When configuring one device, enable **Allow this device to act as a monitoring probe** to use it as a monitoring source. Reassign its targets before disabling this setting.
 

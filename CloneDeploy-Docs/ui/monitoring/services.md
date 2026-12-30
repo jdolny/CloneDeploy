@@ -2,6 +2,8 @@
 
 Open **Monitoring > Services** for standalone availability checks from the CloneDeploy server or a designated agent. Each service has its own check, timing and severity. Use **Description** to record the service owner or purpose.
 
+<div class="ui-controls-spacer"></div>
+
 Select a health status above the list to filter it. Select the same status again to clear the filter. You can combine a status with a search. The count beside the search shows matches out of the total, and **Last updated** shows when the list refreshed.
 
 ## Service details
@@ -11,10 +13,10 @@ Select a service name to open its **Overview**. The header shows the service nam
 Use the tabs on the left, or across the top on a small screen, to switch sections.
 
 - **Overview** shows the latest readings and the last and next scheduled check times in local time. Select **Refresh** to update the times.
-- [Checks](target-checks.md) shows detailed results. **Check settings** shows where and how often the check runs. Under **Alert settings**, **Immediately** means the first failed check opens an alert or the first healthy check resolves it, depending on which delay is set to zero.
+- **Checks** shows detailed results. **Check settings** shows where and how often the check runs. Under **Alert settings**, **Immediately** means the first failed check opens an alert or the first healthy check resolves it, depending on which delay is set to zero.
 - **Performance** appears when the service records history.
-- **Alerts** contains [Active alerts](service-active.md) and [Alert History](service-history.md).
-- **Dependencies** shows the [upstream and downstream paths](target-dependencies.md).
+- **Alerts** contains **Active alerts** and **Alert History**.
+- **Dependencies** shows the upstream and downstream paths.
 
 ## Ping a host
 
@@ -43,16 +45,45 @@ The **Checks** tab shows each destination’s status, replies, response time and
 4. Optionally enable **Alert on record changes**. Configure severity, failure duration and healthy duration. Select **Create**.
 5. Open **Checks** to inspect **Resolved values**. Enable **Record response time history** for a latency chart.
 
-| Record type | Example query | Example returned value |
-|---|---|---|
-| A | web.example.org | 192.0.2.10 |
-| AAAA | web.example.org | 2001:db8::10 |
-| CNAME | alias.example.org | web.example.org |
-| MX | example.org | 10 mail.example.org |
-| TXT | example.org | v=spf1 -all |
-| NS | example.org | ns1.example.org |
-| SRV | _ldap._tcp.example.org | 0 100 389 dc.example.org |
-| PTR | 192.0.2.10 | web.example.org |
+**A**
+
+- **Example query** web.example.org
+- **Example returned value** 192.0.2.10
+
+**AAAA**
+
+- **Example query** web.example.org
+- **Example returned value** 2001:db8::10
+
+**CNAME**
+
+- **Example query** alias.example.org
+- **Example returned value** web.example.org
+
+**MX**
+
+- **Example query** example.org
+- **Example returned value** 10 mail.example.org
+
+**TXT**
+
+- **Example query** example.org
+- **Example returned value** v=spf1 -all
+
+**NS**
+
+- **Example query** example.org
+- **Example returned value** ns1.example.org
+
+**SRV**
+
+- **Example query** _ldap._tcp.example.org
+- **Example returned value** 0 100 389 dc.example.org
+
+**PTR**
+
+- **Example query** 192.0.2.10
+- **Example returned value** web.example.org
 
 **Exact** compares the full formatted record, including the preference for MX or the priority, weight and port for SRV. **Contains** can match just the host portion. DNS names ignore capitalization and trailing dots in exact comparisons. TXT matching preserves case. An empty response, timeout or failed query fails the check. A missing probe result gives an unknown status.
 
@@ -62,11 +93,20 @@ With change detection enabled, the first successful set of answers becomes the *
 
 The **Performance** tab appears when you enable history for a supported service. Turning off history stops recording chart samples. Current results, alert evaluation and alert history continue.
 
-| Service | Setting | Charts |
-| --- | --- | --- |
-| Ping and Internet connectivity | **Record latency and packet loss history** | Latency in milliseconds and packet loss as a percentage |
-| HTTP / HTTPS and DNS | **Record response time history** | Request or lookup time in milliseconds |
-| NTP | **Record clock offset history** | Signed clock offset in milliseconds. Positive values mean the remote clock is ahead of the monitoring source. |
+**Ping and Internet connectivity**
+
+- **Setting** **Record latency and packet loss history**
+- **Charts** Latency in milliseconds and packet loss as a percentage
+
+**HTTP / HTTPS and DNS**
+
+- **Setting** **Record response time history**
+- **Charts** Request or lookup time in milliseconds
+
+**NTP**
+
+- **Setting** **Record clock offset history**
+- **Charts** Signed clock offset in milliseconds. Positive values mean the remote clock is ahead of the monitoring source.
 
 Other service types, including TLS certificate expiry and TCP port, show current results on **Overview** and incidents under **Alerts**. They do not collect performance history.
 
@@ -80,16 +120,45 @@ For ping, a single request contributes either 0% or 100% loss. The chart average
 
 Choose the monitoring source that has network access to the service. Administrators can select a **Managed credential** of type Username / Password. Use a dedicated account with only the access the check needs. The selected probe receives the credential when running the check. Assign credentials only to trusted probes.
 
-| Check | What to configure | What passes |
-| --- | --- | --- |
-| NTP | UDP 123, **Maximum clock offset (ms)** | A synchronized time server responds and the absolute difference from the monitoring source's clock is within the limit. Overview shows the signed offset and stratum. |
-| LDAP / LDAPS | LDAP on 389 or LDAPS on 636 | A successful LDAP v3 bind. Leave the credential blank for anonymous bind. For authenticated bind, enable LDAPS and use a bind DN or a username the directory accepts. |
-| SMTP / SMTPS | SMTP on 25 or implicit TLS on 465 | The server greets the client and accepts EHLO and NOOP. The check sends no mail. STARTTLS is unsupported. |
-| SMB share | Host address and **Share name**, for example Files, plus a managed credential | The account can log in over TCP 445 and connect to the share using SMB2 or later. No file is written. Use DOMAIN\user for a domain account. |
-| SSH | TCP 22 | The host presents a key during SSH negotiation. The check ends before user authentication. |
-| DHCP | IPv4 server on UDP 67 | The server answers a unicast DHCPINFORM with a matching ACK. This checks the source's existing subnet without allocating a lease. The source must have permission and exclusive access to UDP 68. If the port is busy, the reading is unavailable. |
-| RADIUS | UDP 1812, managed credential with shared secret in the password field | The server responds to Status-Server with a valid authenticator. Enable Status-Server and register the monitoring source as a RADIUS client. The username is unused. |
-| UDP echo | UDP 7 or the configured echo port | An echo service returns the same random payload. Use the corresponding protocol check for other UDP services. |
+**NTP**
+
+- **What to configure** UDP 123, **Maximum clock offset (ms)**
+- **What passes** A synchronized time server responds and the absolute difference from the monitoring source's clock is within the limit. Overview shows the signed offset and stratum.
+
+**LDAP / LDAPS**
+
+- **What to configure** LDAP on 389 or LDAPS on 636
+- **What passes** A successful LDAP v3 bind. Leave the credential blank for anonymous bind. For authenticated bind, enable LDAPS and use a bind DN or a username the directory accepts.
+
+**SMTP / SMTPS**
+
+- **What to configure** SMTP on 25 or implicit TLS on 465
+- **What passes** The server greets the client and accepts EHLO and NOOP. The check sends no mail. STARTTLS is unsupported.
+
+**SMB share**
+
+- **What to configure** Host address and **Share name**, for example Files, plus a managed credential
+- **What passes** The account can log in over TCP 445 and connect to the share using SMB2 or later. No file is written. Use DOMAIN\user for a domain account.
+
+**SSH**
+
+- **What to configure** TCP 22
+- **What passes** The host presents a key during SSH negotiation. The check ends before user authentication.
+
+**DHCP**
+
+- **What to configure** IPv4 server on UDP 67
+- **What passes** The server answers a unicast DHCPINFORM with a matching ACK. This checks the source's existing subnet without allocating a lease. The source must have permission and exclusive access to UDP 68. If the port is busy, the reading is unavailable.
+
+**RADIUS**
+
+- **What to configure** UDP 1812, managed credential with shared secret in the password field
+- **What passes** The server responds to Status-Server with a valid authenticator. Enable Status-Server and register the monitoring source as a RADIUS client. The username is unused.
+
+**UDP echo**
+
+- **What to configure** UDP 7 or the configured echo port
+- **What passes** An echo service returns the same random payload. Use the corresponding protocol check for other UDP services.
 
 ## HTTP and JSON
 

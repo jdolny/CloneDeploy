@@ -13,7 +13,7 @@ The Windows installer includes PostgreSQL 18, or an existing PostgreSQL database
 
 **Agent**
 
-The device agent runs on Windows x64, ARM64, and macOS on Apple silicon (ARM64).  It can be installed on computer that supports .NET 10.  The agent package includes its runtime; available actions vary by platform.
+The device agent runs on Windows (x64 or ARM64), macOS on Apple silicon and Linux (x64 or ARM64 with systemd). Each package includes its runtime. Available actions vary by platform.
 
 **Imaging**
 

@@ -37,22 +37,22 @@
   {
     "route": "/actions/linuxupdate/{Id:int}/general",
     "title": "Linux Update actions — General",
-    "href": "ui/policies-actions/linuxupdate-actions.html"
+    "href": "ui/policies-actions/linuxupdate-actions-general.html"
   },
   {
     "route": "/actions/linuxupdate/{Id:int}/configuration",
     "title": "Linux Update actions — Configuration",
-    "href": "ui/policies-actions/linuxupdate-actions.html"
+    "href": "ui/policies-actions/linuxupdate-actions-configuration.html"
   },
   {
     "route": "/actions/linuxupdate/{Id:int}/used-by",
-    "title": "Linux Update actions — Used by",
-    "href": "ui/policies-actions/linuxupdate-actions.html"
+    "title": "Linux Update actions — Relations",
+    "href": "ui/policies-actions/linuxupdate-actions-relations.html"
   },
   {
     "route": "/actions/linuxupdate/{Id:int}/audit",
-    "title": "Linux Update actions — Audit",
-    "href": "ui/policies-actions/linuxupdate-actions.html"
+    "title": "Linux Update actions — History",
+    "href": "ui/policies-actions/linuxupdate-actions-history.html"
   },
   {
     "route": "/actions/linuxupdate",

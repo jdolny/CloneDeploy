@@ -2,6 +2,8 @@
 
 Assign the operations a regular user may perform. Administrators already have all permissions. Group grants supplement direct grants; they are not denials.
 
+Use **Device Access** to limit which devices this user can see and manage. Including a device group does not grant permission to perform an operation.
+
 <div class="ui-controls-spacer"></div>
 
 **Permission switches**
