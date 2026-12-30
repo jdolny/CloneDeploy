@@ -40,7 +40,7 @@
         }
         @if (_canEdit)
         {
-            <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
+            <TemplateColumn T="Entry" Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
                 <CellTemplate>
                     <MudTooltip Text="@Loc[LocKeys.Common.Delete]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Medium" Color="Color.Primary" Disabled="_busy"

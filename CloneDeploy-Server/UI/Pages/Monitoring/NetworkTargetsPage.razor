@@ -69,16 +69,16 @@ else
         </PropertyColumn>
         @if (!_services)
         {
-            <TemplateColumn Title="@Loc["Monitoring.Monitors"]">
+            <TemplateColumn T="NetworkRow" Title="@Loc["Monitoring.Monitors"]">
                 <CellTemplate>@string.Join(", ", context.Item.Checks.Select(c => c.Name))</CellTemplate>
             </TemplateColumn>
-            <TemplateColumn Title="@Loc["Monitoring.Profiles"]">
+            <TemplateColumn T="NetworkRow" Title="@Loc["Monitoring.Profiles"]">
                 <CellTemplate>@string.Join(", ", context.Item.Target.Profiles.Select(p => p.Name))</CellTemplate>
             </TemplateColumn>
         }
         @if (_canEdit)
         {
-            <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
+            <TemplateColumn T="NetworkRow" Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
                 <CellTemplate>
                     @if (NetworkHeader.CanDuplicate(context.Item.Target, _canBindSnmp))
                     {

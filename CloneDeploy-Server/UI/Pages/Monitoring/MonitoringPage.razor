@@ -30,7 +30,7 @@
         <PropertyColumn Property="x => x.Profile.Devices" Title="@Loc["Monitoring.Devices"]" />
         @if (_canEdit)
         {
-            <TemplateColumn Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
+            <TemplateColumn T="Row" Title="@Loc[LocKeys.Common.Actions]" StickyRight="true" Sortable="false" Filterable="false">
                 <CellTemplate>
                     <MudTooltip Text="@Loc["Monitoring.DuplicateProfile"]" Placement="Placement.Left" Arrow="true" Delay="200" ShowOnFocus="true">
                         <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Medium" Color="Color.Primary" Disabled="_busy"
