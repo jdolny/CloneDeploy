@@ -20,7 +20,7 @@ namespace CloneDeploy_Server.Migrations
                 defaultValue: 0L);
 
             // Use a constant backfill so PostgreSQL can upgrade existing fleets without a table rewrite.
-            migrationBuilder.Sql("""ALTER TABLE "Devices" ALTER COLUMN "AccessTransaction" SET DEFAULT pg_current_xact_id()::text::bigint""");
+            migrationBuilder.Sql("""ALTER TABLE "Devices" ALTER COLUMN "AccessTransaction" SET DEFAULT pg_current_xact_id()::text::bigint;""");
 
             migrationBuilder.AddColumn<long>(
                 name: "AccessSnapshot",

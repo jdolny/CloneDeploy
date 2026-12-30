@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CloneDeploy_Server.Migrations
 {
     [DbContext(typeof(CloneDeployDbContext))]
-    [Migration("20261224141737_WindowsPatchEvidence")]
-    partial class WindowsPatchEvidence
+    [Migration("20261229164800_AddSecurityIntelligence")]
+    partial class AddSecurityIntelligence
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2336,6 +2336,9 @@ namespace CloneDeploy_Server.Migrations
 
                     b.Property<int>("DeviceId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("LinuxContext")
+                        .HasColumnType("text");
 
                     b.Property<string>("PackageId")
                         .HasColumnType("text");
@@ -6556,6 +6559,9 @@ namespace CloneDeploy_Server.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("LinuxContext")
+                        .HasColumnType("text");
+
                     b.Property<string>("PackageId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -6843,6 +6849,31 @@ namespace CloneDeploy_Server.Migrations
                     b.ToTable("Tags");
                 });
 
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.ThreatPreference", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ChangedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Product")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Vendor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ThreatPreferences");
+                });
+
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.UserAudience", b =>
                 {
                     b.Property<int>("Id")
@@ -6928,6 +6959,9 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("Imaging")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("MajorNewsDigest")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("Policies")
                         .HasColumnType("boolean");
 
@@ -6944,9 +6978,15 @@ namespace CloneDeploy_Server.Migrations
                     b.Property<bool>("SkipEmpty")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ThreatDigest")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("UrgentThreatsSinceUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("Vulnerabilities")
                         .HasColumnType("boolean");
@@ -6981,6 +7021,58 @@ namespace CloneDeploy_Server.Migrations
                     b.HasKey("NotificationId", "UserKey");
 
                     b.ToTable("UserNotificationAcknowledgments", (string)null);
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.VulnerabilityException", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Cve")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SoftwareKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SoftwareName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Version")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId", "Cve", "SoftwareKey", "Version")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("DeviceId", "Cve", "SoftwareKey", "Version"), false);
+
+                    b.ToTable("VulnerabilityExceptions");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.VulnerabilityHistory", b =>
@@ -9587,6 +9679,17 @@ namespace CloneDeploy_Server.Migrations
                         .HasForeignKey("AppUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.VulnerabilityException", b =>
+                {
+                    b.HasOne("CloneDeploy_Server.Backend.Data.Models.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
                 });
 
             modelBuilder.Entity("CloneDeploy_Server.Backend.Data.Models.WinPeBuild", b =>
